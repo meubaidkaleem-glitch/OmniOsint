@@ -353,6 +353,590 @@ Requires a signed-in user.
 
 Responses: `200` `ProviderOut`, `401` `ErrorResponse`, `404` `ErrorResponse`
 
+## investigations
+
+Cases: members, scopes, indicators, collection history, evidence, findings, notes, activity, timeline, export and comparison. A case you cannot open answers 404.
+
+### `GET /api/v1/investigations`
+
+**Search investigations**
+
+The investigations you can open. `q` matches the title, reference, description, objective, tags and indicator values; filter by status, tag, assignee and creation date. `deleted=true` lists deleted investigations awaiting purge (needs cases:delete).
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `q` | query | no |  |
+| `status` | query | no |  |
+| `tag` | query | no |  |
+| `assignee` | query | no |  |
+| `created_from` | query | no |  |
+| `created_to` | query | no |  |
+| `deleted` | query | no |  |
+| `sort` | query | no |  |
+| `offset` | query | no |  |
+| `limit` | query | no |  |
+
+Responses: `200` `CaseListOut`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `POST /api/v1/investigations`
+
+**Create an investigation**
+
+You become its owner. An assignee is added as an editor.
+
+Requires permission: `cases:create`
+
+Request body: `CaseIn`
+
+Responses: `201` `CaseDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/investigations/compare`
+
+**Compare two investigations**
+
+Indicators, entities and sources the two share, and those only one has.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `a` | query | yes |  |
+| `b` | query | yes |  |
+
+Responses: `200` `CompareOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/investigations/{case}`
+
+**Open an investigation**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Responses: `200` `CaseDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `PATCH /api/v1/investigations/{case}`
+
+**Change an investigation's details**
+
+Title, description, objective, tags and assignee. Owners only.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `CaseUpdateIn`
+
+Responses: `200` `CaseDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `DELETE /api/v1/investigations/{case}`
+
+**Delete an investigation**
+
+It disappears from lists and can be restored until it is purged after `cases.deleted_retention_days`. Its collection history and evidence are kept.
+
+Requires permission: `cases:delete`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Responses: `200` `CaseOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/investigations/{case}/status`
+
+**Change an investigation's status**
+
+Draft and planned move to running; running to paused, awaiting review or completed; paused back to running; awaiting review to running or completed. Archiving and reopening have their own actions.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `StatusIn`
+
+Responses: `200` `CaseDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/investigations/{case}/archive`
+
+**Archive an investigation**
+
+An archived investigation is read-only until it is reopened. Owners only.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Responses: `200` `CaseDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/investigations/{case}/reopen`
+
+**Reopen a completed or archived investigation**
+
+It returns to running, with its history intact. Owners only.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `ReasonIn` or `null`
+
+Responses: `200` `CaseDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/investigations/{case}/duplicate`
+
+**Duplicate an investigation**
+
+A new draft with the same description, objective, tags, indicators and (if you may read scopes) scopes. Evidence, findings, notes and members are not copied.
+
+Requires permission: `cases:create`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `DuplicateIn` or `null`
+
+Responses: `201` `CaseDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/investigations/{case}/restore`
+
+**Restore a deleted investigation**
+
+Requires permission: `cases:delete`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Responses: `200` `CaseOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `PUT /api/v1/investigations/{case}/members`
+
+**Add a member or change their role**
+
+Owners only. An investigation always keeps at least one owner.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `MemberIn`
+
+Responses: `200` `MemberOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `DELETE /api/v1/investigations/{case}/members/{user}`
+
+**Remove a member**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `user` | path | yes |  |
+
+Responses: `204`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/investigations/{case}/scopes`
+
+**Attach a recorded scope**
+
+Active collection in the investigation may use only its attached scopes. Owners with scopes:read; a revoked or expired scope cannot be attached.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `CaseScopeIn`
+
+Responses: `201` `ScopeOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `DELETE /api/v1/investigations/{case}/scopes/{scope_id}`
+
+**Detach a scope**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `scope_id` | path | yes |  |
+
+Responses: `204`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/investigations/{case}/indicators`
+
+**Add an input indicator**
+
+Classified like a search; an ambiguous input needs `type`. Editors and owners.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `IndicatorIn`
+
+Responses: `201` `IndicatorOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `DELETE /api/v1/investigations/{case}/indicators/{indicator_id}`
+
+**Remove an indicator**
+
+Its collection history stays with the investigation.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `indicator_id` | path | yes |  |
+
+Responses: `204`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/investigations/{case}/requests`
+
+**Collection history**
+
+Every collection run for the investigation, newest first, with its jobs.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `limit` | query | no |  |
+| `cursor` | query | no |  |
+
+Responses: `200` `CaseRequestList`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/investigations/{case}/evidence`
+
+**Results: the evidence attached to the investigation**
+
+Filter, sort and page the results. `format=csv` downloads every matching row (cells that a spreadsheet would run as formulas are neutralised).
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `q` | query | no |  |
+| `kind` | query | no |  |
+| `source` | query | no |  |
+| `entity_type` | query | no |  |
+| `verification` | query | no |  |
+| `simulated` | query | no |  |
+| `sort` | query | no |  |
+| `order` | query | no |  |
+| `offset` | query | no |  |
+| `limit` | query | no |  |
+| `format` | query | no |  |
+
+Responses: `200` `ResultListOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/investigations/{case}/evidence`
+
+**Attach evidence to the investigation**
+
+Evidence you can see elsewhere (needs evidence:read). Editors and owners.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `AttachIn`
+
+Responses: `201` `ResultRowOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `DELETE /api/v1/investigations/{case}/evidence/{evidence_id}`
+
+**Detach evidence an analyst attached**
+
+Evidence the investigation collected stays: it is part of its history.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `evidence_id` | path | yes |  |
+
+Responses: `204`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/investigations/{case}/evidence/{evidence_id}`
+
+**Evidence in the investigation**
+
+Provenance, integrity, verification history, the findings citing it and the notes about it. Members need no global evidence permission to see their case's evidence.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `evidence_id` | path | yes |  |
+
+Responses: `200` `CaseEvidenceDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/investigations/{case}/evidence/{evidence_id}/raw`
+
+**The raw response behind evidence in the investigation**
+
+Masked; `unmasked=true` needs evidence:read_raw and is audited.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `evidence_id` | path | yes |  |
+| `unmasked` | query | no |  |
+
+Responses: `200` `RawOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/investigations/{case}/evidence/{evidence_id}/reviews`
+
+**Review evidence in the investigation**
+
+Needs evidence:review and an editor role. Simulated evidence cannot be reviewed.
+
+Requires permission: `evidence:review`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `evidence_id` | path | yes |  |
+
+Request body: `ReviewIn`
+
+Responses: `201` `ReviewOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/investigations/{case}/findings`
+
+**Findings**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `status` | query | no |  |
+
+Responses: `200` `FindingList`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/investigations/{case}/findings`
+
+**State a finding**
+
+It may cite evidence attached to the investigation; a supported finding must cite some. Editors and owners.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `FindingIn`
+
+Responses: `201` `FindingOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `PATCH /api/v1/investigations/{case}/findings/{finding_id}`
+
+**Change a finding**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `finding_id` | path | yes |  |
+
+Request body: `FindingUpdateIn`
+
+Responses: `200` `FindingOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `DELETE /api/v1/investigations/{case}/findings/{finding_id}`
+
+**Delete a finding**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `finding_id` | path | yes |  |
+
+Responses: `204`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/investigations/{case}/findings/{finding_id}/evidence`
+
+**Cite evidence in a finding**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `finding_id` | path | yes |  |
+
+Request body: `CiteIn`
+
+Responses: `200` `FindingOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `DELETE /api/v1/investigations/{case}/findings/{finding_id}/evidence/{evidence_id}`
+
+**Stop citing evidence in a finding**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `finding_id` | path | yes |  |
+| `evidence_id` | path | yes |  |
+
+Responses: `200` `FindingOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/investigations/{case}/notes`
+
+**Analyst notes**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `target_type` | query | no |  |
+| `target_id` | query | no |  |
+
+Responses: `200` `NoteList`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/investigations/{case}/notes`
+
+**Add a note**
+
+About the investigation, or one of its indicators, evidence, findings or entities.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `NoteIn`
+
+Responses: `201` `NoteOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `PATCH /api/v1/investigations/{case}/notes/{note_id}`
+
+**Edit a note**
+
+Its author, or an owner of the investigation.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `note_id` | path | yes |  |
+
+Request body: `NoteUpdateIn`
+
+Responses: `200` `NoteOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `DELETE /api/v1/investigations/{case}/notes/{note_id}`
+
+**Delete a note**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `note_id` | path | yes |  |
+
+Responses: `204`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/investigations/{case}/activity`
+
+**Activity log**
+
+Everything done in the investigation, newest first, from the audit trail.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `limit` | query | no |  |
+| `cursor` | query | no |  |
+
+Responses: `200` `ActivityList`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/investigations/{case}/timeline`
+
+**Timeline**
+
+Observations (by the time the source says they were true, else when collected), collection runs, findings and status changes, newest first.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Responses: `200` `TimelineOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/investigations/{case}/entities`
+
+**Entities in the investigation**
+
+From its indicators and its evidence, with how much evidence each has.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Responses: `200` `CaseEntityList`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/investigations/{case}/export`
+
+**Export the investigation**
+
+One JSON document with the case, members, scopes, indicators, collection history, evidence (with hashes and reviews), findings and notes. Raw responses are left out unless `include_raw=true`, and then included only masked. Every export is audited.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `include_raw` | query | no |  |
+
+Responses: `200`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
 ## collection
 
 ### `POST /api/v1/collection/plan`
@@ -505,7 +1089,7 @@ Responses: `200` `EvidenceList`, `401` `ErrorResponse`, `403` `ErrorResponse`
 
 ### `GET /api/v1/evidence/{evidence_id}`
 
-**Get evidence with its entity, source and integrity**
+**Get evidence with its entity, source, integrity and reviews**
 
 Requires permission: `evidence:read`
 
@@ -514,6 +1098,22 @@ Requires permission: `evidence:read`
 | `evidence_id` | path | yes |  |
 
 Responses: `200` `EvidenceDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/evidence/{evidence_id}/reviews`
+
+**Record a verification review of evidence**
+
+Evidence is never changed: the review is added to its history and its verification status is the latest review. Simulated evidence cannot be reviewed.
+
+Requires permission: `evidence:review`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `evidence_id` | path | yes |  |
+
+Request body: `ReviewIn`
+
+Responses: `201` `ReviewOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
 
 ### `GET /api/v1/evidence/{evidence_id}/raw`
 

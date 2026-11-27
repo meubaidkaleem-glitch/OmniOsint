@@ -12,6 +12,7 @@ from omniosint.api.deps import (
     IntelDep,
     RequestInfoDep,
     SessionDep,
+    caller_of,
     permission_doc,
     require,
 )
@@ -30,6 +31,8 @@ from omniosint.api.schemas.intel import (
 )
 from omniosint.auth.permissions import Permission
 from omniosint.auth.service import Principal
+from omniosint.cases import service as cases
+from omniosint.cases.access import visibility_for
 from omniosint.collection import service as collection
 from omniosint.collection.inputs import resolve
 from omniosint.collection.planner import PlanOptions
@@ -67,7 +70,24 @@ def _options(body: PlanRequest) -> PlanOptions:
         scope_id=body.scope_id,
         force_refresh=body.force_refresh,
         provider_options=dict(body.provider_options),
+        investigation_id=body.investigation_id,
     )
+
+
+async def _case_gate(
+    session: Any, principal: Principal, investigation_id: uuid.UUID | None, need: str
+) -> None:
+    """Work on a case's requests and jobs needs the matching role in the case."""
+    if investigation_id is not None:
+        await cases.open_case(session, investigation_id, caller_of(principal), need)
+
+
+async def _job_gate(session: Any, principal: Principal, job_id: uuid.UUID, need: str) -> None:
+    visibility = await visibility_for(session, caller_of(principal))
+    detail = await collection.get_job(session, job_id, visibility=visibility)
+    await _case_gate(session, principal, detail.job.investigation_id, need)
+    # The service takes a row lock on the job; start it from a clean transaction.
+    await session.rollback()
 
 
 @router.post(
@@ -83,7 +103,7 @@ def _options(body: PlanRequest) -> PlanOptions:
 )
 async def plan(
     body: PlanRequest,
-    _principal: CanRead,
+    principal: CanRead,
     context: ContextDep,
     intel: IntelDep,
     session: SessionDep,
@@ -91,6 +111,10 @@ async def plan(
     indicator, _result = resolve(
         body.input, body.type, default_region=context.settings.collection.default_phone_region
     )
+    if body.investigation_id is not None:
+        await cases.check_case_scope(
+            session, body.investigation_id, caller_of(principal), body.scope_id
+        )
     preview = await collection.preview(session, intel, indicator, _options(body))
     return PlanOut.model_validate(preview.as_dict())
 
@@ -118,6 +142,19 @@ async def submit(
     indicator, result = resolve(
         body.input, body.type, default_region=context.settings.collection.default_phone_region
     )
+    indicator_id = None
+    if body.investigation_id is not None:
+        # Checked, recorded as the case's indicator, and committed with the request.
+        _case, case_indicator = await cases.prepare_collection(
+            session,
+            body.investigation_id,
+            indicator,
+            result,
+            caller=caller_of(principal),
+            scope_id=body.scope_id,
+            request=info,
+        )
+        indicator_id = case_indicator.id
     created = await collection.submit(
         session,
         intel,
@@ -126,6 +163,7 @@ async def submit(
         options=_options(body),
         actor=principal.actor,
         request=info,
+        indicator_id=indicator_id,
     )
     response = RequestOut.model_validate(created)
     if principal.user_id is not None:  # a search that was run belongs in the history
@@ -141,12 +179,15 @@ async def submit(
     responses=_ERRORS,
 )
 async def list_requests(
-    _principal: CanRead,
+    principal: CanRead,
     session: SessionDep,
     limit: LimitQuery = DEFAULT_LIMIT,
     cursor: CursorQuery = None,
 ) -> RequestList:
-    page = await collection.list_requests(session, limit=limit, cursor=cursor)
+    visibility = await visibility_for(session, caller_of(principal))
+    page = await collection.list_requests(
+        session, limit=limit, cursor=cursor, visibility=visibility
+    )
     return RequestList(
         items=[RequestOut.model_validate(item) for item in page.items], next_cursor=page.next_cursor
     )
@@ -160,9 +201,10 @@ async def list_requests(
     responses={**_ERRORS, 404: ERROR_RESPONSES[404]},
 )
 async def get_request(
-    request_id: uuid.UUID, _principal: CanRead, session: SessionDep
+    request_id: uuid.UUID, principal: CanRead, session: SessionDep
 ) -> RequestDetailOut:
-    detail = await collection.get_request(session, request_id)
+    visibility = await visibility_for(session, caller_of(principal))
+    detail = await collection.get_request(session, request_id, visibility=visibility)
     return RequestDetailOut(
         request=RequestOut.model_validate(detail.request),
         plan=detail.request.plan,
@@ -180,6 +222,9 @@ async def get_request(
 async def cancel_request(
     request_id: uuid.UUID, principal: CanRun, session: SessionDep, info: RequestInfoDep
 ) -> RequestOut:
+    visibility = await visibility_for(session, caller_of(principal))
+    found = await collection.get_request(session, request_id, visibility=visibility)
+    await _case_gate(session, principal, found.request.investigation_id, "edit")
     updated = await collection.cancel_request(
         session, request_id, actor=principal.actor, request=info
     )
@@ -194,7 +239,7 @@ async def cancel_request(
     responses=_ERRORS,
 )
 async def list_jobs(
-    _principal: CanRead,
+    principal: CanRead,
     session: SessionDep,
     status_filter: Annotated[JobStatus | None, Query(alias="status")] = None,
     provider: Annotated[str | None, Query(max_length=64)] = None,
@@ -202,7 +247,12 @@ async def list_jobs(
     cursor: CursorQuery = None,
 ) -> JobList:
     page = await collection.list_jobs(
-        session, status=status_filter, provider_id=provider, limit=limit, cursor=cursor
+        session,
+        status=status_filter,
+        provider_id=provider,
+        limit=limit,
+        cursor=cursor,
+        visibility=await visibility_for(session, caller_of(principal)),
     )
     return JobList(
         items=[JobOut.model_validate(job) for job in page.items], next_cursor=page.next_cursor
@@ -216,8 +266,9 @@ async def list_jobs(
     openapi_extra=permission_doc(Permission.COLLECTION_READ),
     responses={**_ERRORS, 404: ERROR_RESPONSES[404]},
 )
-async def get_job(job_id: uuid.UUID, _principal: CanRead, session: SessionDep) -> JobDetailOut:
-    detail = await collection.get_job(session, job_id)
+async def get_job(job_id: uuid.UUID, principal: CanRead, session: SessionDep) -> JobDetailOut:
+    visibility = await visibility_for(session, caller_of(principal))
+    detail = await collection.get_job(session, job_id, visibility=visibility)
     return JobDetailOut(
         job=JobOut.model_validate(detail.job),
         events=[JobEventOut.model_validate(event) for event in detail.events],
@@ -237,6 +288,7 @@ async def get_job(job_id: uuid.UUID, _principal: CanRead, session: SessionDep) -
 async def approve_job(
     job_id: uuid.UUID, principal: CanApprove, session: SessionDep, info: RequestInfoDep
 ) -> JobOut:
+    await _job_gate(session, principal, job_id, "read")
     job = await collection.approve_job(session, job_id, actor=principal.actor, request=info)
     return JobOut.model_validate(job)
 
@@ -251,6 +303,7 @@ async def approve_job(
 async def cancel_job(
     job_id: uuid.UUID, principal: CanRun, session: SessionDep, info: RequestInfoDep
 ) -> JobOut:
+    await _job_gate(session, principal, job_id, "edit")
     job = await collection.cancel_job(session, job_id, actor=principal.actor, request=info)
     return JobOut.model_validate(job)
 
@@ -266,5 +319,6 @@ async def cancel_job(
 async def retry_job(
     job_id: uuid.UUID, principal: CanRun, session: SessionDep, info: RequestInfoDep
 ) -> JobOut:
+    await _job_gate(session, principal, job_id, "edit")
     job = await collection.retry_job(session, job_id, actor=principal.actor, request=info)
     return JobOut.model_validate(job)

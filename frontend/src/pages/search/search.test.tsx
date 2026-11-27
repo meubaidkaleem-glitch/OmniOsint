@@ -96,6 +96,7 @@ function job(overrides: Partial<JobOut> = {}): JobOut {
   return {
     id: "00000000-0000-7000-8000-0000000000j1",
     request_id: "00000000-0000-7000-8000-0000000000r1",
+    investigation_id: null,
     indicator_type: "ipv4",
     indicator_value: "198.51.100.7",
     provider_id: "simulated",
@@ -124,6 +125,8 @@ function requestDetail(jobs: JobOut[]): RequestDetailOut {
   return {
     request: {
       id: "00000000-0000-7000-8000-0000000000r1",
+      investigation_id: null,
+      indicator_id: null,
       input_text: "198.51.100.7",
       indicator_type: "ipv4",
       indicator_value: "198.51.100.7",

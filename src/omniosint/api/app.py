@@ -24,6 +24,7 @@ from omniosint.api.routers.v1 import (
     collection,
     dashboard,
     evidence,
+    investigations,
     providers,
     scopes,
     search,
@@ -64,6 +65,14 @@ OPENAPI_TAGS = [
         "description": (
             "The provider catalogue, the adapters that exist and their health checks. "
             "No real provider is integrated yet."
+        ),
+    },
+    {
+        "name": "investigations",
+        "description": (
+            "Cases: members, scopes, indicators, collection history, evidence, findings, "
+            "notes, activity, timeline, export and comparison. A case you cannot open "
+            "answers 404."
         ),
     },
 ]
@@ -171,6 +180,7 @@ def create_app(
     v1.include_router(collection.router)
     v1.include_router(evidence.router)
     v1.include_router(scopes.router)
+    v1.include_router(investigations.router)
     app.include_router(v1)
 
     if resolved_settings.server.serve_frontend:

@@ -113,6 +113,13 @@ class PlanRequest(BaseModel):
         default_factory=dict,
         description="Options for the simulated provider only (for example simulate=timeout).",
     )
+    investigation_id: uuid.UUID | None = Field(
+        default=None,
+        description=(
+            "Run the collection for this investigation: it needs edit rights there, the scope "
+            "must be attached to it, and what is collected is attached to it."
+        ),
+    )
 
     @field_validator("provider_options")
     @classmethod
@@ -186,6 +193,7 @@ class PlanOut(BaseModel):
 class JobOut(_Out):
     id: uuid.UUID
     request_id: uuid.UUID
+    investigation_id: uuid.UUID | None
     indicator_type: str
     indicator_value: str
     provider_id: str
@@ -246,6 +254,8 @@ class JobDetailOut(BaseModel):
 
 class RequestOut(_Out):
     id: uuid.UUID
+    investigation_id: uuid.UUID | None
+    indicator_id: uuid.UUID | None
     input_text: str
     indicator_type: str
     indicator_value: str
@@ -274,6 +284,7 @@ class RequestDetailOut(BaseModel):
 # --------------------------------------------------------------------------- evidence
 class EvidenceOut(_Out):
     id: uuid.UUID
+    investigation_id: uuid.UUID | None
     entity_id: uuid.UUID
     source_id: str
     provider_id: str | None
@@ -307,11 +318,47 @@ class IntegrityOut(BaseModel):
     detail: str
 
 
+ReviewStatus = Literal["unverified", "corroborated", "verified", "disputed"]
+
+
+class VerificationOut(BaseModel):
+    status: ReviewStatus
+    reviewed_at: datetime | None
+    reviewer: str | None
+
+
+class ReviewOut(_Out):
+    id: uuid.UUID
+    status: ReviewStatus
+    rationale: str
+    reviewer_label: str
+    reviewed_at: datetime
+    investigation_id: uuid.UUID | None
+
+
+class ReviewIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: ReviewStatus
+    rationale: str = Field(min_length=3, max_length=4_000)
+
+
+class CaseRefOut(BaseModel):
+    id: uuid.UUID
+    case_ref: str
+    title: str
+
+
 class EvidenceDetailOut(BaseModel):
     evidence: EvidenceOut
     integrity: IntegrityOut
     entity: EntityOut
     source: SourceOut | None
+    verification: VerificationOut
+    reviews: list[ReviewOut]
+    cases: list[CaseRefOut] = Field(
+        description="The investigations this evidence is attached to that you can open."
+    )
 
 
 class RawOut(BaseModel):

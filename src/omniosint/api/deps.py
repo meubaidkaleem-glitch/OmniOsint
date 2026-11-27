@@ -14,6 +14,7 @@ from omniosint.audit.service import RequestInfo, record
 from omniosint.auth.permissions import Permission
 from omniosint.auth.service import Principal
 from omniosint.auth.tokens import derive_csrf_token, tokens_equal
+from omniosint.cases.access import Caller
 from omniosint.collection.runtime import IntelRuntime
 from omniosint.core.errors import (
     AuthenticationRequired,
@@ -153,3 +154,8 @@ def permission_doc(permission: Permission) -> dict[str, str]:
 
 
 PUBLIC_DOC: dict[str, str] = {"x-access": "public"}
+
+
+def caller_of(principal: Principal) -> Caller:
+    """The signed-in user as the case services see them."""
+    return Caller.of(principal.actor, principal.permissions)
