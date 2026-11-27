@@ -14,6 +14,7 @@ import signal
 from datetime import timedelta
 
 from omniosint import __version__
+from omniosint.cases.service import purge_due_cases
 from omniosint.collection.executor import Collector
 from omniosint.collection.runtime import IntelRuntime
 from omniosint.core.config import Settings
@@ -54,6 +55,8 @@ class Worker:
                 results["instances_reaped"] = await registry.reap_stale(
                     session, timedelta(seconds=max(60, worker_settings.heartbeat_seconds * 4))
                 )
+            async with self._db.session() as session:
+                results["cases_purged"] = await purge_due_cases(session)
             if self._intel is not None:
                 async with self._db.session() as session:
                     results["raw_objects_purged"] = await housekeeping.purge_raw_objects(

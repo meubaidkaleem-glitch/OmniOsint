@@ -17,6 +17,7 @@ from sqlalchemy import ColumnElement, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omniosint.audit.service import Actor, RequestInfo, record
+from omniosint.cases.access import EVERYTHING, Visibility
 from omniosint.collection import queue
 from omniosint.collection.planner import (
     CollectionPlan,
@@ -89,8 +90,13 @@ async def submit(
     options: PlanOptions,
     actor: Actor,
     request: RequestInfo | None = None,
+    indicator_id: uuid.UUID | None = None,
 ) -> CollectionRequest:
-    """Create a request and its jobs from a freshly computed plan. Commits."""
+    """Create a request and its jobs from a freshly computed plan. Commits.
+
+    A request for a case carries ``options.investigation_id`` (checked by the
+    caller) and the case's ``indicator_id``.
+    """
     plan = await preview(session, runtime, indicator, options)
     selected = plan.selected
     if not selected:
@@ -113,6 +119,8 @@ async def submit(
             simulated=False,
         )
     collection_request = CollectionRequest(
+        investigation_id=options.investigation_id,
+        indicator_id=indicator_id,
         input_text=input_text[:4000],
         indicator_type=indicator.type.value,
         indicator_value=indicator.value,
@@ -140,6 +148,7 @@ async def submit(
         status = "awaiting_approval" if step.status == "needs_approval" else "queued"
         job = CollectionJob(
             request_id=collection_request.id,
+            investigation_id=options.investigation_id,
             entity_id=entity_id,
             indicator_type=indicator.type.value,
             indicator_value=indicator.value,
@@ -193,6 +202,7 @@ async def submit(
             "awaiting_approval": sum(1 for job in jobs if job.status == "awaiting_approval"),
             "simulated": collection_request.is_simulated,
         },
+        investigation_id=options.investigation_id,
     )
     await session.commit()
     return collection_request
@@ -365,10 +375,17 @@ async def cancel_request(
 
 # --------------------------------------------------------------------------- queries
 async def list_requests(
-    session: AsyncSession, *, limit: int | None = None, cursor: str | None = None
+    session: AsyncSession,
+    *,
+    limit: int | None = None,
+    cursor: str | None = None,
+    investigation_id: uuid.UUID | None = None,
+    visibility: Visibility = EVERYTHING,
 ) -> Page[CollectionRequest]:
     size = clamp_limit(limit)
-    query = select(CollectionRequest)
+    query = select(CollectionRequest).where(visibility.requests())
+    if investigation_id is not None:
+        query = query.where(CollectionRequest.investigation_id == investigation_id)
     position = _uuid_cursor(cursor)
     if position is not None:
         query = query.where(CollectionRequest.id < position)
@@ -387,9 +404,13 @@ class RequestDetail:
     jobs: list[CollectionJob]
 
 
-async def get_request(session: AsyncSession, request_id: uuid.UUID) -> RequestDetail:
+async def get_request(
+    session: AsyncSession, request_id: uuid.UUID, *, visibility: Visibility = EVERYTHING
+) -> RequestDetail:
     collection_request = await session.get(CollectionRequest, request_id)
-    if collection_request is None:
+    if collection_request is None or not visibility.allows_case(
+        collection_request.investigation_id
+    ):
         raise NotFound("The collection request was not found.")
     jobs = list(
         (
@@ -410,9 +431,13 @@ async def list_jobs(
     provider_id: str | None = None,
     limit: int | None = None,
     cursor: str | None = None,
+    investigation_id: uuid.UUID | None = None,
+    visibility: Visibility = EVERYTHING,
 ) -> Page[CollectionJob]:
     size = clamp_limit(limit)
-    filters: list[ColumnElement[bool]] = []
+    filters: list[ColumnElement[bool]] = [visibility.jobs()]
+    if investigation_id is not None:
+        filters.append(CollectionJob.investigation_id == investigation_id)
     if status:
         filters.append(CollectionJob.status == status)
     if provider_id:
@@ -434,9 +459,11 @@ class JobDetail:
     evidence_count: int
 
 
-async def get_job(session: AsyncSession, job_id: uuid.UUID) -> JobDetail:
+async def get_job(
+    session: AsyncSession, job_id: uuid.UUID, *, visibility: Visibility = EVERYTHING
+) -> JobDetail:
     job = await session.get(CollectionJob, job_id)
-    if job is None:
+    if job is None or not visibility.allows_case(job.investigation_id):
         raise NotFound("The job was not found.")
     events = list(
         (

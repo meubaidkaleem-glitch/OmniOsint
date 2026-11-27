@@ -23,12 +23,12 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any, Literal
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omniosint.core.config import CollectionSettings
 from omniosint.core.timeutil import isoformat
-from omniosint.database.models import CollectionResult
+from omniosint.database.models import CollectionJob, CollectionResult
 from omniosint.indicators.types import MODULES_BY_ID, TYPE_INFO
 from omniosint.providers.base import Capability, CostKind, Indicator, Operation
 from omniosint.providers.manager import call_key
@@ -54,6 +54,9 @@ class PlanOptions:
     force_refresh: bool = False
     # Passed to adapters unchanged; only the simulated provider reads any today.
     provider_options: dict[str, Any] = field(default_factory=dict)
+    # The case the collection is for: its scopes apply, and results are reused
+    # only from the same case or from outside any case.
+    investigation_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,17 +158,36 @@ def cache_key_for(
 
 
 async def find_fresh_result(
-    session: AsyncSession, cache_key: str, now: datetime
+    session: AsyncSession,
+    cache_key: str,
+    now: datetime,
+    *,
+    investigation_id: uuid.UUID | None = None,
 ) -> CollectionResult | None:
-    """The newest original result for ``cache_key`` that has not expired."""
+    """The newest original result for ``cache_key`` that has not expired.
+
+    A result collected for a case is reused only within that case, so one case's
+    evidence never reaches another through the cache; a result collected outside
+    any case can serve any request.
+    """
+    same_case = (
+        CollectionJob.investigation_id.is_(None)
+        if investigation_id is None
+        else or_(
+            CollectionJob.investigation_id.is_(None),
+            CollectionJob.investigation_id == investigation_id,
+        )
+    )
     result = await session.execute(
         select(CollectionResult)
+        .join(CollectionJob, CollectionJob.id == CollectionResult.job_id)
         .where(
             CollectionResult.cache_key == cache_key,
             CollectionResult.expires_at > now,
             CollectionResult.from_cache.is_(False),
             CollectionResult.normalization_error.is_(None),
             CollectionResult.page == 1,
+            same_case,
         )
         .order_by(CollectionResult.received_at.desc())
         .limit(1)
@@ -313,7 +335,9 @@ class Planner:
             )
             return step("skipped", reason)
         if capability.cache_ttl_seconds > 0 and not options.force_refresh:
-            cached = await find_fresh_result(session, cache_key, now)
+            cached = await find_fresh_result(
+                session, cache_key, now, investigation_id=options.investigation_id
+            )
             if cached is not None:
                 return step(
                     "cached",

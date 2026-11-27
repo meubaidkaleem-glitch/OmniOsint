@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from omniosint.cases.access import EVERYTHING, Visibility
 from omniosint.core.errors import NotFound, ValidationFailed
 from omniosint.core.pagination import Page, clamp_limit, decode_cursor, encode_cursor
 from omniosint.database.models import Entity
@@ -105,9 +106,17 @@ async def upsert_entity(
     return entity_id
 
 
-async def get_entity(session: AsyncSession, entity_id: uuid.UUID) -> Entity:
-    entity = await session.get(Entity, entity_id)
-    if entity is None or entity.deleted_at is not None:
+async def get_entity(
+    session: AsyncSession, entity_id: uuid.UUID, *, visibility: Visibility = EVERYTHING
+) -> Entity:
+    entity = (
+        await session.execute(
+            select(Entity).where(
+                Entity.id == entity_id, Entity.deleted_at.is_(None), visibility.entities()
+            )
+        )
+    ).scalar_one_or_none()
+    if entity is None:
         raise NotFound("The entity was not found.")
     return entity
 
@@ -130,10 +139,11 @@ async def list_entities(
     search: str | None = None,
     limit: int | None = None,
     cursor: str | None = None,
+    visibility: Visibility = EVERYTHING,
 ) -> Page[Entity]:
     """Newest first, keyset-paginated."""
     size = clamp_limit(limit)
-    query = select(Entity).where(Entity.deleted_at.is_(None))
+    query = select(Entity).where(Entity.deleted_at.is_(None), visibility.entities())
     if entity_type:
         query = query.where(Entity.type == entity_type)
     if search and search.strip():

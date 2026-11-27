@@ -22,6 +22,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from omniosint.cases.access import EVERYTHING, Visibility
 from omniosint.core.errors import NotFound, ValidationFailed
 from omniosint.core.logging import redact
 from omniosint.core.pagination import Page, clamp_limit, decode_cursor, encode_cursor
@@ -55,6 +56,7 @@ class Provenance:
     raw_sha256: str | None
     collected_at: datetime
     simulated: bool
+    investigation_id: uuid.UUID | None = None
 
 
 async def record_observation(
@@ -129,6 +131,7 @@ async def record_observation(
         source_id=provenance.source_id,
         provider_id=provenance.provider_id,
         job_id=provenance.job_id,
+        investigation_id=provenance.investigation_id,
         collection_result_id=provenance.result_id,
         observation_kind=observation.kind,
         source_url=observation.source_url,
@@ -147,8 +150,14 @@ async def record_observation(
     return evidence
 
 
-async def get_evidence(session: AsyncSession, evidence_id: uuid.UUID) -> Evidence:
-    evidence = await session.get(Evidence, evidence_id)
+async def get_evidence(
+    session: AsyncSession, evidence_id: uuid.UUID, *, visibility: Visibility = EVERYTHING
+) -> Evidence:
+    evidence = (
+        await session.execute(
+            select(Evidence).where(Evidence.id == evidence_id, visibility.evidence())
+        )
+    ).scalar_one_or_none()
     if evidence is None:
         raise NotFound("The evidence was not found.")
     return evidence
@@ -162,9 +171,10 @@ async def list_evidence(
     include_simulated: bool = True,
     limit: int | None = None,
     cursor: str | None = None,
+    visibility: Visibility = EVERYTHING,
 ) -> Page[Evidence]:
     size = clamp_limit(limit)
-    query = select(Evidence)
+    query = select(Evidence).where(visibility.evidence())
     if entity_id is not None:
         query = query.where(Evidence.entity_id == entity_id)
     if job_id is not None:

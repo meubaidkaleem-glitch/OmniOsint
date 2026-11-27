@@ -32,6 +32,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omniosint.audit.service import SYSTEM_ACTOR, record
+from omniosint.cases.service import attach_collected
 from omniosint.collection import queue
 from omniosint.collection.planner import find_fresh_result
 from omniosint.core.config import Settings
@@ -313,14 +314,19 @@ class Collector:
         capability = adapter.metadata.capability(job.capability) if adapter else None
         if capability is None or capability.cache_ttl_seconds <= 0:
             return False
-        cached = await find_fresh_result(session, job.cache_key, self._clock())
+        cached = await find_fresh_result(
+            session, job.cache_key, self._clock(), investigation_id=job.investigation_id
+        )
         if cached is None:
             return False
-        evidence_count = (
-            await session.execute(
-                select(func.count()).select_from(Evidence).where(Evidence.job_id == cached.job_id)
-            )
-        ).scalar_one()
+        reused = list(
+            (
+                await session.execute(select(Evidence.id).where(Evidence.job_id == cached.job_id))
+            ).scalars()
+        )
+        evidence_count = len(reused)
+        if job.investigation_id is not None:
+            await attach_collected(session, job.investigation_id, reused, "reused")
         session.add(
             CollectionResult(
                 job_id=job.id,
@@ -506,10 +512,15 @@ class Collector:
                     raw_sha256=item.sha256,
                     collected_at=page.received_at,
                     simulated=simulated,
+                    investigation_id=job.investigation_id,
                 )
-                for observation in page_observations:
-                    await record_observation(session, observation, provenance)
-                    evidence_count += 1
+                recorded = [
+                    (await record_observation(session, observation, provenance)).id
+                    for observation in page_observations
+                ]
+                evidence_count += len(recorded)
+                if job.investigation_id is not None:
+                    await attach_collected(session, job.investigation_id, recorded, "collected")
         credits = result.capability.cost.credits_per_call or 0.0
         await self._usage(
             session, job.provider_id, job.capability, failed=not valid, credits=credits
