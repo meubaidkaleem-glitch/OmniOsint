@@ -83,9 +83,9 @@ export function useDebouncedValue<T>(value: T, delay: number): T {
   return settled;
 }
 
-/** "1 observation", "3 observations". */
-export function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+/** "1 observation", "3 observations"; irregular nouns pass their plural ("1 piece of evidence", "2 pieces of evidence"). */
+export function plural(count: number, noun: string, nouns = `${noun}s`): string {
+  return `${count} ${count === 1 ? noun : nouns}`;
 }
 
 /** The display name of an input type ("IPv4 address"), from the server's list of types. */

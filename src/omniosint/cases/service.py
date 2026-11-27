@@ -69,6 +69,9 @@ WRITABLE = frozenset({"draft", "planned", "running", "paused", "awaiting_review"
 # New collection runs only while the work is in progress.
 COLLECTABLE = frozenset({"draft", "planned", "running"})
 ACTIVE = frozenset({"planned", "running", "paused", "awaiting_review"})
+# A scope in one of these states cannot authorise work, so it is neither
+# attached to a case nor carried over when a case is duplicated.
+UNUSABLE_SCOPE_STATUSES = frozenset({"revoked", "expired", "not_approved"})
 
 _CASE_REF = re.compile(r"^CASE-\d{4}-\d{4,}$", re.IGNORECASE)
 _TAG = re.compile(r"^[a-z0-9][a-z0-9._-]{0,31}$")
@@ -455,8 +458,9 @@ async def duplicate_case(
     request: RequestInfo | None = None,
 ) -> Investigation:
     """A new draft case with the same description, objective, tags, indicators and,
-    when the caller may read scopes, the same scopes. Evidence, findings, notes
-    and members stay with the original."""
+    when the caller may read scopes, the same scopes that could still be attached
+    (not revoked, expired or unapproved). Evidence, findings, notes and members
+    stay with the original."""
     source = (await open_case(session, identifier, caller, "read")).case
     copy = await create_case(
         session,
@@ -491,10 +495,12 @@ async def duplicate_case(
         )
     copied_scopes = 0
     if caller.has(Permission.SCOPES_READ.value):
-        for scope_id in await case_scope_ids(session, source.id):
+        for scope in await case_scopes(session, source.id):
+            if scope_status(scope) in UNUSABLE_SCOPE_STATUSES:
+                continue
             session.add(
                 InvestigationScope(
-                    investigation_id=copy.id, scope_id=scope_id, added_by=caller.user_id
+                    investigation_id=copy.id, scope_id=scope.id, added_by=caller.user_id
                 )
             )
             copied_scopes += 1
@@ -847,7 +853,7 @@ async def attach_scope(
     if scope is None:
         raise _field("scope_id", "No such scope.")
     status = scope_status(scope)
-    if status in ("revoked", "expired", "not_approved"):
+    if status in UNUSABLE_SCOPE_STATUSES:
         raise Conflict(f"The scope is {status.replace('_', ' ')}; it cannot authorise work.")
     statement = insert(InvestigationScope).values(
         investigation_id=case.id, scope_id=scope.id, added_by=caller.user_id

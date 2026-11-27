@@ -20,7 +20,7 @@ import { Checkbox, Field, Input, Select } from "@/components/ui/form";
 import { Badge, DefinitionList, Panel, Skeleton } from "@/components/ui/surface";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { ATTACHMENT, FINDING_STATUS, REVIEW_STATUS } from "@/lib/cases";
-import { statusOf } from "@/lib/collection";
+import { plural, statusOf } from "@/lib/collection";
 import { formatDateTime } from "@/lib/format";
 import { useCaseContext } from "@/pages/cases/CaseLayout";
 
@@ -59,7 +59,7 @@ export function EvidenceListTab() {
       ) : !results.data.items.length ? (
         <EmptyState title="No evidence attached">Collect for an indicator, or attach evidence by its id.</EmptyState>
       ) : (
-        <Panel title="Evidence" description={`${results.data.total} pieces, newest first. Open one for its provenance, integrity and review.`} bodyClassName="p-0">
+        <Panel title="Evidence" description={`${plural(results.data.total, "piece", "pieces")}, newest first. Open one for its provenance, integrity and review.`} bodyClassName="p-0">
           <div className="overflow-x-auto">
             <Table>
               <THead>
@@ -210,6 +210,9 @@ function EvidenceView({ caseId, data, canEdit }: { caseId: string; data: CaseEvi
               </span>
             ) : null}
           </div>
+          {evidence.is_simulated ? (
+            <p className="text-sm text-fg-muted">Simulated evidence cannot be reviewed: it describes nothing real.</p>
+          ) : null}
           <ReviewForm caseId={caseId} evidenceId={evidence.id} disabled={!canEdit || evidence.is_simulated} />
           {data.reviews.length ? (
             <ol className="space-y-2 text-sm">

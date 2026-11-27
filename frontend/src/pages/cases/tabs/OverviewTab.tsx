@@ -24,7 +24,7 @@ import { Dialog } from "@/components/ui/overlay";
 import { Badge, DefinitionList, Panel, Skeleton } from "@/components/ui/surface";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { CASE_ROLE, FINDING_STATUS, SEVERITY } from "@/lib/cases";
-import { SCOPE_STATUS, statusOf } from "@/lib/collection";
+import { plural, SCOPE_STATUS, statusOf } from "@/lib/collection";
 import { formatDateTime } from "@/lib/format";
 import { useCaseContext } from "@/pages/cases/CaseLayout";
 
@@ -61,8 +61,7 @@ export function OverviewTab() {
           />
           {counts.simulated_evidence ? (
             <Notice tone="warn" className="mt-4" title="Simulated evidence">
-              {counts.simulated_evidence} of the {counts.evidence} pieces of evidence came from the simulated provider. They
-              are test data and describe nothing real.
+              {simulatedShare(counts.simulated_evidence, counts.evidence)}
             </Notice>
           ) : null}
         </Panel>
@@ -72,15 +71,17 @@ export function OverviewTab() {
       <aside className="space-y-5">
         <Panel title="In this investigation" bodyClassName="text-sm">
           <ul className="space-y-1.5">
-            <li>{counts.indicators} indicators</li>
+            <li>{plural(counts.indicators, "indicator")}</li>
             <li>
-              {counts.requests} collection runs
-              {counts.running_jobs ? <span className="text-fg-muted"> · {counts.running_jobs} jobs in progress</span> : null}
-              {counts.failed_jobs ? <span className="text-danger"> · {counts.failed_jobs} failed jobs</span> : null}
+              {plural(counts.requests, "collection run")}
+              {counts.running_jobs ? (
+                <span className="text-fg-muted"> · {plural(counts.running_jobs, "job")} in progress</span>
+              ) : null}
+              {counts.failed_jobs ? <span className="text-danger"> · {plural(counts.failed_jobs, "failed job")}</span> : null}
             </li>
-            <li>{counts.evidence} pieces of evidence</li>
-            <li>{counts.findings} findings</li>
-            <li>{counts.notes} notes</li>
+            <li>{plural(counts.evidence, "piece of evidence", "pieces of evidence")}</li>
+            <li>{plural(counts.findings, "finding")}</li>
+            <li>{plural(counts.notes, "note")}</li>
           </ul>
         </Panel>
         <MembersPanel detail={detail} />
@@ -89,6 +90,18 @@ export function OverviewTab() {
       {editing ? <EditCaseDialog detail={detail} onClose={() => setEditing(false)} /> : null}
     </div>
   );
+}
+
+/** "All 3 pieces of evidence came from...", "1 of the 4 pieces...", "The only piece...". */
+function simulatedShare(simulated: number, total: number): string {
+  const subject =
+    simulated === total
+      ? total === 1
+        ? "The only piece of evidence"
+        : `All ${total} pieces of evidence`
+      : `${simulated} of the ${total} pieces of evidence`;
+  const tail = simulated === 1 ? "It is test data and describes nothing real." : "They are test data and describe nothing real.";
+  return `${subject} came from the simulated provider. ${tail}`;
 }
 
 function EditCaseDialog({ detail, onClose }: { detail: CaseDetailOut; onClose: () => void }) {
@@ -383,7 +396,7 @@ function MembersPanel({ detail }: { detail: CaseDetailOut }) {
                 <>
                   <Select
                     aria-label={`Role of ${member.username}`}
-                    className="h-7 w-24 text-xs"
+                    className="h-7 w-28 text-xs"
                     value={member.role}
                     onChange={(event) => setMember.mutate({ user: member.username, role: event.target.value })}
                   >

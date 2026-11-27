@@ -6,7 +6,7 @@ import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Field, Select } from "@/components/ui/form";
 import { Badge, PageHeader, Panel, Skeleton } from "@/components/ui/surface";
 import { CASE_STATUS } from "@/lib/cases";
-import { statusOf } from "@/lib/collection";
+import { plural, statusOf } from "@/lib/collection";
 
 function Column({ title, items }: { title: string; items: ReadonlyArray<string | Record<string, string>> }) {
   return (
@@ -115,8 +115,12 @@ export function ComparePage() {
                     description={summary.title}
                   >
                     <p className="text-sm text-fg-muted">
-                      {summary.counts.indicators} indicators, {summary.counts.evidence} evidence, {summary.counts.findings} findings,{" "}
-                      {summary.counts.requests} collection runs
+                      {[
+                        plural(summary.counts.indicators ?? 0, "indicator"),
+                        plural(summary.counts.evidence ?? 0, "piece of evidence", "pieces of evidence"),
+                        plural(summary.counts.findings ?? 0, "finding"),
+                        plural(summary.counts.requests ?? 0, "collection run"),
+                      ].join(", ")}
                     </p>
                   </Panel>
                 );

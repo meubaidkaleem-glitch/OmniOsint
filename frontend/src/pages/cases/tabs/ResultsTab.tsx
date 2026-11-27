@@ -157,13 +157,13 @@ export function ResultsTab() {
       }
       bodyClassName="space-y-3"
     >
-      <div className="grid gap-2 md:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto]">
-        <Input
-          aria-label="Search results"
-          placeholder="Entity, observation or attribute..."
-          value={text}
-          onChange={(event) => change(setText)(event.target.value)}
-        />
+      <Input
+        aria-label="Search results"
+        placeholder="Entity, observation or attribute..."
+        value={text}
+        onChange={(event) => change(setText)(event.target.value)}
+      />
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <Select aria-label="Observation" value={kind} onChange={(event) => change(setKind)(event.target.value)}>
           <option value="">Every observation</option>
           {facets?.kinds?.map((item) => (
@@ -292,8 +292,8 @@ function ResultTableRow({ row, caseId, columns }: { row: ResultRowOut; caseId: s
   const review = statusOf(REVIEW_STATUS, row.verification);
   const cells: Record<Column, React.ReactNode> = {
     entity: (
-      <span className="break-all">
-        <span className="mr-1.5 text-xs text-fg-subtle">{row.entity.label}</span>
+      <span className="block min-w-36 wrap-anywhere">
+        <span className="block text-xs text-fg-subtle">{row.entity.label}</span>
         {row.entity.display_name}
       </span>
     ),

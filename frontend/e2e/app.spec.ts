@@ -10,6 +10,9 @@ import { expect, test, type Page } from "@playwright/test";
  * operation that needs a scope and an approval. Collection uses the simulated
  * provider (enabled by scripts/dev/run-e2e.sh), which generates test data in
  * documentation ranges only; the interface must label all of it as simulated.
+ * Phase 3: an investigation created, collected for, with notes and a finding
+ * citing its evidence; searched, archived and reopened; and a viewer member
+ * who can read it but not change it, and cannot see other investigations.
  */
 
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
@@ -57,8 +60,8 @@ test.describe.serial("Phase 1 interface", () => {
     await signIn(page, ADMIN.username, ADMIN.password);
     await expect(page.getByText("Active user accounts")).toBeVisible();
     const notYet = page.locator("section", { has: page.getByRole("heading", { name: "Not yet available" }) });
-    await expect(notYet.getByText("Total investigations")).toBeVisible();
-    await expect(notYet.getByText("Phase 3").first()).toBeVisible();
+    await expect(notYet.getByText("Verified findings")).toBeVisible();
+    await expect(notYet.getByText("Phase 7").first()).toBeVisible();
     await expect(page.getByText(/No provider integration is implemented yet/)).toBeVisible();
   });
 
@@ -262,5 +265,126 @@ test.describe.serial("Phase 2 universal search", () => {
     await page.getByRole("button", { name: "Approve" }).click();
     await expect(row.getByText("Succeeded")).toBeVisible({ timeout: 30_000 });
     await capture(page, "15-approved-probe");
+  });
+});
+
+test.describe.serial("Phase 3 investigations", () => {
+  const CASE_TITLE = "Documentation hosting";
+
+  test("an investigation is created, collected for, and its evidence cited by a finding", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /Investigations/ }).click();
+    await page.getByRole("button", { name: /New investigation/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Title").fill(CASE_TITLE);
+    await dialog.getByLabel("Objective", { exact: false }).fill("Find where the documentation network is hosted.");
+    await dialog.getByLabel(/Tags/).fill("e2e, hosting");
+    await dialog.getByRole("button", { name: "Create investigation" }).click();
+    await expect(page.getByRole("heading", { name: new RegExp(CASE_TITLE) })).toBeVisible();
+    const tabs = page.getByRole("navigation", { name: "Investigation" });
+    await expect(tabs.getByRole("link")).toHaveCount(10);
+
+    await page.getByLabel("New indicator").fill("192.0.2.40");
+    await page.getByRole("button", { name: "Add indicator" }).click();
+    await expect(page.getByRole("cell", { name: "192.0.2.40", exact: true })).toBeVisible();
+    await capture(page, "16-case-overview");
+
+    await panel(page, "Indicators").getByRole("link", { name: "Collect" }).click();
+    await page.waitForURL(/\/search\?/);
+    await expect(page.getByRole("combobox", { name: "Investigation" })).not.toHaveValue("");
+    const plan = panel(page, "Collection plan");
+    await plan.getByRole("button", { name: /^Run \d+ steps?$/ }).click();
+    await page.waitForURL(/\/search\/requests\//);
+    await expect(page.getByRole("row", { name: /simulated\.lookup/ }).getByText("Succeeded")).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("link", { name: "investigation", exact: true }).click();
+    await expect(page.getByRole("heading", { name: /192\.0\.2\.40/ })).toBeVisible();
+    await tabs.getByRole("link", { name: "Timeline" }).click();
+    await expect(page.getByText("Collection for 192.0.2.40")).toBeVisible();
+
+    await tabs.getByRole("link", { name: "Results" }).click();
+    await expect(page.getByText(/^1–\d+ of \d+$/)).toBeVisible();
+    await capture(page, "17-case-results");
+
+    await tabs.getByRole("link", { name: "Overview" }).click();
+    await page.getByRole("button", { name: "New finding" }).click();
+    const findingDialog = page.getByRole("dialog");
+    await findingDialog.getByLabel("Title").fill("Hosted in the documentation range");
+    await findingDialog.getByLabel("Summary").fill("Every observation points to 192.0.2.0/24.");
+    await findingDialog.getByLabel("Status").selectOption("supported");
+    await findingDialog.getByRole("button", { name: "Save finding" }).click();
+    await expect(findingDialog.getByText(/must cite at least one piece of evidence/)).toBeVisible();
+    await findingDialog.getByLabel("Status").selectOption("candidate");
+    await findingDialog.getByRole("button", { name: "Save finding" }).click();
+    await expect(findingDialog).toBeHidden();
+
+    await tabs.getByRole("link", { name: "Evidence" }).click();
+    await page.getByRole("link", { name: "simulated.attribute" }).first().click();
+    // The address changes before the page does: wait for a heading only the evidence page has.
+    await expect(page.getByRole("heading", { name: "Findings and notes" })).toBeVisible();
+    await expect(page.getByText("Collected for this case")).toBeVisible();
+    await page.getByLabel("Finding").selectOption({ label: "Hosted in the documentation range" });
+    await page.getByRole("button", { name: "Cite", exact: true }).click();
+    const citations = panel(page, "Findings and notes").getByRole("listitem");
+    await expect(citations.filter({ hasText: "Hosted in the documentation range" })).toBeVisible();
+    await page.getByLabel("Add a note").fill("Same host as last month.");
+    await page.getByRole("button", { name: "Add note" }).click();
+    // The box clears once saved; the text box itself must not satisfy the check.
+    await expect(page.getByLabel("Add a note")).toHaveValue("");
+    await expect(citations.filter({ hasText: "Same host as last month." })).toBeVisible();
+    await capture(page, "18-case-evidence");
+
+    await tabs.getByRole("link", { name: "Activity" }).click();
+    await expect(page.getByRole("cell", { name: /case\.finding_evidence_added/ })).toBeVisible();
+  });
+
+  test("investigations are searched, archived and reopened", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.goto("/investigations");
+    await page.getByLabel("Search investigations").fill("192.0.2.40");
+    await expect(page.getByRole("link", { name: CASE_TITLE })).toBeVisible();
+    await capture(page, "19-investigations");
+    await page.getByRole("button", { name: "Archived" }).click();
+    await expect(page.getByText("No investigation matches")).toBeVisible();
+    await page.getByRole("button", { name: "Archived" }).click();
+    await page.getByRole("link", { name: CASE_TITLE }).click();
+    await expect(page.getByRole("navigation", { name: "Investigation" })).toBeVisible();
+    await page.getByRole("button", { name: "Archive", exact: true }).click();
+    await expect(page.getByText("This investigation is archived")).toBeVisible();
+    await expect(page.getByLabel("New indicator")).toHaveCount(0);
+    await capture(page, "20-case-archived");
+    await page.getByRole("button", { name: "Reopen" }).click();
+    await expect(page.getByText("This investigation is archived")).toHaveCount(0);
+    await expect(page.getByLabel("New indicator")).toBeVisible();
+  });
+
+  test("a viewer member can read the investigation but not change it", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.goto("/investigations");
+    await page.getByRole("button", { name: /New investigation/ }).click();
+    await page.getByRole("dialog").getByLabel("Title").fill("Not shared");
+    await page.getByRole("dialog").getByRole("button", { name: "Create investigation" }).click();
+    await expect(page.getByRole("heading", { name: /Not shared/ })).toBeVisible();
+
+    await page.goto("/investigations");
+    await page.getByRole("link", { name: CASE_TITLE }).click();
+    await page.getByLabel("Username to add").fill(ANALYST.username);
+    await page.getByLabel("Role", { exact: true }).selectOption("viewer");
+    await page.getByRole("button", { name: "Add member" }).click();
+    await expect(page.getByText(`(${ANALYST.username})`)).toBeVisible();
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+
+    await signIn(page, ANALYST.username, ANALYST.final);
+    await page.goto("/investigations");
+    await expect(page.getByRole("link", { name: CASE_TITLE })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Not shared" })).toHaveCount(0);
+    await page.getByRole("link", { name: CASE_TITLE }).click();
+    await expect(page.getByRole("navigation", { name: "Investigation" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: new RegExp(CASE_TITLE) })).toContainText("Viewer");
+    await expect(page.getByLabel("New indicator")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "New finding" })).toHaveCount(0);
+    await capture(page, "21-case-viewer");
+    await page.getByRole("navigation", { name: "Investigation" }).getByRole("link", { name: "Tasks" }).click();
+    await expect(page.getByRole("heading", { name: /192\.0\.2\.40/ })).toBeVisible();
   });
 });

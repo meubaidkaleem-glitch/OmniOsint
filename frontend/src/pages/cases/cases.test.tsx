@@ -196,7 +196,12 @@ describe("investigation workspace", () => {
       "Reports",
       "Activity",
     ]);
-    expect(screen.getByText(/came from the simulated provider/)).toBeInTheDocument();
+    expect(
+      screen.getByText("All 3 pieces of evidence came from the simulated provider. They are test data and describe nothing real."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 indicator")).toBeInTheDocument();
+    expect(screen.getByText("1 collection run")).toBeInTheDocument();
+    expect(screen.getByText("0 findings")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Collect/ })).toHaveAttribute("href", `/search?q=example.org&case=${CASE_ID}`);
     await userEvent.type(screen.getByLabelText("New indicator"), "192.0.2.10");
     await userEvent.click(screen.getByRole("button", { name: "Add indicator" }));
@@ -275,6 +280,7 @@ describe("investigation workspace", () => {
     renderApp(`/investigations/${CASE_ID}/evidence/${EVIDENCE_ID}`);
     expect(await screen.findByText("Simulated evidence")).toBeInTheDocument();
     expect(screen.getByText("Collected for this case")).toBeInTheDocument();
+    expect(screen.getByText("Simulated evidence cannot be reviewed: it describes nothing real.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Record" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Detach" })).not.toBeInTheDocument();
   });

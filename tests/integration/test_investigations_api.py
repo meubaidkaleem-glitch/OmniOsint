@@ -547,6 +547,25 @@ async def test_scopes_attached_to_a_case_authorise_its_active_work(
     approved = await call(client, admin, "POST", f"/collection/jobs/{waiting['id']}/approve")
     assert approved.status_code == 200 and approved.json()["status"] == "queued"
 
+    # A duplicate carries the scope over only while it can still authorise work.
+    duplicate_path = f"/investigations/{case['id']}/duplicate"
+    copied = (await call(client, admin, "POST", duplicate_path)).json()
+    assert [row["id"] for row in copied["scopes"]] == [scope_id]
+    revoked = await call(
+        client, admin, "POST", f"/scopes/{scope_id}/revoke", {"reason": "Engagement ended"}
+    )
+    assert revoked.status_code == 200, revoked.text
+    copied = (await call(client, admin, "POST", duplicate_path)).json()
+    assert copied["scopes"] == []
+    again = await call(
+        client,
+        admin,
+        "POST",
+        f"/investigations/{copied['investigation']['id']}/scopes",
+        {"scope_id": scope_id},
+    )
+    assert again.status_code == 409
+
 
 async def test_deleted_cases_are_purged_but_their_history_stays(
     client: httpx.AsyncClient, admin: ApiUser, app: FastAPI, clean_database: str

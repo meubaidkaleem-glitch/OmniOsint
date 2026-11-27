@@ -115,7 +115,11 @@ export function EvidencePage() {
           <Badge tone={statusOf(REVIEW_STATUS, detail.data.verification.status).tone}>
             {statusOf(REVIEW_STATUS, detail.data.verification.status).label}
           </Badge>
-          {!evidence.is_simulated && can("evidence:review") ? <GlobalReviewForm evidenceId={evidence.id} /> : null}
+          {evidence.is_simulated ? (
+            <p className="text-fg-muted">Simulated evidence cannot be reviewed: it describes nothing real.</p>
+          ) : can("evidence:review") ? (
+            <GlobalReviewForm evidenceId={evidence.id} />
+          ) : null}
           {detail.data.reviews.length ? (
             <ol className="space-y-2">
               {detail.data.reviews.map((item) => (
