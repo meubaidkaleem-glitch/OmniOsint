@@ -173,6 +173,14 @@ class ActivityItem(BaseModel):
     target_id: str | None
 
 
+class CaseShortcut(BaseModel):
+    id: uuid.UUID
+    case_ref: str
+    title: str
+    status: str
+    updated_at: datetime
+
+
 class DashboardResponse(BaseModel):
     generated_at: datetime
     health: DashboardHealth
@@ -180,6 +188,10 @@ class DashboardResponse(BaseModel):
     modules: FeatureCounts
     providers: ProviderCounts
     recent_activity: list[ActivityItem]
+    recent_investigations: list[CaseShortcut] = Field(
+        default_factory=list,
+        description="The investigations you can open that changed most recently.",
+    )
     activity_scope: Literal["all", "own"] = Field(
         description="`all` for users who may read the audit trail, otherwise only their own."
     )

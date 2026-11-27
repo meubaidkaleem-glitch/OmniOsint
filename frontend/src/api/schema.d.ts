@@ -1937,6 +1937,25 @@ export interface components {
              */
             scope_id: string;
         };
+        /** CaseShortcut */
+        CaseShortcut: {
+            /** Case Ref */
+            case_ref: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** CaseUpdateIn */
         CaseUpdateIn: {
             /** Assignee */
@@ -2155,6 +2174,11 @@ export interface components {
             providers: components["schemas"]["ProviderCounts"];
             /** Recent Activity */
             recent_activity: components["schemas"]["ActivityItem"][];
+            /**
+             * Recent Investigations
+             * @description The investigations you can open that changed most recently.
+             */
+            recent_investigations?: components["schemas"]["CaseShortcut"][];
         };
         /** DuplicateIn */
         DuplicateIn: {

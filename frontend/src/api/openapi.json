@@ -1201,6 +1201,41 @@
         "title": "CaseScopeIn",
         "type": "object"
       },
+      "CaseShortcut": {
+        "properties": {
+          "case_ref": {
+            "title": "Case Ref",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "case_ref",
+          "title",
+          "status",
+          "updated_at"
+        ],
+        "title": "CaseShortcut",
+        "type": "object"
+      },
       "CaseUpdateIn": {
         "additionalProperties": false,
         "properties": {
@@ -1753,6 +1788,14 @@
               "$ref": "#/components/schemas/ActivityItem"
             },
             "title": "Recent Activity",
+            "type": "array"
+          },
+          "recent_investigations": {
+            "description": "The investigations you can open that changed most recently.",
+            "items": {
+              "$ref": "#/components/schemas/CaseShortcut"
+            },
+            "title": "Recent Investigations",
             "type": "array"
           }
         },

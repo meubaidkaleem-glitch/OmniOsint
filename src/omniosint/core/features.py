@@ -36,7 +36,7 @@ PHASES: dict[int, str] = {
     14: "Hardening and release",
 }
 
-CURRENT_PHASE = 2
+CURRENT_PHASE = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,14 +101,19 @@ FEATURES: tuple[Feature, ...] = (
         title="Investigations",
         group=None,
         phase=3,
-        status=_P,
+        status=FeatureStatus.PARTIAL,
         summary="Case management: every investigation is an independent case.",
         capabilities=(
-            "Create, duplicate, archive, reopen and compare cases",
-            "Scope, members and permissions per case",
-            "Notes, findings, evidence and task history",
-            "Workspace tabs: overview, entities, results, graph, timeline, evidence, "
-            "notes, tasks, reports, activity",
+            "Create, search, filter, duplicate, archive, reopen, compare, export and delete cases",
+            "Members with owner, editor and viewer roles; assigned analyst; scopes per case",
+            "Indicators, collection history, attached evidence with verification reviews",
+            "Findings citing evidence, notes, activity log, timeline, entities and results",
+        ),
+        limitations=(
+            "The graph tab arrives with the graph engine (Phase 7) and the reports tab with "
+            "reporting (Phase 13). Results have table and card views; map views arrive in "
+            "Phase 9. Until real providers are integrated (Phases 4 to 6) collection inside a "
+            "case can only use the simulated provider."
         ),
     ),
     Feature(
@@ -382,9 +387,6 @@ class PlannedMetric:
 # Dashboard metrics named in the brief (section 13.3) that have no data source
 # until their module is built. They are reported as unavailable, never as zero.
 PLANNED_DASHBOARD_METRICS: tuple[PlannedMetric, ...] = (
-    PlannedMetric("investigations_total", "Total investigations", 3),
-    PlannedMetric("investigations_active", "Active investigations", 3),
-    PlannedMetric("findings_recent", "Recent findings", 3),
     PlannedMetric("findings_verified", "Verified findings", 7),
     PlannedMetric("reviews_pending", "Pending reviews", 7),
     PlannedMetric("monitored_assets", "Monitored assets", 11),

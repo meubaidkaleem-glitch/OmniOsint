@@ -12,10 +12,11 @@ from datetime import timedelta
 from fastapi import APIRouter
 from sqlalchemy import func, select
 
-from omniosint.api.deps import ActivePrincipalDep, ContextDep, SessionDep
+from omniosint.api.deps import ActivePrincipalDep, ContextDep, SessionDep, caller_of
 from omniosint.api.schemas.common import ERROR_RESPONSES
 from omniosint.api.schemas.system import (
     ActivityItem,
+    CaseShortcut,
     DashboardComponent,
     DashboardHealth,
     DashboardResponse,
@@ -25,6 +26,8 @@ from omniosint.api.schemas.system import (
 )
 from omniosint.audit import service as audit
 from omniosint.auth.permissions import Permission
+from omniosint.cases.access import member_roles, visibility_for
+from omniosint.cases.service import ACTIVE
 from omniosint.core.features import PHASES, PLANNED_DASHBOARD_METRICS, feature_counts
 from omniosint.core.timeutil import utcnow
 from omniosint.database.models import (
@@ -33,6 +36,8 @@ from omniosint.database.models import (
     CollectionRequest,
     Entity,
     Evidence,
+    Finding,
+    Investigation,
     User,
     UserSession,
 )
@@ -111,6 +116,61 @@ async def dashboard(
             _available("failed_sign_ins_24h", "Failed sign-ins, last 24 hours", int(failures))
         )
 
+    caller = caller_of(principal)
+    visibility = await visibility_for(session, caller)
+    shortcuts: list[CaseShortcut] = []
+    if principal.has(Permission.CASES_READ.value):
+        readable = [Investigation.deleted_at.is_(None)]
+        if not caller.reads_all_cases:
+            readable.append(
+                Investigation.id.in_(list(await member_roles(session, principal.user_id)))
+            )
+        total_cases = (
+            await session.execute(select(func.count()).select_from(Investigation).where(*readable))
+        ).scalar_one()
+        active_cases = (
+            await session.execute(
+                select(func.count())
+                .select_from(Investigation)
+                .where(*readable, Investigation.status.in_(ACTIVE))
+            )
+        ).scalar_one()
+        recent_findings = (
+            await session.execute(
+                select(func.count())
+                .select_from(Finding)
+                .join(Investigation, Investigation.id == Finding.investigation_id)
+                .where(
+                    *readable,
+                    Finding.deleted_at.is_(None),
+                    Finding.created_at >= now - timedelta(days=7),
+                )
+            )
+        ).scalar_one()
+        metrics.append(_available("investigations_total", "Investigations", int(total_cases)))
+        metrics.append(
+            _available("investigations_active", "Active investigations", int(active_cases))
+        )
+        metrics.append(_available("findings_recent", "Findings, last 7 days", int(recent_findings)))
+        recent = (
+            await session.execute(
+                select(Investigation)
+                .where(*readable)
+                .order_by(Investigation.updated_at.desc())
+                .limit(5)
+            )
+        ).scalars()
+        shortcuts = [
+            CaseShortcut(
+                id=case.id,
+                case_ref=case.case_ref,
+                title=case.title,
+                status=case.status,
+                updated_at=case.updated_at,
+            )
+            for case in recent
+        ]
+
     if principal.has(Permission.COLLECTION_READ.value):
         since = now - timedelta(hours=24)
         # Simulated test data is counted apart and never mixed into real figures.
@@ -119,7 +179,9 @@ async def dashboard(
                 select(func.count())
                 .select_from(CollectionRequest)
                 .where(
-                    CollectionRequest.created_at >= since, CollectionRequest.is_simulated.is_(False)
+                    CollectionRequest.created_at >= since,
+                    CollectionRequest.is_simulated.is_(False),
+                    visibility.requests(),
                 )
             )
         ).scalar_one()
@@ -131,6 +193,7 @@ async def dashboard(
                     CollectionJob.status == "failed",
                     CollectionJob.finished_at >= since,
                     CollectionJob.is_simulated.is_(False),
+                    visibility.jobs(),
                 )
             )
         ).scalar_one()
@@ -145,19 +208,27 @@ async def dashboard(
     if principal.has(Permission.EVIDENCE_READ.value):
         real_evidence = (
             await session.execute(
-                select(func.count()).select_from(Evidence).where(Evidence.is_simulated.is_(False))
+                select(func.count())
+                .select_from(Evidence)
+                .where(Evidence.is_simulated.is_(False), visibility.evidence())
             )
         ).scalar_one()
         simulated_evidence = (
             await session.execute(
-                select(func.count()).select_from(Evidence).where(Evidence.is_simulated.is_(True))
+                select(func.count())
+                .select_from(Evidence)
+                .where(Evidence.is_simulated.is_(True), visibility.evidence())
             )
         ).scalar_one()
         entities = (
             await session.execute(
                 select(func.count())
                 .select_from(Entity)
-                .where(Entity.is_simulated.is_(False), Entity.deleted_at.is_(None))
+                .where(
+                    Entity.is_simulated.is_(False),
+                    Entity.deleted_at.is_(None),
+                    visibility.entities(),
+                )
             )
         ).scalar_one()
         metrics.append(_available("evidence_total", "Evidence records", int(real_evidence)))
@@ -224,4 +295,5 @@ async def dashboard(
             for event in activity_page.items
         ],
         activity_scope="all" if can_read_audit else "own",
+        recent_investigations=shortcuts,
     )

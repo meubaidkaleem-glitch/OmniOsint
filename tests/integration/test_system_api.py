@@ -55,11 +55,13 @@ async def test_info_is_public(client: httpx.AsyncClient):
 async def test_feature_registry(client: httpx.AsyncClient, admin: ApiUser):
     assert (await client.get("/api/v1/system/features")).status_code == 401
     body = (await client.get("/api/v1/system/features", headers=admin.headers)).json()
-    assert body["current_phase"] == 2
+    assert body["current_phase"] == 3
     assert len(body["features"]) == 20
-    assert body["counts"] == {"available": 1, "partial": 3, "planned": 16}
+    assert body["counts"] == {"available": 1, "partial": 4, "planned": 15}
     search = next(f for f in body["features"] if f["key"] == "universal_search")
     assert search["status"] == "partial" and search["phase"] == 2 and search["limitations"]
+    cases = next(f for f in body["features"] if f["key"] == "investigations")
+    assert cases["status"] == "partial" and cases["phase"] == 3 and cases["limitations"]
 
 
 async def test_dashboard_numbers_are_records_or_explicitly_unavailable(
@@ -71,7 +73,10 @@ async def test_dashboard_numbers_are_records_or_explicitly_unavailable(
     assert metrics["my_active_sessions"]["value"] == 1
     assert metrics["sign_ins_24h"]["value"] == 1
     assert metrics["failed_sign_ins_24h"]["value"] == 0
-    for key in ("investigations_total", "alerts_recent", "monitored_assets", "provider_quota"):
+    assert metrics["investigations_total"]["value"] == 0, "a real count, zero cases"
+    assert metrics["findings_recent"]["available"] is True
+    assert body["recent_investigations"] == []
+    for key in ("findings_verified", "alerts_recent", "monitored_assets", "provider_quota"):
         metric = metrics[key]
         assert metric["available"] is False
         assert metric["value"] is None, "an unavailable metric must never be reported as 0"

@@ -53,19 +53,21 @@ def test_features_reference_real_phases() -> None:
 
 
 def test_only_built_features_are_marked_available() -> None:
-    # Phases 1 and 2 deliver administration (complete) and partial dashboard,
-    # universal search and integrations pages. Everything else is planned.
+    # Phases 1 to 3 deliver administration (complete) and partial dashboard,
+    # universal search, investigations and integrations pages. Everything else
+    # is planned.
     built = {f.key: f.status for f in FEATURES if f.status is not FeatureStatus.PLANNED}
     assert built == {
         "dashboard": FeatureStatus.PARTIAL,
         "universal_search": FeatureStatus.PARTIAL,
+        "investigations": FeatureStatus.PARTIAL,
         "integrations": FeatureStatus.PARTIAL,
         "administration": FeatureStatus.AVAILABLE,
     }
     for feature in FEATURES:
         if feature.status is FeatureStatus.PARTIAL:
             assert feature.limitations, f"{feature.key} must state its limitations"
-    assert feature_counts() == {"available": 1, "partial": 3, "planned": 16}
+    assert feature_counts() == {"available": 1, "partial": 4, "planned": 15}
 
 
 def test_planned_dashboard_metrics_are_in_future_phases() -> None:
