@@ -31,11 +31,17 @@ export function user(overrides: Partial<UserOut> = {}): UserOut {
 
 export const ADMIN_PERMISSIONS = [
   "audit:read",
+  "cases:create",
+  "cases:delete",
+  "cases:manage_all",
+  "cases:read",
+  "cases:read_all",
   "collection:approve",
   "collection:read",
   "collection:run",
   "evidence:read",
   "evidence:read_raw",
+  "evidence:review",
   "roles:read",
   "scopes:manage",
   "scopes:read",
@@ -59,6 +65,7 @@ export function authState(
 const BUILT = new Map<string, FeatureOut["status"]>([
   ["dashboard", "partial"],
   ["universal_search", "partial"],
+  ["investigations", "partial"],
   ["integrations", "partial"],
   ["administration", "available"],
 ]);
@@ -76,12 +83,13 @@ export function featureList(): FeatureList {
     limitations: null,
   }));
   return {
-    current_phase: 2,
+    current_phase: 3,
     phases: [
       { number: 1, title: "Project foundation" },
       { number: 2, title: "Core intelligence foundation" },
+      { number: 3, title: "Investigation management" },
     ],
-    counts: { available: 1, partial: 3, planned: 16 },
+    counts: { available: 1, partial: 4, planned: 15 },
     features,
   };
 }

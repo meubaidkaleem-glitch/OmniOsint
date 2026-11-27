@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { api } from "@/api/client";
+import { useCase, useCases } from "@/api/cases";
 import {
   useClassify,
   useClearHistory,
@@ -36,6 +37,7 @@ interface PlanOptions {
   includePaid: boolean;
   forceRefresh: boolean;
   simulate: string;
+  caseId: string;
 }
 
 const DEFAULT_OPTIONS: PlanOptions = {
@@ -44,6 +46,7 @@ const DEFAULT_OPTIONS: PlanOptions = {
   includePaid: false,
   forceRefresh: false,
   simulate: "",
+  caseId: "",
 };
 
 function planRequest(input: string, type: string, options: PlanOptions): PlanRequest {
@@ -55,6 +58,7 @@ function planRequest(input: string, type: string, options: PlanOptions): PlanReq
     scope_id: options.mode === "active" && options.scopeId ? options.scopeId : null,
     force_refresh: options.forceRefresh,
     provider_options: options.simulate ? { simulate: options.simulate } : {},
+    investigation_id: options.caseId || null,
   };
 }
 
@@ -62,15 +66,15 @@ function planRequest(input: string, type: string, options: PlanOptions): PlanReq
 export function SearchRoute() {
   const [params] = useSearchParams();
   const location = useLocation();
-  return <SearchPage key={location.key} initialQuery={params.get("q") ?? ""} />;
+  return <SearchPage key={location.key} initialQuery={params.get("q") ?? ""} initialCase={params.get("case") ?? ""} />;
 }
 
-export function SearchPage({ initialQuery = "" }: { initialQuery?: string }) {
+export function SearchPage({ initialQuery = "", initialCase = "" }: { initialQuery?: string; initialCase?: string }) {
   const can = useCan();
   const navigate = useNavigate();
   const [text, setText] = useState(initialQuery);
   const [chosen, setChosen] = useState<{ input: string; type: string } | null>(null);
-  const [options, setOptions] = useState<PlanOptions>(DEFAULT_OPTIONS);
+  const [options, setOptions] = useState<PlanOptions>({ ...DEFAULT_OPTIONS, caseId: initialCase });
   const input = useDebouncedValue(text.trim(), 300);
   const remember = useClassify();
 
@@ -281,8 +285,13 @@ function PlanPanel({
   onRun: () => void;
 }) {
   const can = useCan();
-  const scopes = useScopes(options.mode === "active" && can("scopes:read"));
-  const activeScopes = (scopes.data?.items ?? []).filter((scope) => scope.status === "active");
+  const scopes = useScopes(options.mode === "active" && can("scopes:read") && !options.caseId);
+  const openCases = useCases({ status: ["draft", "planned", "running"], limit: 200 }, can("cases:read"));
+  const writableCases = (openCases.data?.items ?? []).filter((item) => item.role === "owner" || item.role === "editor");
+  const caseDetail = useCase(options.caseId);
+  // In an investigation, active work may use only the scopes attached to it.
+  const scopeChoices = options.caseId ? (caseDetail.data?.scopes ?? []) : (scopes.data?.items ?? []);
+  const activeScopes = scopeChoices.filter((scope) => scope.status === "active");
   const simulatedOffered = plan?.steps.some((step) => step.simulated) ?? false;
   const selectedSteps = plan?.steps.filter((step) => step.selected) ?? [];
 
@@ -315,6 +324,32 @@ function PlanPanel({
       bodyClassName="space-y-4"
     >
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {can("cases:read") ? (
+          <Field
+            label="Investigation"
+            hint={options.caseId ? "What is collected is attached to it." : "Optional. Collect for a case."}
+          >
+            {(props) => (
+              <Select
+                {...props}
+                value={options.caseId}
+                onChange={(event) => onOptions({ ...options, caseId: event.target.value, scopeId: "" })}
+              >
+                <option value="">None</option>
+                {options.caseId && !writableCases.some((item) => item.id === options.caseId) && caseDetail.data ? (
+                  <option value={options.caseId}>
+                    {caseDetail.data.investigation.case_ref} · {caseDetail.data.investigation.title}
+                  </option>
+                ) : null}
+                {writableCases.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.case_ref} · {item.title}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        ) : null}
         <Field
           label="Mode"
           hint={
@@ -335,7 +370,16 @@ function PlanPanel({
           )}
         </Field>
         {options.mode === "active" ? (
-          <Field label="Scope" hint={activeScopes.length ? undefined : "No active scope is recorded."}>
+          <Field
+            label="Scope"
+            hint={
+              activeScopes.length
+                ? undefined
+                : options.caseId
+                  ? "No active scope is attached to the investigation."
+                  : "No active scope is recorded."
+            }
+          >
             {(props) => (
               <Select
                 {...props}

@@ -1,12 +1,18 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
+import { useAttachEvidence, useCases } from "@/api/cases";
+import { api } from "@/api/client";
 import { useEvidence, useRawEvidence } from "@/api/queries";
+import type { ReviewIn, ReviewOut } from "@/api/types";
 import { useCan } from "@/app/context";
 import { Button } from "@/components/ui/button";
-import { ErrorState, Notice } from "@/components/ui/feedback";
-import { Checkbox } from "@/components/ui/form";
+import { ErrorState, FormError, Notice } from "@/components/ui/feedback";
+import { Checkbox, Input, Select } from "@/components/ui/form";
 import { Badge, DefinitionList, Panel, Skeleton } from "@/components/ui/surface";
+import { REVIEW_STATUS } from "@/lib/cases";
+import { statusOf } from "@/lib/collection";
 import { formatDateTime } from "@/lib/format";
 
 interface RelatedEntry {
@@ -104,6 +110,44 @@ export function EvidencePage() {
           {evidence.raw_sha256 ? ` · raw response SHA-256 ${evidence.raw_sha256}` : ""}
         </p>
       </Panel>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Verification" description={REVIEW_STATUS[detail.data.verification.status]?.description} bodyClassName="space-y-3 text-sm">
+          <Badge tone={statusOf(REVIEW_STATUS, detail.data.verification.status).tone}>
+            {statusOf(REVIEW_STATUS, detail.data.verification.status).label}
+          </Badge>
+          {!evidence.is_simulated && can("evidence:review") ? <GlobalReviewForm evidenceId={evidence.id} /> : null}
+          {detail.data.reviews.length ? (
+            <ol className="space-y-2">
+              {detail.data.reviews.map((item) => (
+                <li key={item.id} className="border-l-2 border-line pl-3">
+                  <Badge tone={statusOf(REVIEW_STATUS, item.status).tone}>{statusOf(REVIEW_STATUS, item.status).label}</Badge>{" "}
+                  <span className="text-xs text-fg-subtle">
+                    {item.reviewer_label}, {formatDateTime(item.reviewed_at)}
+                  </span>
+                  <p className="mt-0.5 text-fg-muted">{item.rationale}</p>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+        </Panel>
+        <Panel title="Investigations" description="The investigations you can open that this evidence is attached to." bodyClassName="space-y-3 text-sm">
+          {detail.data.cases.length ? (
+            <ul className="space-y-1">
+              {detail.data.cases.map((item) => (
+                <li key={item.id}>
+                  <Link className="text-accent hover:underline" to={`/investigations/${item.id}/evidence/${evidence.id}`}>
+                    {item.case_ref}
+                  </Link>{" "}
+                  <span className="text-fg-muted">{item.title}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-fg-muted">Not attached to any investigation you can open.</p>
+          )}
+          {can("cases:read") ? <AttachToCase evidenceId={evidence.id} attached={detail.data.cases.map((item) => item.id)} /> : null}
+        </Panel>
+      </div>
       <Panel
         title="Raw response"
         description="As the provider sent it. Fields that look like credentials are masked unless you choose otherwise."
@@ -139,5 +183,80 @@ export function EvidencePage() {
         </Link>
       </p>
     </div>
+  );
+}
+
+function GlobalReviewForm({ evidenceId }: { evidenceId: string }) {
+  const client = useQueryClient();
+  const review = useMutation({
+    mutationFn: (body: ReviewIn) => api.post<ReviewOut>(`/evidence/${evidenceId}/reviews`, body),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["evidence"] }),
+  });
+  const [status, setStatus] = useState<ReviewIn["status"]>("verified");
+  const [rationale, setRationale] = useState("");
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        review.mutate({ status, rationale }, { onSuccess: () => setRationale("") });
+      }}
+    >
+      <div className="flex gap-2">
+        <Select aria-label="Review" className="h-8 w-40" value={status} onChange={(event) => setStatus(event.target.value as ReviewIn["status"])}>
+          {Object.entries(REVIEW_STATUS).map(([key, value]) => (
+            <option key={key} value={key}>
+              {value.label}
+            </option>
+          ))}
+        </Select>
+        <Input aria-label="Why" placeholder="Why (what you checked)" className="h-8" value={rationale} onChange={(event) => setRationale(event.target.value)} />
+        <Button size="sm" type="submit" disabled={rationale.trim().length < 3} loading={review.isPending}>
+          Record
+        </Button>
+      </div>
+      <FormError error={review.error} fields={["status", "rationale"]} />
+    </form>
+  );
+}
+
+function AttachToCase({ evidenceId, attached }: { evidenceId: string; attached: string[] }) {
+  const client = useQueryClient();
+  const cases = useCases({ status: ["draft", "planned", "running", "paused", "awaiting_review"], limit: 200 });
+  const [caseId, setCaseId] = useState("");
+  const attach = useAttachEvidence(caseId);
+  const choices = (cases.data?.items ?? []).filter(
+    (item) => (item.role === "owner" || item.role === "editor") && !attached.includes(item.id),
+  );
+  if (!choices.length) return null;
+  return (
+    <form
+      className="flex gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        attach.mutate(
+          { evidence_id: evidenceId },
+          {
+            onSuccess: () => {
+              setCaseId("");
+              void client.invalidateQueries({ queryKey: ["evidence"] });
+            },
+          },
+        );
+      }}
+    >
+      <Select aria-label="Investigation" className="h-8" value={caseId} onChange={(event) => setCaseId(event.target.value)}>
+        <option value="">Attach to an investigation...</option>
+        {choices.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.case_ref} · {item.title}
+          </option>
+        ))}
+      </Select>
+      <Button size="sm" type="submit" disabled={!caseId} loading={attach.isPending}>
+        Attach
+      </Button>
+      <FormError error={attach.error} />
+    </form>
   );
 }

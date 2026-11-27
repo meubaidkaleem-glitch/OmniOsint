@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Badge, PageHeader, Panel, Skeleton, StatusBadge, StatusDot } from "@/components/ui/surface";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { CASE_STATUS } from "@/lib/cases";
+import { statusOf } from "@/lib/collection";
 import { formatRelative, humanizeAction } from "@/lib/format";
 
 function MetricTile({ metric }: { metric: Metric }) {
@@ -129,6 +131,42 @@ function ActivityPanel({ data }: { data: DashboardResponse }) {
   );
 }
 
+function CaseShortcuts({ data }: { data: DashboardResponse }) {
+  const can = useCan();
+  if (!can("cases:read")) return null;
+  return (
+    <Panel
+      title="Investigations"
+      description="Changed most recently."
+      actions={
+        <Link to="/investigations" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
+          All <ArrowRight className="size-3" />
+        </Link>
+      }
+      bodyClassName="p-0"
+    >
+      {data.recent_investigations?.length ? (
+        <ul className="divide-y divide-line">
+          {data.recent_investigations.map((item) => {
+            const status = statusOf(CASE_STATUS, item.status);
+            return (
+              <li key={item.id} className="flex items-center gap-2 px-4 py-2 text-sm">
+                <Link to={`/investigations/${item.id}`} className="min-w-0 flex-1 truncate text-fg hover:underline">
+                  <span className="mr-2 font-mono text-xs text-fg-subtle">{item.case_ref}</span>
+                  {item.title}
+                </Link>
+                <Badge tone={status.tone}>{status.label}</Badge>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <EmptyState title="No investigations yet." />
+      )}
+    </Panel>
+  );
+}
+
 function PlatformPanel({ data }: { data: DashboardResponse }) {
   const { modules, providers } = data;
   return (
@@ -212,6 +250,7 @@ export function DashboardPage() {
               <ActivityPanel data={dashboard.data} />
             </div>
             <div className="space-y-4">
+              <CaseShortcuts data={dashboard.data} />
               <PlatformPanel data={dashboard.data} />
               <PlannedMetrics metrics={dashboard.data.metrics.filter((metric) => !metric.available)} />
             </div>

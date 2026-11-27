@@ -65,6 +65,15 @@ export function RequestPage() {
         }
         bodyClassName="space-y-3"
       >
+        {request.investigation_id ? (
+          <p className="text-sm text-fg-muted">
+            Collected for an{" "}
+            <Link className="text-accent hover:underline" to={`/investigations/${request.investigation_id}/tasks`}>
+              investigation
+            </Link>
+            ; what it collects is attached to it.
+          </p>
+        ) : null}
         {request.is_simulated ? (
           <Notice tone="warn" title="Simulated data">
             This request used the simulated provider. Whatever it collected is test data and describes
@@ -124,7 +133,7 @@ export function RequestPage() {
   );
 }
 
-function resultText(job: JobOut): string {
+export function resultText(job: JobOut): string {
   if (job.error) return String(job.error.message ?? job.error.code ?? "Failed");
   if (job.outcome) {
     if (job.outcome.from_cache) return `Reused a fresh earlier result (${plural(Number(job.outcome.items), "item")})`;

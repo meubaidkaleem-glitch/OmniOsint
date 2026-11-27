@@ -83,7 +83,7 @@ describe("planned sections", () => {
     renderApp("/threat");
     const nav = await screen.findByRole("navigation", { name: "Main navigation" });
     await waitFor(() =>
-      expect(within(nav).getByRole("link", { name: /Investigations/ })).toHaveAttribute(
+      expect(within(nav).getByRole("link", { name: /Identity Intelligence/ })).toHaveAttribute(
         "data-feature-status",
         "planned",
       ),

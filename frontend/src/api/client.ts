@@ -154,5 +154,35 @@ export const api = {
     apiRequest<T>(path, { query, signal }),
   post: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: "POST", body }),
   patch: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: "PATCH", body }),
+  put: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: "PUT", body }),
   delete: <T = void>(path: string) => apiRequest<T>(path, { method: "DELETE" }),
 };
+
+/** Fetch a file from the API and hand it to the browser as a download. */
+export async function downloadFile(
+  path: string,
+  query?: RequestOptions["query"],
+  fallbackName = "download",
+): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path, query), {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "*/*" },
+    });
+  } catch {
+    throw new ApiError({ status: 0, code: "network_error", message: "The OmniOSINT service could not be reached." });
+  }
+  if (!response.ok) throw errorFromResponse(response, parseJson(await response.text()));
+  const blob = await response.blob();
+  const name = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1];
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name ?? fallbackName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

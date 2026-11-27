@@ -57,6 +57,7 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/investigations",
     icon: FolderKanban,
     group: null,
+    permission: "cases:read",
   },
   {
     key: "identity",
