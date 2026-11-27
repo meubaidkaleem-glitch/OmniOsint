@@ -323,5 +323,16 @@ async def test_roles_listing(client: httpx.AsyncClient, admin: ApiUser):
     assert len(roles["administrator"]["permissions"]) == len(Permission)
     assert roles["administrator"]["member_count"] == 1
     analyst = {permission["code"] for permission in roles["analyst"]["permissions"]}
-    assert analyst == {"collection:read", "collection:run", "evidence:read", "scopes:read"}
-    assert roles["viewer"]["permissions"] == []
+    assert analyst == {
+        "collection:read",
+        "collection:run",
+        "evidence:read",
+        "evidence:review",
+        "scopes:read",
+        "cases:read",
+        "cases:create",
+    }
+    auditor = {permission["code"] for permission in roles["auditor"]["permissions"]}
+    assert {"cases:read", "cases:read_all"} <= auditor
+    assert not {"cases:create", "cases:manage_all", "cases:delete"} & auditor
+    assert [permission["code"] for permission in roles["viewer"]["permissions"]] == ["cases:read"]

@@ -111,7 +111,12 @@ class CollectionRequest(Base):
     __tablename__ = "collection_requests"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid7)
-    investigation_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
+    investigation_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("investigations.id", ondelete="SET NULL"), nullable=True
+    )
+    indicator_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("indicators.id", ondelete="SET NULL"), nullable=True
+    )
     input_text: Mapped[str] = mapped_column(Text, nullable=False)
     indicator_type: Mapped[str] = mapped_column(String(32), nullable=False)
     indicator_value: Mapped[str] = mapped_column(String(2048), nullable=False)
@@ -149,6 +154,7 @@ class CollectionRequest(Base):
         Index("ix_collection_requests_created_at_id", "created_at", "id"),
         Index("ix_collection_requests_created_by", "created_by"),
         Index("ix_collection_requests_entity_id", "entity_id"),
+        Index("ix_collection_requests_investigation_id", "investigation_id"),
     )
 
 
@@ -162,7 +168,9 @@ class CollectionJob(Base):
     request_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("collection_requests.id", ondelete="CASCADE"), nullable=False
     )
-    investigation_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
+    investigation_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("investigations.id", ondelete="SET NULL"), nullable=True
+    )
     entity_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("entities.id", ondelete="RESTRICT"), nullable=True
     )
@@ -236,6 +244,7 @@ class CollectionJob(Base):
         Index("ix_collection_jobs_request_id", "request_id"),
         Index("ix_collection_jobs_created_at_id", "created_at", "id"),
         Index("ix_collection_jobs_status", "status"),
+        Index("ix_collection_jobs_investigation_id", "investigation_id"),
     )
 
 

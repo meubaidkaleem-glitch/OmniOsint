@@ -43,10 +43,14 @@ class AuditEvent(Base):
     details: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb")
     )
+    # The case the action belongs to, for its activity log. No foreign key, as
+    # for every column here: the row outlives the case unchanged.
+    investigation_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
 
     __table_args__ = (
         CheckConstraint("outcome IN ('success', 'failure', 'denied')", name="outcome_valid"),
         Index("ix_audit_events_occurred_at_id", occurred_at.desc(), id.desc()),
         Index("ix_audit_events_actor_user_id_occurred_at", "actor_user_id", "occurred_at"),
         Index("ix_audit_events_action_occurred_at", "action", "occurred_at"),
+        Index("ix_audit_events_investigation_id_occurred_at", "investigation_id", "occurred_at"),
     )

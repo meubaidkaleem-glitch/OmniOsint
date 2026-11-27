@@ -207,4 +207,5 @@ class Evidence(Base):
         Index("ix_evidence_job_id", "job_id"),
         Index("ix_evidence_collection_result_id", "collection_result_id"),
         Index("ix_evidence_source_id", "source_id"),
+        Index("ix_evidence_investigation_id", "investigation_id"),
     )

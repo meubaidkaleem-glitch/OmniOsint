@@ -28,6 +28,12 @@ class Permission(StrEnum):
     EVIDENCE_READ_RAW = "evidence:read_raw"
     SCOPES_READ = "scopes:read"
     SCOPES_MANAGE = "scopes:manage"
+    CASES_READ = "cases:read"
+    CASES_READ_ALL = "cases:read_all"
+    CASES_CREATE = "cases:create"
+    CASES_MANAGE_ALL = "cases:manage_all"
+    CASES_DELETE = "cases:delete"
+    EVIDENCE_REVIEW = "evidence:review"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -52,6 +58,16 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.SCOPES_MANAGE: (
         "Record scopes of written authorisation, change their rules and revoke them."
     ),
+    Permission.CASES_READ: "Open the investigations you are a member of.",
+    Permission.CASES_READ_ALL: "Open every investigation, read-only.",
+    Permission.CASES_CREATE: "Create investigations; you become their owner.",
+    Permission.CASES_MANAGE_ALL: (
+        "Change any investigation and its members, whether or not you are a member."
+    ),
+    Permission.CASES_DELETE: (
+        "Delete investigations (they are purged after the retention period) and restore them."
+    ),
+    Permission.EVIDENCE_REVIEW: "Record verification reviews of evidence.",
 }
 
 
@@ -76,21 +92,27 @@ BUILTIN_ROLES: tuple[RoleDefinition, ...] = (
     RoleDefinition(
         name=ANALYST,
         description=(
-            "Investigation work: classification, collection and evidence. Approving active "
-            "operations and recording scopes stay with administrators."
+            "Investigation work: cases, classification, collection, evidence and its review. "
+            "Approving active operations and recording scopes stay with administrators."
         ),
         permissions=frozenset(
             {
                 Permission.COLLECTION_READ,
                 Permission.COLLECTION_RUN,
                 Permission.EVIDENCE_READ,
+                Permission.EVIDENCE_REVIEW,
                 Permission.SCOPES_READ,
+                Permission.CASES_READ,
+                Permission.CASES_CREATE,
             }
         ),
     ),
     RoleDefinition(
         name=AUDITOR,
-        description="Read-only access, including the audit trail and system status.",
+        description=(
+            "Read-only access to everything, including every investigation, the audit trail "
+            "and system status."
+        ),
         permissions=frozenset(
             {
                 Permission.USERS_READ,
@@ -100,13 +122,15 @@ BUILTIN_ROLES: tuple[RoleDefinition, ...] = (
                 Permission.COLLECTION_READ,
                 Permission.EVIDENCE_READ,
                 Permission.SCOPES_READ,
+                Permission.CASES_READ,
+                Permission.CASES_READ_ALL,
             }
         ),
     ),
     RoleDefinition(
         name=VIEWER,
-        description="Read-only access to what they are assigned.",
-        permissions=frozenset(),
+        description="Read-only access to the investigations they are members of.",
+        permissions=frozenset({Permission.CASES_READ}),
     ),
 )
 

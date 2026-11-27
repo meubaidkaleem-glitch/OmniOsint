@@ -53,6 +53,7 @@ def record(
     target_id: str | uuid.UUID | None = None,
     details: dict[str, Any] | None = None,
     request: RequestInfo | None = None,
+    investigation_id: uuid.UUID | None = None,
 ) -> AuditEvent:
     """Add an audit event to the current transaction.
 
@@ -60,6 +61,7 @@ def record(
     a stable dotted code such as ``auth.login.failure``; its first segment is
     the category. ``details`` is masked for credential-like keys as a second
     line of defence, but callers must not pass secrets in the first place.
+    ``investigation_id`` puts the event in that case's activity log.
     """
     request = request or RequestInfo()
     event = AuditEvent(
@@ -74,6 +76,7 @@ def record(
         user_agent=_clip(request.user_agent, 255),
         request_id=_clip(request.request_id, 64),
         details=redact(details or {}),
+        investigation_id=investigation_id,
     )
     session.add(event)
     return event
@@ -90,10 +93,13 @@ async def list_events(
     actor_user_id: uuid.UUID | None = None,
     since: datetime | None = None,
     until: datetime | None = None,
+    investigation_id: uuid.UUID | None = None,
 ) -> Page[AuditEvent]:
     """Newest first, keyset-paginated on ``(occurred_at, id)``."""
     page_size = clamp_limit(limit)
     query = select(AuditEvent)
+    if investigation_id is not None:
+        query = query.where(AuditEvent.investigation_id == investigation_id)
     if category:
         query = query.where(AuditEvent.category == category)
     if action:

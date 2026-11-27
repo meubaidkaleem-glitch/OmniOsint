@@ -83,9 +83,12 @@ CLEAN_STATEMENTS = (
     "SET LOCAL omniosint.audit_purge = 'on'",
     "SET LOCAL omniosint.evidence_purge = 'on'",
     "TRUNCATE users, user_roles, user_sessions, audit_events, service_instances, "
+    "investigations, investigation_members, investigation_scopes, indicators, "
+    "investigation_evidence, findings, finding_evidence, analyst_notes, evidence_reviews, "
     "evidence, collection_results, collection_job_events, collection_jobs, "
     "collection_requests, entities, raw_objects, scope_rules, scopes, search_history, "
     "saved_searches, provider_usage CASCADE",
+    "ALTER SEQUENCE investigation_case_number RESTART",
     "DELETE FROM system_settings WHERE key <> 'instance'",
 )
 

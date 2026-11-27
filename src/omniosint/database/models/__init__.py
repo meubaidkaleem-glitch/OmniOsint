@@ -1,6 +1,17 @@
 """ORM models. Importing this package registers every table on ``Base.metadata``."""
 
 from omniosint.database.models.audit import AuditEvent
+from omniosint.database.models.case import (
+    AnalystNote,
+    EvidenceReview,
+    Finding,
+    FindingEvidence,
+    Indicator,
+    Investigation,
+    InvestigationEvidence,
+    InvestigationMember,
+    InvestigationScope,
+)
 from omniosint.database.models.collection import (
     CollectionJob,
     CollectionJobEvent,
@@ -23,6 +34,7 @@ from omniosint.database.models.search import SavedSearch, SearchHistoryEntry
 from omniosint.database.models.system import ServiceInstance, SystemSetting
 
 __all__ = [
+    "AnalystNote",
     "AuditEvent",
     "CollectionJob",
     "CollectionJobEvent",
@@ -30,7 +42,15 @@ __all__ = [
     "CollectionResult",
     "Entity",
     "Evidence",
+    "EvidenceReview",
     "EvidenceSource",
+    "Finding",
+    "FindingEvidence",
+    "Indicator",
+    "Investigation",
+    "InvestigationEvidence",
+    "InvestigationMember",
+    "InvestigationScope",
     "Permission",
     "Provider",
     "ProviderUsage",

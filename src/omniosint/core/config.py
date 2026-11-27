@@ -143,6 +143,11 @@ class RuntimeSettings(_Section):
     shutdown_timeout_seconds: int = Field(default=30, ge=1, le=600)
 
 
+class CaseSettings(_Section):
+    # A deleted investigation can be restored for this many days, then it is purged.
+    deleted_retention_days: int = Field(default=30, ge=1, le=3650)
+
+
 class CollectionSettings(_Section):
     # The simulated provider generates labelled test data; never enable it for real work.
     enable_simulated_provider: bool = False
@@ -193,6 +198,7 @@ class Settings(BaseSettings):
     worker: WorkerSettings = Field(default_factory=WorkerSettings)
     runtime: RuntimeSettings = Field(default_factory=RuntimeSettings)
     collection: CollectionSettings = Field(default_factory=CollectionSettings)
+    cases: CaseSettings = Field(default_factory=CaseSettings)
 
     @classmethod
     def settings_customise_sources(
