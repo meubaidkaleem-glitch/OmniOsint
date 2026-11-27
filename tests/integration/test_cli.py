@@ -56,7 +56,6 @@ def test_version_and_help(tmp_path: Path):
 @pytest.mark.parametrize(
     "arguments",
     [
-        ("cases", "list"),
         ("reports", "list"),
         ("monitoring", "list"),
         ("graph", "export", "--case", "C-1", "--format", "graphml"),

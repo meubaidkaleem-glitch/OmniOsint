@@ -196,6 +196,8 @@ class CaseInput:
     tags: Sequence[str] = ()
     assignee: str | uuid.UUID | None = None
     status: str = "draft"
+    # An owner besides the creator: the command line has no signed-in creator.
+    owner: str | uuid.UUID | None = None
 
 
 async def next_case_ref(session: AsyncSession, now: datetime | None = None) -> str:
@@ -266,6 +268,9 @@ async def create_case(
     creator = await session.get(User, caller.user_id) if caller.user_id else None
     if creator is not None:
         await _set_membership(session, case, creator, "owner", caller)
+    if data.owner:
+        owner = await _user(session, data.owner, "owner")
+        await _set_membership(session, case, owner, "owner", caller)
     if data.assignee:
         assignee = await _user(session, data.assignee, "assignee")
         case.assignee_id = assignee.id

@@ -18,7 +18,13 @@ import typer
 from rich.table import Table
 
 from omniosint import __version__
-from omniosint.cli import backup_commands, collection_commands, db_commands, providers_commands
+from omniosint.cli import (
+    backup_commands,
+    case_commands,
+    collection_commands,
+    db_commands,
+    providers_commands,
+)
 from omniosint.cli.admin_commands import (
     admin_app,
     config_app,
@@ -62,6 +68,7 @@ app.add_typer(config_app, name="config")
 app.add_typer(backup_commands.app, name="backup")
 app.add_typer(providers_commands.app, name="providers")
 collection_commands.register(app)
+case_commands.register(app)
 
 
 def _version_callback(value: bool) -> None:
@@ -308,22 +315,14 @@ def export_openapi(
 
 
 # --------------------------------------------------------------------------- planned
-cases_app = typer.Typer(help="Investigation cases (Phase 3).", no_args_is_help=True)
 reports_app = typer.Typer(help="Reports (Phase 13).", no_args_is_help=True)
 report_app = typer.Typer(help="Report generation (Phase 13).", no_args_is_help=True)
 graph_app = typer.Typer(help="Relationship graph (Phase 7).", no_args_is_help=True)
 monitoring_app = typer.Typer(help="Monitoring and alerts (Phase 11).", no_args_is_help=True)
-app.add_typer(cases_app, name="cases", rich_help_panel=PLANNED_PANEL)
 app.add_typer(reports_app, name="reports", rich_help_panel=PLANNED_PANEL)
 app.add_typer(report_app, name="report", rich_help_panel=PLANNED_PANEL)
 app.add_typer(graph_app, name="graph", rich_help_panel=PLANNED_PANEL)
 app.add_typer(monitoring_app, name="monitoring", rich_help_panel=PLANNED_PANEL)
-
-
-@cases_app.command("list")
-def cases_list() -> None:
-    """List investigation cases (Phase 3)."""
-    planned("Case management", 3)
 
 
 @reports_app.command("list")

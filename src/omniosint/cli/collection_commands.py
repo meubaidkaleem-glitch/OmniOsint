@@ -11,7 +11,7 @@ import asyncio
 import hashlib
 import json
 import uuid
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import timedelta
 from pathlib import Path
 from typing import Annotated, Any
@@ -20,6 +20,8 @@ import typer
 from rich.table import Table
 
 from omniosint.audit.service import CLI_ACTOR
+from omniosint.cases import service as cases
+from omniosint.cases.access import Caller
 from omniosint.cli.common import (
     EXIT_FAILURE,
     EXIT_USAGE,
@@ -267,11 +269,18 @@ def investigate_command(
         bool, typer.Option("--run-here", help="Run the jobs in this process, not in the worker.")
     ] = False,
     timeout: Annotated[float, typer.Option(help="Seconds to wait for the jobs.")] = 300.0,
+    case: Annotated[
+        str | None,
+        typer.Option(
+            "--case", help="Collect for this investigation (id or reference); uses its scopes."
+        ),
+    ] = None,
     json_output: JsonOption = False,
 ) -> None:
     """Plan and run collection for an indicator, then show the results.
 
     Active operations and paid calls wait for approval (`omniosint jobs approve`).
+    With --case, what is collected is attached to the investigation.
     """
     use_json(json_output)
     runtime = load_runtime()
@@ -279,11 +288,16 @@ def investigate_command(
         input_value, indicator_type, default_region=runtime.settings.collection.default_phone_region
     )
     options = _options(mode, scope, provider, include_paid, force_refresh, option)
+    operator = Caller.local_operator()
     if dry_run:
 
         async def preview(database: Database, intel: IntelRuntime) -> CollectionPlan:
             async with database.session() as session:
-                return await collection.preview(session, intel, indicator, options)
+                plan_options = options
+                if case is not None:
+                    opened = await cases.check_case_scope(session, case, operator, options.scope_id)
+                    plan_options = replace(options, investigation_id=opened.id)
+                return await collection.preview(session, intel, indicator, plan_options)
 
         plan = run_async(_with_intel(runtime, preview))
         if json_output:
@@ -294,13 +308,22 @@ def investigate_command(
 
     async def work(database: Database, intel: IntelRuntime) -> dict[str, Any]:
         async with database.session() as session:
+            submit_options = options
+            indicator_id = None
+            if case is not None:
+                opened, case_indicator = await cases.prepare_collection(
+                    session, case, indicator, result, caller=operator, scope_id=options.scope_id
+                )
+                submit_options = replace(options, investigation_id=opened.id)
+                indicator_id = case_indicator.id
             request = await collection.submit(
                 session,
                 intel,
                 indicator=indicator,
                 input_text=result.input,
-                options=options,
+                options=submit_options,
                 actor=CLI_ACTOR,
+                indicator_id=indicator_id,
             )
         request_id = request.id
         note = None
