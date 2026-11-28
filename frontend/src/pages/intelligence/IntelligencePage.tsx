@@ -1,0 +1,220 @@
+import { ArrowRight, Play, Search } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
+
+import { useModules, useProfileLookup, useRecentEntities } from "@/api/intelligence";
+import { useClassify, useSubmitCollection } from "@/api/queries";
+import type { CandidateOut, ModuleOut, PlanRequest } from "@/api/types";
+import { useCan, useShell } from "@/app/context";
+import { Button } from "@/components/ui/button";
+import { EmptyState, ErrorState, FormError, Notice } from "@/components/ui/feedback";
+import { Input } from "@/components/ui/form";
+import { Badge, PageHeader, Panel, Skeleton } from "@/components/ui/surface";
+import { PROVIDER_STATUS, profilePath } from "@/lib/intelligence";
+
+type Section = "identity" | "infrastructure";
+
+const EXAMPLES: Record<Section, string> = {
+  infrastructure: "example.com, 192.0.2.10, AS64500...",
+  identity: "name@example.com, +44 20 7946 0000, a username...",
+};
+
+/** The module that collects for a classifier reading in this section, if any. */
+function moduleFor(modules: ModuleOut[], candidate: CandidateOut): ModuleOut | undefined {
+  return modules.find((module) => module.indicator_types.includes(candidate.type));
+}
+
+export function IntelligencePage({ section }: { section: Section }) {
+  const { features } = useShell();
+  const feature = features.get(section);
+  const modules = useModules();
+  const inSection = (modules.data?.items ?? []).filter((module) => module.section === section);
+  const entityTypes = inSection.flatMap((module) => module.entity_types);
+  const recent = useRecentEntities(entityTypes);
+
+  return (
+    <>
+      <PageHeader
+        title={feature?.title ?? section}
+        description={feature?.summary}
+        meta={feature ? `Phase ${feature.phase} · ${feature.status === "partial" ? "Partly available" : "Available"}` : undefined}
+      />
+      {modules.data?.offline_mode ? (
+        <Notice tone="warn" className="mb-4" title="Offline mode is on">
+          Nothing is sent to network services, so only local sources (libphonenumber) can collect. An administrator can
+          turn offline mode off (collection.offline_mode).
+        </Notice>
+      ) : null}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="space-y-5">
+          <Lookup section={section} modules={inSection} />
+          {modules.isPending ? (
+            <Skeleton className="h-48" />
+          ) : modules.isError ? (
+            <ErrorState error={modules.error} onRetry={() => void modules.refetch()} />
+          ) : (
+            inSection.map((module) => <ModuleCard key={module.key} module={module} />)
+          )}
+        </div>
+        <aside className="space-y-5">
+          <Panel title="Recently seen" description="Names, addresses and accounts the evidence is about or mentions, newest first.">
+            {recent.isPending ? (
+              <Skeleton className="h-24" />
+            ) : !recent.data?.length ? (
+              <p className="text-sm text-fg-muted">Nothing collected yet.</p>
+            ) : (
+              <ul className="space-y-1.5 text-sm">
+                {recent.data.map((entity) => (
+                  <li key={entity.id} className="flex items-baseline gap-2">
+                    <span className="w-24 shrink-0 text-xs text-fg-subtle">{entity.label}</span>
+                    <Link className="min-w-0 break-all text-accent hover:underline" to={profilePath(entity) ?? "#"}>
+                      {entity.display_name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+          {feature?.limitations ? (
+            <Panel title="Not yet available">
+              <p className="text-sm text-fg-muted">{feature.limitations}</p>
+            </Panel>
+          ) : null}
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function Lookup({ section, modules }: { section: Section; modules: ModuleOut[] }) {
+  const can = useCan();
+  const navigate = useNavigate();
+  const classify = useClassify();
+  const submit = useSubmitCollection();
+  const [text, setText] = useState("");
+  const [chosen, setChosen] = useState<CandidateOut | null>(null);
+  const readings = (classify.data?.candidates ?? []).filter((candidate) => moduleFor(modules, candidate));
+  const reading = chosen ?? (readings.length === 1 ? readings[0] : undefined);
+  const module = reading ? moduleFor(modules, reading) : undefined;
+  const existing = useProfileLookup(module?.key ?? null, reading?.value ?? null);
+  const runnable = (module?.providers ?? []).filter((provider) => provider.status === "available");
+
+  function lookUp(event: FormEvent) {
+    event.preventDefault();
+    setChosen(null);
+    if (text.trim()) classify.mutate({ input: text.trim() });
+  }
+
+  function collect(forceRefresh: boolean) {
+    if (!reading || !module) return;
+    const request: PlanRequest = {
+      input: reading.value,
+      type: reading.type,
+      mode: "passive",
+      strategy: "free_first",
+      force_refresh: forceRefresh,
+      providers: runnable.map((provider) => provider.provider_id),
+    };
+    submit.mutate(request, {
+      onSuccess: (created) => {
+        const path = created.entity_id ? `/${section}/${created.entity_id}?request=${created.id}` : `/search/requests/${created.id}`;
+        void navigate(path);
+      },
+    });
+  }
+
+  return (
+    <Panel title="Look up" description={`Enter ${EXAMPLES[section]}`} bodyClassName="space-y-3">
+      <form onSubmit={lookUp} className="flex gap-2">
+        <Input aria-label="Indicator to look up" placeholder={EXAMPLES[section]} value={text} onChange={(event) => setText(event.target.value)} />
+        <Button type="submit" variant="primary" icon={<Search className="size-4" />} loading={classify.isPending} disabled={!text.trim()}>
+          Look up
+        </Button>
+      </form>
+      <FormError error={classify.error} />
+      {classify.data && !readings.length ? (
+        <Notice tone="info" title="Not something this section covers">
+          {classify.data.message} Try{" "}
+          <Link className="text-accent hover:underline" to={`/search?q=${encodeURIComponent(text.trim())}`}>
+            Universal Search
+          </Link>
+          .
+        </Notice>
+      ) : null}
+      {readings.length > 1 && !chosen ? (
+        <fieldset className="space-y-1.5">
+          <legend className="mb-1 text-sm text-fg">Which do you mean?</legend>
+          {readings.map((candidate) => (
+            <label key={`${candidate.type}:${candidate.value}`} className="flex items-center gap-2 text-sm">
+              <input type="radio" name="reading" onChange={() => setChosen(candidate)} />
+              <span className="text-fg">{candidate.label}</span>
+              <span className="text-fg-muted">{candidate.display}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+      {reading && module ? (
+        <div className="space-y-2 rounded-md border border-line p-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <Badge tone="accent">{reading.label}</Badge>
+            <span className="break-all font-medium text-fg">{reading.display}</span>
+          </div>
+          {existing.data ? (
+            <p className="text-sm text-fg-muted">
+              Already collected.{" "}
+              <Link className="text-accent hover:underline" to={`/${section}/${existing.data.entity.id}`}>
+                Open the profile <ArrowRight className="inline size-3.5" />
+              </Link>
+            </p>
+          ) : null}
+          {!runnable.length ? (
+            <p className="text-sm text-fg-muted">No source for this module can run in this installation.</p>
+          ) : can("collection:run") ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="primary" icon={<Play className="size-4" />} loading={submit.isPending} onClick={() => collect(Boolean(existing.data))}>
+                {existing.data ? "Collect again" : "Collect"} from {runnable.length} source{runnable.length === 1 ? "" : "s"}
+              </Button>
+              <span className="text-xs text-fg-muted">
+                Sends the {reading.label.toLowerCase()} to: {runnable.map((provider) => provider.provider_name).filter((name, index, all) => all.indexOf(name) === index).join(", ")}.
+              </span>
+            </div>
+          ) : (
+            <p className="text-sm text-fg-muted">Collecting needs the collection:run permission.</p>
+          )}
+          <FormError error={submit.error} />
+        </div>
+      ) : null}
+    </Panel>
+  );
+}
+
+function ModuleCard({ module }: { module: ModuleOut }) {
+  return (
+    <Panel title={module.title} description={module.summary} bodyClassName="space-y-3">
+      {module.providers.length ? (
+        <ul className="space-y-1.5 text-sm">
+          {module.providers.map((provider) => {
+            const status = PROVIDER_STATUS[provider.status] ?? { label: provider.status, tone: "neutral" as const };
+            return (
+              <li key={provider.capability_id} className="flex flex-wrap items-baseline gap-2">
+                <Badge tone={status.tone}>{status.label}</Badge>
+                <span className="text-fg">{provider.capability_name}</span>
+                <span className="text-xs text-fg-subtle">{provider.provider_name}</span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <EmptyState title="No source yet" />
+      )}
+      {module.caveats.length ? (
+        <ul className="list-disc space-y-0.5 pl-4 text-xs text-fg-muted">
+          {module.caveats.map((caveat) => (
+            <li key={caveat}>{caveat}</li>
+          ))}
+        </ul>
+      ) : null}
+    </Panel>
+  );
+}
+

@@ -36,7 +36,7 @@ PHASES: dict[int, str] = {
     14: "Hardening and release",
 }
 
-CURRENT_PHASE = 3
+CURRENT_PHASE = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,13 +121,21 @@ FEATURES: tuple[Feature, ...] = (
         title="Identity Intelligence",
         group="Intelligence",
         phase=4,
-        status=_P,
+        status=FeatureStatus.PARTIAL,
         summary="Email, phone number and username intelligence from public sources.",
         capabilities=(
-            "Email: syntax, MX, SPF, DKIM, DMARC, domain reputation, authorised breach checks",
-            "Phone: E.164 validation, region, number type, range-allocation carrier metadata",
-            "Username: public profile discovery as candidate associations",
+            "Email: the domain's mail security (MX, SPF, DMARC, DKIM for common selectors, "
+            "MTA-STS, TLS reporting) and the mail provider inferred from it",
+            "Phone: validation, number type, range area, original range carrier and time "
+            "zones, computed offline",
+            "Username: accounts on GitHub, GitLab, Codeberg, Hacker News, Keybase, Bluesky and "
+            "mastodon.social through their official APIs, as candidate associations",
             "No mailbox access, subscriber records, tracking or private-account access",
+        ),
+        limitations=(
+            "Breach exposure, email reputation and a number's current carrier need keyed or "
+            "paid services (Phase 5 onward). Usernames are checked on seven platforms with "
+            "official APIs; a matching name is a candidate, never proof of identity."
         ),
     ),
     Feature(
@@ -135,13 +143,21 @@ FEATURES: tuple[Feature, ...] = (
         title="Infrastructure Intelligence",
         group="Intelligence",
         phase=4,
-        status=_P,
-        summary="Domain and IP address intelligence.",
+        status=FeatureStatus.PARTIAL,
+        summary="Domain, IP address and autonomous system intelligence.",
         capabilities=(
-            "DNS records, RDAP/WHOIS, nameservers, certificate transparency",
-            "Subdomain discovery from public sources",
-            "ASN, prefix, reverse DNS, hosting and approximate geolocation",
-            "Lookalike and typosquatting detection",
+            "DNS records, reverse DNS and email security records, through the configured "
+            "resolvers or DNS over HTTPS",
+            "Registration of domains, IP networks and autonomous systems (RDAP)",
+            "Certificate transparency (crt.sh, Cert Spotter) and the names on certificates",
+            "Routing, announced prefixes and approximate network location (RIPEstat)",
+            "Web archive captures (Wayback Machine)",
+        ),
+        limitations=(
+            "Website response metadata and technology fingerprinting contact the site itself, "
+            "so they arrive with the asset providers and scopes (Phase 5). Lookalike and "
+            "typosquatting detection comes with brand protection (Phase 11). Location is an "
+            "estimate, often only the country."
         ),
     ),
     Feature(

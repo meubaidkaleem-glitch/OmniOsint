@@ -104,3 +104,14 @@ export type CaseEntityOut = Schemas["CaseEntityOut"];
 export type CaseRequestList = Schemas["CaseRequestList"];
 export type CompareOut = Schemas["CompareOut"];
 export type CaseShortcut = Schemas["CaseShortcut"];
+
+// Phase 4: intelligence modules and entity profiles
+export type EntityList = Schemas["EntityList"];
+export type ModuleList = Schemas["ModuleList"];
+export type ModuleOut = Schemas["ModuleOut"];
+export type ModuleProviderOut = Schemas["ModuleProviderOut"];
+export type ProfileOut = Schemas["ProfileOut"];
+export type SectionOut = Schemas["SectionOut"];
+export type FactOut = Schemas["FactOut"];
+export type TableOut = Schemas["TableOut"];
+export type CoverageOut = Schemas["CoverageOut"];

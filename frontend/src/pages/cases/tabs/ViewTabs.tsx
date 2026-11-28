@@ -13,11 +13,13 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { JOB_STATUS, REQUEST_STATUS, statusOf, useTypeLabel } from "@/lib/collection";
 import { PLANNED_LABEL } from "@/lib/status";
 import { cn, formatDateTime, humanizeAction } from "@/lib/format";
+import { profilePath } from "@/lib/intelligence";
 import { useCaseContext } from "@/pages/cases/CaseLayout";
 import { resultText } from "@/pages/search/RequestPage";
 
 export function EntitiesTab() {
   const { caseId } = useCaseContext();
+  const can = useCan();
   const entities = useCaseEntities(caseId);
   if (entities.isPending) return <Skeleton className="h-48" />;
   if (entities.isError) return <ErrorState error={entities.error} onRetry={() => void entities.refetch()} />;
@@ -46,7 +48,13 @@ export function EntitiesTab() {
               <TR key={item.entity.id}>
                 <TD className="whitespace-nowrap text-fg-muted">{item.entity.label}</TD>
                 <TD className="break-all">
-                  {item.entity.display_name}
+                  {can("evidence:read") && profilePath(item.entity) ? (
+                    <Link className="text-accent hover:underline" to={profilePath(item.entity)!} title="Open the profile">
+                      {item.entity.display_name}
+                    </Link>
+                  ) : (
+                    item.entity.display_name
+                  )}
                   {item.from_indicator ? <Badge tone="accent" className="ml-2">Indicator</Badge> : null}
                   {item.only_simulated ? <Badge tone="warn" className="ml-2">Simulated</Badge> : null}
                 </TD>

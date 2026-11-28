@@ -1,0 +1,60 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { ApiError, api } from "@/api/client";
+import type { EntityList, ModuleList, ProfileOut } from "@/api/types";
+
+export const intelligenceKeys = {
+  modules: ["intelligence", "modules"] as const,
+  profile: (entityId: string) => ["intelligence", "profile", entityId] as const,
+  lookup: (module: string, value: string) => ["intelligence", "lookup", module, value] as const,
+  recent: (types: readonly string[]) => ["intelligence", "recent", ...types] as const,
+};
+
+export function useModules() {
+  return useQuery({
+    queryKey: intelligenceKeys.modules,
+    queryFn: ({ signal }) => api.get<ModuleList>("/intelligence/modules", undefined, signal),
+    staleTime: 30_000,
+  });
+}
+
+export function useProfile(entityId: string) {
+  return useQuery({
+    queryKey: intelligenceKeys.profile(entityId),
+    queryFn: ({ signal }) => api.get<ProfileOut>(`/intelligence/profiles/${entityId}`, undefined, signal),
+    enabled: Boolean(entityId),
+  });
+}
+
+/** The profile a module already has for `value`, or `null` when nothing is known yet. */
+export function useProfileLookup(module: string | null, value: string | null) {
+  return useQuery({
+    queryKey: intelligenceKeys.lookup(module ?? "", value ?? ""),
+    queryFn: async ({ signal }) => {
+      try {
+        return await api.get<ProfileOut>("/intelligence/profiles", { module: module!, value: value! }, signal);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    enabled: Boolean(module && value),
+  });
+}
+
+/** Entities of the given types collected most recently, newest first. */
+export function useRecentEntities(types: readonly string[]) {
+  return useQuery({
+    queryKey: intelligenceKeys.recent(types),
+    queryFn: async ({ signal }) => {
+      const lists = await Promise.all(
+        types.map((type) => api.get<EntityList>("/entities", { type, limit: 10 }, signal)),
+      );
+      return lists
+        .flatMap((list) => list.items)
+        .sort((a, b) => (b.last_observed_at ?? "").localeCompare(a.last_observed_at ?? ""))
+        .slice(0, 12);
+    },
+    enabled: types.length > 0,
+  });
+}

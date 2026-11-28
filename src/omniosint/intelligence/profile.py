@@ -954,3 +954,66 @@ async def build_profile(
         simulated_left_out=simulated,
         generated_at=utcnow(),
     )
+
+
+def as_dict(profile: Profile) -> dict[str, Any]:
+    """The profile as plain data, in the same shape as the API's."""
+    entity = profile.entity
+    return {
+        "entity": {
+            "id": str(entity.id),
+            "type": entity.type,
+            "canonical_key": entity.canonical_key,
+            "display_name": entity.display_name,
+        },
+        "module": {
+            "key": profile.module.key,
+            "title": profile.module.title,
+            "section": profile.module.section,
+        },
+        "sections": [
+            {
+                "key": section.key,
+                "title": section.title,
+                "description": section.description,
+                "facts": [
+                    {
+                        "label": fact.label,
+                        "value": fact.value,
+                        "evidence_ids": [str(item) for item in fact.evidence],
+                        "derived": fact.derived,
+                        "tone": fact.tone,
+                    }
+                    for fact in section.facts
+                ],
+                "table": None
+                if section.table is None
+                else {
+                    "columns": [
+                        {"key": key, "label": label} for key, label in section.table.columns
+                    ],
+                    "rows": [
+                        {"cells": cells, "evidence_ids": [str(item) for item in evidence]}
+                        for cells, evidence in section.table.rows
+                    ],
+                },
+                "note": section.note,
+            }
+            for section in profile.sections
+        ],
+        "caveats": profile.caveats,
+        "coverage": [
+            {
+                "provider_id": item.provider_id,
+                "capability_id": item.capability_id,
+                "status": item.status,
+                "message": item.message,
+                "last_collected_at": isoformat(item.last_collected_at)
+                if item.last_collected_at
+                else None,
+            }
+            for item in profile.coverage
+        ],
+        "simulated_left_out": profile.simulated_left_out,
+        "generated_at": isoformat(profile.generated_at),
+    }

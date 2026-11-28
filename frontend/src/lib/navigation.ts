@@ -65,6 +65,7 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/identity",
     icon: UserSearch,
     group: "Intelligence",
+    permission: "evidence:read",
   },
   {
     key: "infrastructure",
@@ -72,6 +73,7 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/infrastructure",
     icon: Server,
     group: "Intelligence",
+    permission: "evidence:read",
   },
   {
     key: "internet_assets",

@@ -5,6 +5,8 @@ import { NAV_SECTIONS } from "@/lib/navigation";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { IntegrationsPage } from "@/pages/IntegrationsPage";
 import { NotFoundPage } from "@/pages/MiscPages";
+import { IntelligencePage } from "@/pages/intelligence/IntelligencePage";
+import { ProfilePage } from "@/pages/intelligence/ProfilePage";
 import { PlannedPage } from "@/pages/PlannedPage";
 import { AccountPage } from "@/pages/admin/AccountPage";
 import { AdminLayout } from "@/pages/admin/AdminLayout";
@@ -37,6 +39,8 @@ const BUILT_SECTIONS = new Set([
   "dashboard",
   "universal_search",
   "investigations",
+  "identity",
+  "infrastructure",
   "integrations",
   "administration",
 ]);
@@ -92,6 +96,10 @@ export const routes: RouteObject[] = [
           { path: "activity", element: <ActivityTab /> },
         ],
       },
+      { path: "identity", element: <IntelligencePage section="identity" key="identity" /> },
+      { path: "identity/:entityId", element: <ProfilePage section="identity" /> },
+      { path: "infrastructure", element: <IntelligencePage section="infrastructure" key="infrastructure" /> },
+      { path: "infrastructure/:entityId", element: <ProfilePage section="infrastructure" /> },
       {
         path: "search",
         element: <SearchLayout />,
