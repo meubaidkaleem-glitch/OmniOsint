@@ -3,6 +3,205 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
+## [0.3.0] - Unreleased - Phase 3: investigation management
+
+### Added
+
+* **Investigations** (`cases/`): every investigation is an independent case
+  with a reference (`CASE-YYYY-NNNN`), title, description, objective, tags, an
+  assigned analyst and a status (draft, planned, running, paused, awaiting
+  review, completed, archived) with enforced transitions. Completed and
+  archived cases are read-only until an owner reopens them. Cases are searched
+  (title, reference, objective, description, tags, indicator values), filtered
+  by status, tag and date, duplicated, compared, exported and deleted with a
+  restore window (`cases.deleted_retention_days`, 30), after which the worker
+  purges them while keeping their collection requests, evidence and audit trail.
+* **Case access** (`cases/access.py`): members with owner, editor and viewer
+  roles on top of the global permissions; `cases:read_all` for auditors and
+  `cases:manage_all` for administrators; a case the caller cannot read answers
+  "not found". Requests, jobs, evidence and entities that belong to a case are
+  hidden from non-members on every global endpoint and in dashboard figures,
+  and the result cache never serves one case's results to another.
+* **Collection inside a case**: Universal Search, the API (`investigation_id`)
+  and `omniosint investigate --case` collect for a case; requests and jobs carry
+  it, its evidence is attached automatically (collected or reused), and its
+  active work may use only the scopes attached to the case.
+* **Indicators, findings, notes**: indicators per case (classified, unique per
+  type and value); findings with severity and status that cite their evidence
+  (a supported finding must cite some, and only evidence attached to the case);
+  notes on the case, its indicators, evidence, findings and entities.
+* **Evidence reviews** (`evidence/reviews.py`): append-only verification
+  decisions (unverified, corroborated, verified, disputed) with a required
+  rationale; the latest is the current status, wherever the evidence is used.
+  Simulated evidence cannot be reviewed.
+* **Views**: results (search, filters by observation, source, entity type and
+  verification, sorting, pagination, CSV with formula cells neutralised),
+  entities, timeline, collection tasks with every job, activity log from the
+  audit trail, comparison of two cases, and a JSON export whose SHA-256 is sent
+  in a header and recorded in the audit trail (raw responses only on request,
+  and masked).
+* **Database**: migration `0003_investigation_management` with nine tables
+  (investigations, members, scopes, indicators, attached evidence, findings,
+  finding evidence, notes, evidence reviews), the `investigation_case_number`
+  sequence, append-only triggers on reviews, and case columns on collection
+  requests, jobs and audit events.
+* **HTTP API**: `/investigations` with cases, members, scopes, indicators,
+  requests, evidence (with CSV), reviews, findings, notes, activity, timeline,
+  entities, comparison and export; `POST /evidence/{id}/reviews`. New
+  permissions: `cases:read|read_all|create|manage_all|delete`,
+  `evidence:review`.
+* **Command line**: `omniosint cases list|show|create|status|archive|reopen|
+  duplicate|add-indicator|note|attach|member|remove-member|scope|activity|
+  compare|export|delete|restore` (no longer a planned stub), and
+  `investigate --case`.
+* **Web interface**: the Investigations section (list with search and filters,
+  creation, comparison) and the workspace with its ten tabs: Overview,
+  Entities, Results (table and cards, column choice, CSV), Timeline, Evidence
+  (provenance, integrity, raw response, verification, citing findings, notes),
+  Notes, Tasks and Activity, with Graph and Reports marked planned. Universal
+  Search can collect for a case; evidence pages show verification and the
+  cases they are in, and attach evidence to a case. The dashboard shows
+  investigation figures and shortcuts.
+* **Browser journey** for Phase 3: an investigation created, collected for
+  from Universal Search, its evidence cited by a finding and noted; searched,
+  archived and reopened; and a viewer member who can read it but not change it
+  and cannot see other investigations.
+
+### Changed
+
+* Raw responses are kept past `collection.raw_retention_days` while a live
+  finding cites evidence derived from them (the retention the Phase 2
+  documents promised for Phase 3).
+* Analysts may create investigations and review evidence; auditors read every
+  investigation; the viewer role reads the investigations it is a member of.
+* The dashboard's investigation and recent-findings figures are real counts;
+  verified findings and pending reviews remain listed as not yet available
+  (Phase 7).
+* eslint 10.15.0 and typescript-eslint 8.73.0, for a moderate advisory in
+  minimatch (GHSA-g3hv-75wg-m249) that affected only the lint tools.
+
+### Phase 3 report
+
+```
+PHASE:            3 - Investigation management
+STATUS:           Complete. Every acceptance criterion is met (docs/ROADMAP.md, Phase 3).
+FILES CREATED:    27 files:
+                    src/omniosint/cases/        __init__, access, service, work, views
+                    src/omniosint/evidence/     reviews.py
+                    src/omniosint/database/     models/case.py, migration 0003
+                    src/omniosint/api/          routers/v1/investigations.py,
+                                                schemas/cases.py
+                    src/omniosint/cli/          case_commands.py
+                    tests/                      unit/test_cases.py,
+                                                integration/test_investigations_api.py,
+                                                integration/test_cases_cli.py
+                    frontend/src/               api/cases.ts, lib/cases.ts, pages/cases/
+                                                (list, layout, compare, six tab modules,
+                                                tests)
+                    docs/images/                investigation.png,
+                                                investigation-results.png
+FILES MODIFIED:   70 files: models (audit, collection, intel), permissions, settings,
+                  audit service, collection planner, service and executor, evidence
+                  and entity services, worker and housekeeping; API app, dependencies,
+                  collection, evidence, dashboard and system routers and schemas;
+                  feature registry; CLI entry point and collection commands; test
+                  helpers and existing tests; frontend client, types, generated
+                  contract, router, navigation, search, request, evidence and
+                  dashboard pages, fixtures and tests; e2e journey; lint tool
+                  versions; version 0.3.0 across the Python package, web interface
+                  and desktop shell; README, CHANGELOG, SECURITY, PRIVACY and every
+                  guide in docs/.
+FEATURES IMPLEMENTED:
+                  Cases; investigation workspaces; notes; findings; activity logs;
+                  case status; scope management per case; case export. Around them:
+                  case roles and isolation, collection inside a case, indicators,
+                  evidence attachment, append-only evidence reviews, results, entity,
+                  timeline and task views, search and filters, duplicate, compare,
+                  archive, reopen, delete with a restore window and purge, raw
+                  retention for cited evidence, API, CLI and web interface.
+TESTS EXECUTED:   Backend:  ruff, ruff format, mypy --strict, pytest (unit, PostgreSQL
+                            integration, security, process lifecycle) with coverage,
+                            pip-audit
+                  Frontend: eslint, tsc, vitest, production build, npm audit (whole
+                            tree)
+                  Browser:  Playwright, 13 journeys (10 from Phases 1 and 2, 3 new)
+                            against a freshly started instance with its worker
+                  Desktop:  cargo test of the control library on Linux, and on Windows
+                            against the CI installation; the CI desktop job builds the
+                            0.3.0 installer
+                  Windows:  the CI windows job on Windows Server 2025: install.bat,
+                            start.bat, health-check.bat, readiness, stop.bat, backup.bat
+                            and restore.bat, doctor, pytest on Windows (including DPAPI),
+                            uninstall.bat
+TEST RESULTS:     Backend   515 passed, 1 skipped (Windows-only DPAPI test) on Linux,
+                            86% line coverage including subprocesses; lint and types
+                            clean; no known vulnerabilities in the pinned dependencies
+                  Frontend  46 passed; lint and types clean; 0 vulnerabilities
+                            (production and development dependencies)
+                  Browser   13 passed
+                  Desktop   6 passed on Linux and on Windows; clippy clean; installer built
+                  Windows   512 passed, 4 skipped (Redis not configured there, POSIX-only
+                            checks) on Windows Server 2025; every lifecycle step of the CI
+                            job passed; doctor 14 ok / 0 warnings / 0 failures with the
+                            application running
+                  CI        all five jobs passed on the final code (this report changes
+                            only the changelog)
+                            (https://github.com/meubaidkaleem-glitch/OmniOsint/actions/runs/46177904663)
+KNOWN LIMITATIONS:
+                  * No real provider is integrated: collection inside a case works end to
+                    end only with the simulated provider. The first integrations arrive
+                    in Phases 4 to 6.
+                  * Two of the ten workspace tabs are planned: Graph (Phase 7) and
+                    Reports (Phase 13); the result views lack the graph (Phase 7) and
+                    map (Phase 9) views. A case's graph snapshot and reports, listed in
+                    the brief's case information, arrive with those phases.
+                  * Finding confidence is not assessed yet (Phase 7); finding statuses
+                    are candidate, needs review, supported and rejected.
+                  * Export is JSON only; PDF, HTML and STIX reports arrive in Phase 13.
+                  * Deleting a case purges its own records, not the evidence or the raw
+                    responses behind it (they follow their own retention) nor the audit
+                    trail. Erasure by subject across evidence arrives in Phase 13.
+                  * Administrators and auditors can read every investigation, by design,
+                    for oversight; their reads are not audited one by one.
+                  * Scopes carry no uploaded authorisation document yet (uploads arrive
+                    in Phase 9).
+                  * The scope manager still checks a target as given; resolved addresses
+                    of a domain target must pass the scope once active capabilities that
+                    contact anything exist (Phases 5 and 8).
+                  * Backups are not encrypted (Phase 13).
+                  * Windows is verified on Windows Server 2025 in CI, not on a Windows 10
+                    or 11 desktop.
+                  * The project has no licence yet (owner decision).
+SECURITY CONSIDERATIONS:
+                  Investigations are need-to-know: case roles on top of the global
+                  permissions, unreadable cases reported as not found, and case-owned
+                  requests, jobs, evidence and entities hidden from non-members on every
+                  global endpoint, dashboard figure and cache lookup, so a "cached" step
+                  cannot reveal another case's lookups. Collection history cannot be
+                  rewritten: collected evidence cannot be detached, reviews are
+                  append-only by database trigger with reviewer and rationale, and
+                  completed and archived cases are read-only. Exports leave raw responses
+                  out unless asked and then mask them, are audited with the SHA-256 of the
+                  bytes sent, and CSV cells are neutralised against formula injection.
+                  Duplicating a case cannot carry over a scope that could not be
+                  attached. Details in SECURITY.md and docs/ARCHITECTURE.md (ADR-021 to
+                  ADR-025).
+NEXT PHASE:       4 - First intelligence modules, in order: domain, IP, email, phone,
+                  username; each on the shared foundation, with the caveats the brief
+                  requires.
+```
+
+During the phase, running the browser journey and reading its screenshots found
+plural errors ("1 indicators", "1 of the 1 pieces of evidence"), a role selector
+cut to "Owne", IP addresses split across lines in the results table, truncated
+filters and an unexplained empty verification panel on simulated evidence; all
+were fixed. It also showed that one of the new checks could pass on the text
+box's own content before a note was saved, and that several checks could pass on
+the previous page while the next one was still rendering; the journey now waits
+for the page it means. Reviewing the documents against the code found that the
+promised raw-response retention for cited evidence had not been built, and that
+a case duplicate could carry over a revoked scope; both were fixed.
+
 ## [0.2.0] - Unreleased - Phase 2: core intelligence foundation
 
 ### Added
