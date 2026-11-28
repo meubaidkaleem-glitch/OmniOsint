@@ -26,7 +26,7 @@ disagree.
 
 ---
 
-## Part A — Implemented (Phases 1 and 2)
+## Part A — Implemented (Phases 1 to 3)
 
 ```
  users ──< user_roles >── roles ──< role_permissions >── permissions
@@ -51,6 +51,18 @@ disagree.
                  └── job, collection result, raw response hash, superseded row
 
  providers ──< provider_usage
+
+ Phase 3: investigations
+
+ investigations ──< investigation_members >── users
+   │  ├──< investigation_scopes >── scopes
+   │  ├──< indicators ──(entity_id)── entities
+   │  ├──< investigation_evidence >── evidence ──< evidence_reviews
+   │  ├──< findings ──< finding_evidence >── evidence
+   │  └──< analyst_notes
+   │
+   └── referenced (no cascade) by collection_requests, collection_jobs,
+       evidence.investigation_id and audit_events.investigation_id
 ```
 
 ### users
@@ -125,9 +137,10 @@ describes and must never be changed by a cascade.
 | target_type, target_id | text | what was acted on |
 | ip_address, user_agent, request_id | text | |
 | details | jsonb | never contains secrets |
+| investigation_id | uuid | the case the event belongs to (Phase 3); no foreign key, so the case's activity log outlives the case |
 
 Indexes: `(occurred_at desc, id desc)`, `(actor_user_id, occurred_at)`,
-`(action, occurred_at)`.
+`(action, occurred_at)`, `(investigation_id, occurred_at)`.
 
 ### system_settings
 
@@ -222,15 +235,16 @@ row naming the one it supersedes.
 | job_id, collection_result_id | FK to what produced it (restrict) |
 | observation_kind | what was observed (`simulated.attribute`, later `dns.a_record`, ...) |
 | source_url, provider_object_id | where the provider says it came from |
-| collected_at, observed_at, verified_at | collection time; the time the provider says it was true; verification (Phase 3) |
+| collected_at, observed_at, verified_at | collection time; the time the provider says it was true; `verified_at` is reserved and set by no current code path: analyst verification is recorded in `evidence_reviews` (Phase 3), which keeps every decision |
 | normalized | jsonb: attributes and the mentions it carries (candidate relationships, not confirmed links) |
 | content_hash | SHA-256 of the canonical JSON of the evidence content; recomputed by the integrity check |
 | raw_sha256, raw_pointer | the raw response it was derived from, and the page within it |
-| verification_status | `unverified`, `corroborated`, `verified`, `disputed` |
+| verification_status | as collected (`unverified`); the current status is the latest row in `evidence_reviews`, since this table cannot be updated |
 | is_redacted, is_simulated | `is_simulated` comes from the provider's registration, never from the adapter |
 | transformation_history | jsonb array of the steps that produced the row (normaliser and version) |
 | supersedes_id | self reference for corrections |
-| investigation_id, relationship_id | reserved for Phases 3 and 7; no foreign key yet |
+| investigation_id | the case the collection ran for (Phase 3), indexed. No foreign key: evidence is append-only, so a cascade could never clear it, and it should record where it was collected even after that case is purged |
+| relationship_id | reserved for Phase 7 |
 
 #### providers and provider_usage
 
@@ -242,8 +256,8 @@ API keys are never stored in the database; they go to the secret store.
 
 #### scopes and scope_rules
 
-Recorded authorisation for active work. In Phase 2 scopes stand alone; Phase 3
-attaches them to cases.
+Recorded authorisation for active work. From Phase 3 a case's active work may
+use only the scopes attached to it (`investigation_scopes`).
 
 | Column (scopes) | Notes |
 |---|---|
@@ -272,6 +286,7 @@ One row per plan that was run.
 | entity_id | the entity the indicator became |
 | mode, strategy | `passive` or `active`; `free_first` or `include_paid` |
 | scope_id | the scope chosen for active work (restrict) |
+| investigation_id, indicator_id | the case and the case indicator it ran for (Phase 3); `SET NULL` when the case is purged, so the request survives as history |
 | options, plan | jsonb: the options given and the plan exactly as shown, including the sources that were not used and why |
 | status | derived from its jobs: `pending`, `awaiting_approval`, `running`, `completed`, `partial`, `failed`, `cancelled` |
 | is_simulated, created_by, created_at, finished_at | |
@@ -286,6 +301,7 @@ The queue and its history: one row per provider capability to call.
 | request_id | FK collection_requests (cascade) |
 | indicator_type, indicator_value, entity_id | |
 | provider_id, capability | |
+| investigation_id | copied from the request (Phase 3), so a result is reused from the cache only inside the same case or from collection outside any case; `SET NULL` on purge |
 | is_active, scope_id | `CHECK (NOT is_active OR scope_id IS NOT NULL)`: an active job cannot exist without a scope |
 | is_simulated | |
 | status | `queued`, `awaiting_approval`, `running`, `succeeded`, `failed`, `cancelled`, `skipped` |
@@ -321,21 +337,85 @@ Per user (cascade with the user). History keeps the query, the classification
 status and the candidate types of the newest 200 searches; saved searches have
 a unique name per user, the query, an optional chosen type and options.
 
+### Phase 3 tables
+
+Created by migration `0003_investigation_management`. Every investigation is an
+independent case; everything below belongs to one, and is removed with it when
+a deleted case is purged, except what records history (requests, jobs,
+evidence, reviews and audit events).
+
+#### investigations
+
+| Column | Notes |
+|---|---|
+| id | uuid (v7) PK |
+| case_ref | `CASE-YYYY-NNNN`, unique; the number comes from the sequence `investigation_case_number` |
+| title, description, objective | title required (checked) |
+| status, status_changed_at | `draft`, `planned`, `running`, `paused`, `awaiting_review`, `completed`, `archived` (checked); allowed transitions are enforced by the service |
+| tags | jsonb array (checked), lower-case, at most 20; GIN index for tag filters |
+| assignee_id, created_by | FK users (`SET NULL`) |
+| duplicated_from_id | FK investigations (`SET NULL`) |
+| created_at, updated_at, archived_at | |
+| deleted_at, deleted_by, purge_after | soft delete; `deleted_at` and `purge_after` are set together (checked). Housekeeping purges the case when `purge_after` passes |
+
+#### investigation_members
+
+Primary key `(investigation_id, user_id)`; `role` is `owner`, `editor` or
+`viewer` (checked); `added_by`, `added_at`. A case always keeps one owner (the
+service refuses to remove or demote the last one). Cascade with the case and
+the user.
+
+#### investigation_scopes
+
+Primary key `(investigation_id, scope_id)`; `added_by`, `added_at`. `RESTRICT`
+on the scope (scopes are revoked, never deleted). Only scopes that can still
+authorise work are attached; revoked, expired and unapproved ones are refused,
+and not carried over when a case is duplicated.
+
+#### indicators
+
+What a case starts from: `input_text` as entered, the `type`, `value` and
+`display` of the reading used, the `entity_id` it became, every reading the
+classifier offered (`readings`, jsonb), an optional `note`, `created_by`,
+`created_at`. Unique per case, type and value.
+
+#### investigation_evidence
+
+Primary key `(investigation_id, evidence_id)`. `reason` is `collected`
+(collection ran for this case), `reused` (a fresh cached result was reused for
+it) or `attached` (an analyst added it); only `attached` rows can be removed,
+so collection history stays intact. Optional `note`, `added_by`, `added_at`.
+
+#### findings and finding_evidence
+
+`findings`: `title`, `summary`, `category`, `severity` (`info`, `low`, `medium`,
+`high`, `critical`), `status` (`candidate`, `needs_review`, `supported`,
+`rejected`), `created_by`, timestamps and a soft `deleted_at`. A supported
+finding must cite at least one piece of evidence, and only evidence attached to
+its case (service rules). `finding_evidence` links a finding to the evidence it
+cites (`added_by`, `added_at`); while a live finding cites evidence, the raw
+response behind it is kept past its retention period.
+
+#### analyst_notes
+
+`target_type` (`investigation`, `indicator`, `evidence`, `finding`, `entity`;
+checked) and `target_id` say what the note is about; `body` (required),
+`author_id`, `author_label` (the name at the time), timestamps and a soft
+`deleted_at`. Authors and case owners may edit or delete a note.
+
+#### evidence_reviews
+
+Verification decisions, **append-only** (the same trigger as `evidence`): a
+review is never changed; a new one supersedes it. `evidence_id` (cascade only
+through the evidence purge), `investigation_id` where it was recorded (no
+foreign key), `status` (`unverified`, `corroborated`, `verified`, `disputed`),
+`rationale` (required), `reviewer_id`, `reviewer_label`, `reviewed_at`. The
+current verification of a piece of evidence is its latest review. Simulated
+evidence cannot be reviewed.
+
 ---
 
-## Part B — Target model (Phases 3 to 13)
-
-### Investigations (Phase 3)
-
-| Table | Purpose | Key columns |
-|---|---|---|
-| investigations | A case | id, case_ref (human-readable, unique), title, description, objective, status (`draft`, `planned`, `running`, `paused`, `awaiting_review`, `completed`, `archived`), created_by, assignee_id, tags, created_at, updated_at, archived_at, deleted_at, retention_until |
-| investigation_members | Who may see and change a case | investigation_id, user_id, case_role |
-| investigation_scopes | Links the Phase 2 `scopes` to cases | investigation_id, scope_id, added_by, added_at; scopes gain an optional authorisation document (upload) |
-| indicators | Inputs submitted to a case | id, investigation_id, raw_input, type, normalized_value, candidates (jsonb), created_by; unique per case and normalised value |
-| findings | Analyst- or engine-stated conclusions | id, investigation_id, title, summary, category, severity, status, created_by, created_at |
-| finding_evidence | Evidence supporting a finding | finding_id, evidence_id |
-| analyst_notes | Notes on a case, entity, relationship, evidence item or finding | id, investigation_id, target_type, target_id, author_id, body, created_at, updated_at, deleted_at |
+## Part B — Target model (Phases 4 to 13)
 
 ### Providers (Phases 4 to 6)
 
@@ -366,7 +446,7 @@ constraint trigger.
 
 | Table | Key columns |
 |---|---|
-| uploaded_files | id, investigation_id, original_name, size, sha256, detected_type, object_key, uploaded_by, uploaded_at, deleted_at |
+| uploaded_files | id, investigation_id, original_name, size, sha256, detected_type, object_key, uploaded_by, uploaded_at, deleted_at; also the optional authorisation document of a scope |
 | file_metadata | file_id, extractor, extracted_at, metadata (jsonb) |
 
 ### AI (Phase 10)
@@ -404,8 +484,8 @@ constraint trigger.
 |---|---|---|
 | Expired and revoked sessions | 7 days after expiry | Worker housekeeping (implemented) |
 | Audit events | Kept; configurable from Phase 13 | Retention job with the purge flag |
-| Raw provider responses | 90 days (`collection.raw_retention_days`); kept longer when attached to a finding from Phase 3 | `raw_objects.retain_until`, purged by worker housekeeping (implemented) |
-| Cases | Until deleted; optional `retention_until` | Phase 3 |
+| Raw provider responses | 90 days (`collection.raw_retention_days`); kept while a live finding cites evidence derived from them | `raw_objects.retain_until`, purged by worker housekeeping (implemented) |
+| Investigations | Until deleted; a deleted one can be restored for 30 days (`cases.deleted_retention_days`), then it is purged with its members, scopes links, indicators, attachments, findings and notes. Its collection requests and jobs (unlinked), evidence, reviews and audit events stay | `investigations.purge_after`, purged by worker housekeeping (implemented) |
 
 Raw responses are not kept indefinitely by default: they can contain personal
 data and grow without bound. See [PRIVACY](../PRIVACY.md).

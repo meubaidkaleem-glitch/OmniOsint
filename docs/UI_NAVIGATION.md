@@ -59,10 +59,19 @@ feature registry, so the sidebar can never claim more than the backend offers.
 
 | Page | Route | Permission |
 |---|---|---|
-| Search: classification, plan, run; recent and saved searches | `/search` (`?q=` pre-fills the input) | `collection:read` (running needs `collection:run`) |
+| Search: classification, plan, run; recent and saved searches | `/search` (`?q=` pre-fills the input, `?case=` preselects an investigation) | `collection:read` (running needs `collection:run`) |
 | Collection history | `/search/history` | `collection:read` |
 | Request: jobs, history, approval, cancel, retry, sources not run | `/search/requests/:id` | `collection:read` (actions need `collection:run` or `collection:approve`) |
-| Evidence: observation, provenance, integrity, raw response | `/search/evidence/:id` | `evidence:read` (unmasked raw needs `evidence:read_raw`) |
+| Evidence: observation, provenance, integrity, raw response, verification, the investigations it is in | `/search/evidence/:id` | `evidence:read` (unmasked raw needs `evidence:read_raw`; reviewing needs `evidence:review`; attaching to an investigation needs an editor's role there) |
+
+### Investigations sub-pages (Phase 3)
+
+| Page | Route | Permission |
+|---|---|---|
+| List: search, status, tag and date filters, deleted cases | `/investigations` | `cases:read` (creating needs `cases:create`; deleted cases need `cases:delete`) |
+| Compare two investigations | `/investigations/compare?a=&b=` | `cases:read`, and read access to both |
+| Workspace (ten tabs, below) | `/investigations/:id/...` | a role in the case, or `cases:read_all` |
+| Evidence inside an investigation | `/investigations/:id/evidence/:evidenceId` | as the workspace |
 
 ### Administration and Settings sub-pages
 
@@ -121,10 +130,27 @@ typed text, which opens Universal Search with that input.
 
 ## Investigation workspace (Phase 3)
 
-Tabs, in this order, the same for every case: Overview, Entities, Results,
-Graph, Timeline, Evidence, Notes, Tasks, Reports, Activity.
+Tabs, in this order, the same for every case. The header shows the reference,
+title, status and the user's role, with the actions that role allows (change
+status, archive, reopen, duplicate, export, delete). A completed or archived
+case shows a read-only notice and no editing controls.
 
-## Result views (Phase 3 onward)
+| Tab | Route suffix | Content |
+|---|---|---|
+| Overview | (none) | Details, counts, simulated-evidence notice, indicators (with Collect), findings, members, scopes |
+| Entities | `entities` | Entities from the indicators and the attached evidence |
+| Results | `results` | Every observation; table or cards, search, filters, sorting, pagination, column choice, CSV |
+| Graph | `graph` | Planned — Phase 7 |
+| Timeline | `timeline` | Observations, collection runs, findings and status changes in time order |
+| Evidence | `evidence` | Attached evidence and why it is there; each opens with provenance, integrity, raw response, verification, citing findings and notes |
+| Notes | `notes` | Notes about the case and about its indicators, evidence, findings and entities |
+| Tasks | `tasks` | Collection runs for the case with every job, its status and its failure reason |
+| Reports | `reports` | Planned — Phase 13 (the case can already be exported as JSON) |
+| Activity | `activity` | The case's audit trail, newest first |
 
-Table, card, graph, timeline, map and evidence views share one toolbar: search,
-filter, sort, pagination, column selection, export and comparison.
+## Result views
+
+Phase 3 delivers the table, card, timeline and evidence views with search,
+filters, sorting, pagination, column selection, CSV export and comparison of
+two investigations. The graph view arrives in Phase 7 and the map view in
+Phase 9, in the same toolbar.

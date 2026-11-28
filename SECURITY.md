@@ -35,6 +35,9 @@ the OmniOSINT user's own operating-system session.
 | Password guessing | Argon2id hashes; per-client throttle; account lockout after repeated failures; identical responses for unknown user, wrong password and locked account | Implemented |
 | Stolen database dump reveals sessions | Only SHA-256 hashes of session tokens are stored | Implemented |
 | Privilege misuse | Every endpoint declares the permission it needs; denials are audited | Implemented |
+| A user reads an investigation they are not part of | A role in each case (owner, editor, viewer) on top of the global permissions. A case the caller cannot read answers "not found". Requests, jobs, evidence and entities that belong to a case are hidden from non-members on every global endpoint (collection history, jobs, evidence, entities, dashboard figures), and a cached result is never reused across cases, so a "cached" step cannot reveal another case's lookups | Implemented |
+| Collection history or verification rewritten afterwards | Evidence collected for a case cannot be detached; analyst reviews are append-only (database trigger), each with its reviewer and rationale; completed and archived cases are read-only | Implemented |
+| A case export leaks credentials, or a CSV export runs formulas | Exports leave raw responses out unless asked, and then include them only masked; every export is audited with the SHA-256 of the exact bytes sent. CSV cells that a spreadsheet would read as a formula are prefixed so they stay text | Implemented |
 | Tampering with the audit trail | A database trigger blocks updates and unplanned deletes | Implemented |
 | Secrets read from disk | AES-256-GCM with a master key protected by Windows DPAPI (user scope) | Implemented |
 | Script injection in the interface | React escaping; strict Content Security Policy with no inline scripts and no third-party origins; `nosniff`; framing denied | Implemented |
@@ -73,6 +76,22 @@ Permissions are `resource:action` strings grouped into roles. Built-in roles are
 defined in code and synchronised to the database on upgrade. The system refuses
 any change that would leave it without an active administrator.
 
+Investigations add a second layer. A global permission says what a user may do
+at all (`cases:read`, `cases:create`, `cases:delete`, `evidence:review`); a role
+in the case says how much they may do there:
+
+| Case role | May |
+|---|---|
+| Viewer | Read everything in the case, export it, duplicate it (with `cases:create`) |
+| Editor | Also add indicators, collect, attach and detach evidence, write findings and notes, review evidence (with `evidence:review`), change the status |
+| Owner | Also edit the details, manage members and scopes, archive and reopen |
+
+The creator becomes the owner, and a case always keeps one. Two global
+permissions give oversight without membership: `cases:read_all` (auditors)
+reads every case, `cases:manage_all` (administrators) owns every case.
+Deleting and restoring a case needs `cases:delete`. Unmasked raw responses
+need `evidence:read_raw` inside a case as everywhere else.
+
 ## Secrets
 
 * Never in YAML configuration, logs, API responses or the repository.
@@ -96,7 +115,9 @@ bypass, destructive testing, malware execution, use or validation of discovered
 secrets, circumvention of provider restrictions, and scraping of restricted
 information.
 
-Every active operation passes the scope manager (implemented in Phase 2). A
+Every active operation passes the scope manager (implemented in Phase 2). In
+an investigation, active work may use only the scopes its owners attached;
+revoked, expired and unapproved scopes cannot be attached. A
 scope is recorded with a statement that written authorisation exists, who gave
 it and until when; it lists targets (domains, wildcards, addresses, networks no
 broader than /8 or /16, URL prefixes) and exclusions, which always win. The
@@ -110,7 +131,9 @@ past active job stays explained.
 
 ## Development practices
 
-* Dependencies are pinned with hashes; `pip-audit` and `npm audit` run in CI.
+* Dependencies are pinned with hashes; `pip-audit` and `npm audit` (production
+  dependencies) run in CI, and the whole tree, development tools included, is
+  audited at the end of every phase.
 * Linting includes security rules (ruff `S` rules).
 * Security tests live in `tests/security/` and run with every build.
 * Database access uses bound parameters throughout; there is no string-built SQL
@@ -127,6 +150,12 @@ past active job stays explained.
   backup keeps them.
 * Masking of raw responses is by field name in JSON responses. A credential
   stored under an unexpected name is not recognised.
+* Administrators and auditors can read every investigation, by design, for
+  oversight. Their access is not recorded per read; their changes are.
+* Deleted findings and notes are kept, hidden, until their investigation is
+  purged, so that the activity log keeps explaining what happened.
+* A downloaded case export is outside OmniOSINT's control; the audit trail
+  records who exported which case and the hash of the file.
 * The scope manager checks a target as given. No active capability exists yet
   that contacts anything (the simulated probe contacts nothing); when real
   ones arrive (Phases 5 and 8), a domain target's resolved addresses will have

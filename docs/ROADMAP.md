@@ -9,7 +9,7 @@ recorded here; the detail of what exists is in [CHANGELOG](../CHANGELOG.md).
 | 0 | Requirements and architecture | Complete |
 | 1 | Project foundation | Complete |
 | 2 | Core intelligence foundation | Complete |
-| 3 | Investigation management | Not started |
+| 3 | Investigation management | Complete |
 | 4 | First intelligence modules | Not started |
 | 5 | Internet asset providers | Not started |
 | 6 | Threat, vulnerability and software intelligence | Not started |
@@ -130,8 +130,20 @@ output is labelled simulated everywhere. Details in the Phase 2 report in
 **Build.** Cases, workspaces, notes, findings, activity log, case status, scope
 management, case export.
 
-**Acceptance.** Create and reopen cases; attach evidence; search investigations;
-collection history is preserved; case permissions are enforced.
+**Acceptance.**
+
+| # | Criterion | How it is verified |
+|---|---|---|
+| 1 | Cases are created and reopened | `tests/integration/test_investigations_api.py::test_cases_are_created_searched_and_reopened`: reference `CASE-YYYY-NNNN`, creator becomes owner, allowed and refused status changes, a completed case is read-only, completed and archived cases reopen, and the activity log records each step in order; the command-line test; the browser journey (archive, read-only, reopen) |
+| 2 | Evidence is attached | `test_evidence_is_attached_cited_noted_and_reviewed`: evidence the caller can see is attached once, cited by a finding (a supported finding must cite some), noted and reviewed (append-only reviews; simulated evidence cannot be reviewed); evidence a finding cites cannot be detached; collection attaches its own evidence automatically; the browser journey (cite, note) |
+| 3 | Investigations are searched | The first test: by title, reference, objective, tag and indicator value; filters by status, tag and date. `frontend/src/pages/cases/cases.test.tsx`; the browser journey (search by an indicator, status filter) |
+| 4 | Collection history is preserved | `test_collection_history_and_evidence_stay_with_the_case`: requests and jobs carry the case, collected evidence cannot be detached, cached results are reused only inside the same case, archived cases refuse new collection and keep their history. `test_deleted_cases_are_purged_but_their_history_stays`: purging a deleted case keeps its requests, evidence and audit trail |
+| 5 | Case permissions are enforced | `test_case_permissions_are_enforced`: outsiders get "not found" for the case and see none of its requests, jobs, evidence or entities through the global endpoints; viewer, editor and owner rights; auditors read every case; the last owner cannot leave; deleting needs `cases:delete` and can be undone until the purge. The browser journey: a viewer member reads but cannot change, and does not see other cases |
+
+**Status.** Every criterion is met. Two of the ten workspace tabs, Graph and
+Reports, are marked planned (Phases 7 and 13); finding confidence assessment
+and verified-finding metrics arrive with the graph engine in Phase 7. Details
+in the Phase 3 report in [CHANGELOG](../CHANGELOG.md).
 
 ## Phase 4 — First intelligence modules
 

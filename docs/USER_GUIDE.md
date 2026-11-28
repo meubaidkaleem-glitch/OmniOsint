@@ -1,6 +1,6 @@
 # User guide
 
-This guide covers what OmniOSINT can do today (Phases 1 and 2). Intelligence
+This guide covers what OmniOSINT can do today (Phases 1 to 3). Intelligence
 features are added phase by phase; until then their sections in the interface
 say **Planned — not yet implemented** and name the phase that delivers them.
 
@@ -55,7 +55,10 @@ the page reconnects automatically once it is running again.
   These count real records only. Simulated evidence, if there is any, has its
   own figure, labelled as test data.
 * **Platform coverage**: how many sections and provider integrations exist.
-* **Not yet available**: figures such as investigations or alerts that need
+* **Investigations** (with `cases:read`): the investigations you can see, the
+  active ones, findings recorded in the last 7 days, and shortcuts to the
+  investigations changed most recently.
+* **Not yet available**: figures such as verified findings or alerts that need
   modules not built yet. They are listed with their phase and never shown as
   zero.
 
@@ -160,6 +163,123 @@ partial response) so you can see how failures are handled.
 Searches you classify or run appear under **Recent searches** (the newest 200
 are kept; you can clear them). **Saved searches** keep a query under a name.
 
+## Investigations
+
+Every investigation is a **case**: an independent record with its own members,
+scopes, indicators, collection history, evidence, findings, notes and activity
+log. Open **Investigations** in the sidebar.
+
+![An investigation's overview](images/investigation.png)
+
+### Creating and finding investigations
+
+**New investigation** asks for a title and, optionally, an objective, a
+description and tags. You become its owner. Each case gets a reference such as
+`CASE-2026-0001`.
+
+The list can be searched by title, reference, objective, description, tag or
+any indicator in the case, and filtered by status, tag and creation date.
+**Compare** shows what two investigations share: indicators, entities and
+sources.
+
+### Status
+
+| Status | Meaning |
+|---|---|
+| Draft | Being prepared |
+| Planned | Ready to start |
+| Running | Collection and analysis in progress (collecting starts a draft or planned case) |
+| Paused | On hold |
+| Awaiting review | Waiting for someone to check the work |
+| Completed | Finished; read-only |
+| Archived | Put away; read-only |
+
+**Change status** offers only the moves that make sense from the current status.
+Completed and archived cases are read-only until an owner **reopens** them; their
+history stays as it was.
+
+### Members and roles
+
+| Role | Can |
+|---|---|
+| Viewer | Read everything, export, duplicate |
+| Editor | Also add indicators, collect, attach evidence, write findings and notes, review evidence, change the status |
+| Owner | Also edit the details, add and remove members, attach scopes, archive and reopen |
+
+Other users cannot see the case at all: not in the list, not in collection
+history, not in evidence or entity lists. Auditors can read every case, and
+administrators can manage every case.
+
+### Collecting for an investigation
+
+Add **indicators** on the Overview (a domain, an address, an email, a hash...),
+then use **Collect** next to one. Universal Search opens with the indicator and
+the investigation already chosen. You can also pick the investigation in
+Universal Search yourself. Everything the collection produces belongs to the
+case: the request and its jobs appear under **Tasks**, the evidence under
+**Results** and **Evidence**.
+
+A cached result is reused only if it was collected for the same case or outside
+any case. Active work in a case can use only the **scopes** its owners attached
+to it.
+
+### The workspace tabs
+
+| Tab | What it shows |
+|---|---|
+| Overview | Details, counts, indicators, findings, members, scopes |
+| Entities | The entities behind the indicators and the evidence |
+| Results | Every observation, as a table or as cards; search, filter, sort, choose columns, download CSV |
+| Graph | Planned (Phase 7) |
+| Timeline | Observations, collection runs, findings and status changes in time order |
+| Evidence | The attached evidence and how each piece got there |
+| Notes | Notes about the case and about its evidence, findings, indicators and entities |
+| Tasks | Each collection run with its jobs, their status and any failure reason |
+| Reports | Planned (Phase 13); use **Export** meanwhile |
+| Activity | Everything done in the case, from the audit trail |
+
+![The Results tab: every observation, with filters and views](images/investigation-results.png)
+
+### Evidence in a case
+
+Evidence arrives in a case in three ways: **collected** for it, **reused** from a
+fresh cached result, or **attached** by an analyst (on an evidence page, choose
+the investigation in **Attach to an investigation**; or `omniosint cases attach`). Collected and reused evidence
+cannot be removed: it is the case's collection history. Attached evidence can be
+detached unless a finding cites it.
+
+On an evidence page you can **review** it (with `evidence:review`): choose
+unverified, corroborated, verified or disputed and give a reason. Reviews are
+never changed; a new review replaces the current status and the earlier ones
+stay listed. Simulated evidence cannot be reviewed.
+
+### Findings and notes
+
+A **finding** states a conclusion: a title, a summary, a severity and a status
+(candidate, needs review, supported, rejected). It cites the evidence it rests
+on, from the evidence's page. A finding can be **supported** only while it
+cites at least one piece of evidence. Confidence assessment arrives in Phase 7.
+
+**Notes** are free text about the case or about one of its indicators, pieces
+of evidence, findings or entities. Their author and the case owners can edit or
+delete them.
+
+### Duplicate, export, delete
+
+* **Duplicate** creates a new draft with the same details, tags and indicators,
+  and the scopes that can still be used. Evidence, findings, notes and members
+  stay with the original.
+* **Export** downloads one JSON file with the case, its members, scopes,
+  indicators, collection history, evidence (with hashes and reviews), findings
+  and notes. Raw responses are left out unless you ask for them, and are then
+  masked. Every export is recorded, with the SHA-256 of the file.
+* **Delete** (with `cases:delete`) hides the case at once. It can be restored
+  for 30 days, then it is purged. The purge keeps the collection requests, the
+  evidence and the audit trail.
+
+Raw responses are normally kept for 90 days; while a finding cites evidence
+derived from one, it is kept for as long as the citation lasts.
+
 ## Integrations
 
 The catalogue of data sources and tools OmniOSINT is designed to use (Shodan,
@@ -190,9 +310,9 @@ Built-in roles:
 | Role | Purpose |
 |---|---|
 | administrator | Everything, including user management, recording scopes, approving active jobs and unmasked raw responses |
-| analyst | Search, run collection, read evidence (masked raw responses) and scopes |
-| auditor | Read-only: users, roles, audit log, system status, collection history, evidence and scopes |
-| viewer | Read-only access to what they are assigned (cases, from Phase 3); nothing yet |
+| analyst | Search, run collection, read evidence (masked raw responses) and scopes, create investigations, review evidence |
+| auditor | Read-only: users, roles, audit log, system status, collection history, evidence, scopes and every investigation |
+| viewer | Read-only access to the investigations they are members of |
 
 OmniOSINT never lets the last active administrator be deactivated, demoted or
 deleted. A deleted account cannot sign in again and its username cannot be
@@ -207,10 +327,13 @@ omniosint classify INPUT | --file PATH
 omniosint search INPUT [--type T] [--mode active --scope ID]
 omniosint investigate INPUT [--type T] [--mode passive|active] [--scope ID]
                       [--provider P ...] [--include-paid] [--force-refresh]
-                      [--dry-run] [--wait | --no-wait] [--json]
+                      [--case CASE] [--dry-run] [--wait | --no-wait] [--json]
 omniosint jobs list | show | approve | cancel | retry
 omniosint evidence list | show [--raw]
 omniosint scopes list | create | revoke
+omniosint cases list | show | create | status | archive | reopen | duplicate
+                add-indicator | note | attach | member | remove-member | scope
+                activity | compare | export | delete | restore
 omniosint start | stop | restart | status
 omniosint doctor
 omniosint db check | upgrade | current | bootstrap
@@ -228,9 +351,12 @@ omniosint openapi
   shows the results when the jobs finish.
 * `scopes create` needs `--confirm-authorization`, your statement that written
   authorisation exists for every target listed.
+* `investigate --case CASE-2026-0001` collects for an investigation; cases are
+  named by reference or id. `cases export CASE -o file.json` writes the export
+  and prints its SHA-256; `--include-raw` adds the raw responses, masked.
 * `providers test` runs the health check of each adapter that can be tested:
   status 0 when all pass, 1 when one fails, 2 when there was nothing to test.
 
 Commands run as the local operator (recorded in the audit trail as `cli`).
-Commands for features that are not built (`cases`, `graph`, `report`,
-`reports`, `monitoring`) say so and exit with status 2.
+Commands for features that are not built (`graph`, `report`, `reports`,
+`monitoring`) say so and exit with status 2.

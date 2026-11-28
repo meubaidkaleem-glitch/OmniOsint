@@ -90,7 +90,7 @@ Active operations need a scope and an approval:
 |---|---|---|
 | `collection.enable_simulated_provider` | false | See above |
 | `collection.default_phone_region` | unset | ISO 3166 code (`GB`) assumed for phone numbers without a country code |
-| `collection.raw_retention_days` | 90 | Raw responses are deleted after this; evidence keeps their hashes |
+| `collection.raw_retention_days` | 90 | Raw responses are deleted after this, unless a finding cites evidence derived from them; evidence keeps their hashes |
 | `collection.max_concurrent_jobs` | 4 | Jobs one worker runs at a time |
 | `collection.max_attempts` | 3 | Attempts for retryable failures |
 | `collection.retry_base_seconds` / `retry_max_seconds` | 5 / 300 | Exponential backoff with jitter; a provider's Retry-After is respected |
@@ -102,14 +102,49 @@ Outbound provider requests never go to loopback, private, link-local or other
 special-use addresses, whatever a name resolves to. This is not configurable in
 Phase 2; authorised internal discovery arrives with Phase 8.
 
+## Investigations
+
+* **Who sees what.** Users see the investigations they are members of. Members
+  are added by a case owner, with the role viewer, editor or owner. The built-in
+  auditor role reads every investigation (`cases:read_all`) and the
+  administrator role manages every investigation (`cases:manage_all`); give
+  those roles only to people who need that oversight. The viewer role sees only
+  the investigations it is a member of.
+* **Creating** needs `cases:create` (administrators and analysts).
+  `omniosint cases create --title ... --owner USERNAME` creates one on behalf of
+  a user (the command line acts as the local operator, recorded as `cli`).
+* **Deleting** needs `cases:delete` (administrators). A deleted investigation
+  disappears from every list at once and can be restored, in the interface
+  (**Deleted, awaiting purge** in the list) or with `omniosint cases restore`,
+  until `cases.deleted_retention_days` (default 30) have passed. The worker then
+  purges it: members, scope links, indicators, attachments, findings and notes
+  go; collection requests (unlinked), evidence, reviews and the audit trail stay.
+* **Scopes in investigations.** An investigation's active work can use only
+  the scopes its owners attached. A revoked, expired or unapproved scope cannot
+  be attached. Collection outside any investigation can still use any active
+  scope.
+* **Raw responses cited by findings** are kept beyond
+  `collection.raw_retention_days` for as long as a finding cites evidence derived
+  from them.
+* **Exports** are JSON files written to the user's browser downloads or to a
+  path on the command line. Each one is audited (`case.exported`) with the
+  SHA-256 of the file, so a copy that turns up later can be identified.
+
+| Setting | Default | Notes |
+|---|---|---|
+| `cases.deleted_retention_days` | 30 | Days a deleted investigation can be restored before it is purged (1 to 3650) |
+
 ## Audit trail
 
 Security-relevant actions are recorded in the `audit_events` table: sign-ins
 (successful, failed, throttled), setup, logouts, session revocations, password
 changes and resets, user creation, changes, lockouts and deletions, permission
 denials, backups and restores, collection requests, approvals, cancellations
-and retries, scope creation, rule changes, checks and revocations, and every
-unmasked view of a raw response. The table is append-only: database triggers
+and retries, scope creation, rule changes, checks and revocations, every
+unmasked view of a raw response, and everything done in an investigation
+(creation, status changes, members, scopes, indicators, evidence, findings,
+notes, reviews, exports, deletion, restore and purge). Investigation events
+carry the case's id, which is how each case shows its own activity log. The table is append-only: database triggers
 reject updates, deletes and truncation. Entries never contain passwords,
 tokens or secrets.
 

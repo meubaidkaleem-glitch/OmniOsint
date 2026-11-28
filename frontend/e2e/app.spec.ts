@@ -335,6 +335,10 @@ test.describe.serial("Phase 3 investigations", () => {
 
     await tabs.getByRole("link", { name: "Activity" }).click();
     await expect(page.getByRole("cell", { name: /case\.finding_evidence_added/ })).toBeVisible();
+
+    await tabs.getByRole("link", { name: "Overview" }).click();
+    await expect(page.getByText("1 finding", { exact: true })).toBeVisible();
+    await capture(page, "22-case-workspace");
   });
 
   test("investigations are searched, archived and reopened", async ({ page }) => {

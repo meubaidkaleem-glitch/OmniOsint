@@ -7,11 +7,13 @@ relationship graph, keep the evidence behind every claim, and report it.
 Windows 10/11 is the primary platform; Linux, including WSL2, is supported. It
 runs on your own computer and listens on that computer only.
 
-> **Project status: Phase 2 of 14 complete.** The platform foundation and the
-> core intelligence pipeline work: universal search classifies any indicator,
-> shows a collection plan and runs it through a job queue, a scope manager and
-> an evidence store. **No real provider is integrated yet**, so nothing real is
-> collected: the first integrations arrive in Phases 4 to 6. A simulated
+> **Project status: Phase 3 of 14 complete.** The platform foundation, the
+> core intelligence pipeline and investigation management work: universal
+> search classifies any indicator, shows a collection plan and runs it through a
+> job queue, a scope manager and an evidence store, and every investigation is a
+> case with its own members, evidence, findings, notes and history. **No real
+> provider is integrated yet**, so nothing real is collected: the first
+> integrations arrive in Phases 4 to 6. A simulated
 > provider, off by default and labelled everywhere, exercises the pipeline with
 > test data. Unbuilt sections show *Planned — not yet implemented* with the
 > phase that delivers each. See [docs/ROADMAP.md](docs/ROADMAP.md) and
@@ -47,9 +49,17 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   (planned, not configured, paid, cached, needs approval, blocked). Jobs run in
   the background with retries, cancellation, approval and a history that shows
   the real reason for every failure.
+* **Investigations**: every investigation is a case with a reference, a status
+  (draft to archived), members with owner, editor and viewer roles, scopes,
+  indicators, collection history, attached evidence, findings that cite their
+  evidence, notes, a timeline and an activity log. Cases are searched,
+  filtered, duplicated, compared, archived, reopened, exported as a hashed JSON
+  document and deleted with a restore window. What is collected for a case is
+  visible to its members only.
 * **Evidence store**: every observation is kept with its source, job, raw
-  response and transformations, append-only and hashed, with an integrity check.
-  Raw responses are encrypted on disk and expire after 90 days by default.
+  response and transformations, append-only and hashed, with an integrity check
+  and an append-only log of analyst reviews. Raw responses are encrypted on disk
+  and expire after 90 days by default, unless a finding cites them.
 * **Scopes**: active work runs only inside a recorded scope (written
   authorisation, targets, exclusions, validity), checked three times and
   approved by a person.
@@ -65,7 +75,7 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   internal addresses; a catalogue of 79 data sources and tools with their access
   terms and planned phase.
 * **Operations**: `omniosint` command line (including `classify`,
-  `investigate`, `jobs`, `evidence` and `scopes`), health checks and `doctor`
+  `investigate`, `jobs`, `evidence`, `scopes` and `cases`), health checks and `doctor`
   diagnostics, backup and atomic restore including raw responses, protected
   secret storage (DPAPI on Windows).
 * **Interface**: twenty-section navigation, Ctrl+K command palette (type an
@@ -74,10 +84,12 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ![Universal search with a collection plan (simulated provider enabled)](docs/images/universal-search.png)
 
+![An investigation workspace (simulated provider enabled)](docs/images/investigation.png)
+
 ## Principles
 
-* **Evidence before conclusions.** Every finding will link to a stored,
-  attributable observation. Observed facts, inferred relationships and AI
+* **Evidence before conclusions.** A finding can be marked supported only
+  while it cites stored, attributable observations. Observed facts, inferred relationships and AI
   summaries are kept apart.
 * **Safe by default.** Passive collection unless you define a scope and approve
   an active operation. The interface is local-only.

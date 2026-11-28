@@ -68,7 +68,7 @@ supervisor implemented in Python (`omniosint start` / `stop` / `status`):
 | Process | Command | Responsibility |
 |---|---|---|
 | API | `omniosint serve` | REST API, authentication, serves the built web UI |
-| Worker | `omniosint worker` | Collection jobs (Phase 2), heartbeat, housekeeping (ended sessions, raw responses past retention); monitoring schedules and report rendering in later phases |
+| Worker | `omniosint worker` | Collection jobs (Phase 2), heartbeat, housekeeping (ended sessions, raw responses past retention, deleted investigations past their restore window); monitoring schedules and report rendering in later phases |
 
 The Windows `.bat` scripts and the desktop shell do not contain lifecycle logic
 of their own. They call the same CLI commands, so there is one implementation
@@ -85,6 +85,8 @@ omniosint/
 │   ├── auth/                passwords, sessions, CSRF, permissions, throttling
 │   ├── audit/               audit trail service
 │   ├── backup/              backup and restore (pg_dump / pg_restore, raw responses)
+│   ├── cases/               investigations: case access and visibility, case
+│   │                        service, findings and notes, result views, export
 │   ├── cli/                 Typer command-line interface
 │   ├── collection/          planner, job queue, executor, collection service
 │   ├── core/                configuration, paths, logging, errors, ids, crypto,
@@ -128,7 +130,8 @@ which preserves the separation and makes imports unambiguous (ADR-001).
 | Brief | Here |
 |---|---|
 | `backend/api`, `apps/api` | `src/omniosint/api` |
-| `backend/authentication`, `backend/authorization` | `src/omniosint/auth` |
+| `backend/authentication`, `backend/authorization` | `src/omniosint/auth` (case roles in `src/omniosint/cases/access.py`) |
+| investigation management | `src/omniosint/cases` |
 | `core/*` | `src/omniosint/core`, plus dedicated packages as each engine lands |
 | `providers/*` | `src/omniosint/providers/<provider>` |
 | `intelligence/*` | `src/omniosint/intelligence/<module>` (Phase 4+) |
@@ -196,8 +199,8 @@ Stack traces never leave the process.
 
 ## 5. Shared intelligence foundation
 
-**[Implemented in Phase 2 up to the evidence and entity registry; the rest is
-design for Phases 7 and 11]** One pipeline serves every module. Modules
+**[Implemented in Phases 2 and 3 up to the evidence, entity registry and case
+manager; the rest is design for Phases 7 and 11]** One pipeline serves every module. Modules
 contribute knowledge about an indicator type; they do not own storage, HTTP,
 rate limiting or graph logic.
 
@@ -219,7 +222,8 @@ rate limiting or graph logic.
 | Scope manager | Single gate for every active operation: approved targets, exclusions, validity, operation restrictions (`scopes/`) | 2, **implemented** |
 | Provider framework | Adapter contract, registry, health, quota, rate limit, retry, circuit breaker, cache, joined calls (`providers/`) | 2, **implemented** |
 | Normaliser | Provider output to common observation records without discarding original values (adapter `normalize`, validated by the manager) | 2, **implemented** |
-| Evidence manager | Append-only evidence records, raw response references, hashes, transformation history, integrity check (`evidence/`) | 2, **implemented** |
+| Evidence manager | Append-only evidence records, raw response references, hashes, transformation history, integrity check (`evidence/`); append-only analyst reviews (`evidence/reviews.py`) | 2 and 3, **implemented** |
+| Case manager | Investigations with members and roles, scopes, indicators, attached evidence, findings, notes, activity, timeline and export; decides what of the shared collection data each user may see (`cases/`) | 3, **implemented** |
 | Entity registry | One canonical entity per normalised identifier, shared by all modules | 2 (**registry implemented**), 7 (resolution) |
 | Relationship engine | Typed, evidence-linked edges with status (observed, candidate, supported, verified, conflicting, rejected) | 7 |
 | Entity resolution | Candidate matching with analyst review; never merges on name, username, avatar or location alone | 7 |
@@ -231,7 +235,9 @@ Design rules fixed now because changing them later is expensive:
 * **Entities are global, cases reference them.** An IP address is one entity
   however many investigations touch it. Case membership is a join table with
   permission checks. This is what makes a unified cross-investigation graph
-  possible without duplicating nodes.
+  possible without duplicating nodes. Since Phase 3 a case reaches its entities
+  through its indicators and its attached evidence; what a user sees of a
+  shared entity is limited to evidence they may read (ADR-022).
 * **Evidence is append-only.** Corrections are new records that supersede old
   ones; the history stays.
 * **Source independence is modelled.** The source registry records upstream
@@ -269,7 +275,8 @@ frontend/src/
 ├── api/            fetch client, generated OpenAPI types, query hooks
 ├── components/ui/  design-system primitives (button, form, surface, table, overlay)
 ├── components/layout/  shell, sidebar, top bar, command palette
-├── pages/          dashboard, planned, integrations, auth/, admin/, search/
+├── pages/          dashboard, planned, integrations, auth/, admin/, search/,
+│                   cases/ (investigation list, workspace and its ten tabs)
 ├── stores/         Zustand stores for UI state (theme, sidebar)
 ├── lib/            navigation spec, formatting, utilities
 └── styles/         design tokens (dark default, light alternative)
@@ -364,6 +371,7 @@ Summary only; the full design and threat model are in [SECURITY](../SECURITY.md)
 | CSRF | Token derived from the session, required on unsafe cookie-authenticated requests, plus `Origin` check | Implemented |
 | First run | One-time local setup token; no default credentials | Implemented |
 | Authorisation | Role-based permissions checked per endpoint; denials audited | Implemented |
+| Case isolation | A role in each case (owner, editor, viewer) on top of the global permissions; a case the caller cannot read is reported as not found; requests, jobs, evidence and entities that belong to a case are hidden from non-members on every global endpoint, and the result cache is partitioned by case (ADR-021, ADR-022) | Implemented |
 | Brute force | Per-client throttle and account lockout | Implemented |
 | Audit trail | Append-only table enforced by a database trigger | Implemented |
 | Secrets at rest | AES-256-GCM envelope; master key under Windows DPAPI | Implemented |
@@ -410,10 +418,10 @@ not touch investigations.
 | Layer | Tooling | What it proves |
 |---|---|---|
 | Unit | pytest | Pure logic: configuration, crypto, password policy, tokens, pagination, process state, the classifier (one sample per input type), scope rules, the provider framework, the object store |
-| Integration | pytest + real PostgreSQL | Migrations, authentication flows, RBAC, audit, health, backup round trip with raw responses, the collection pipeline with every simulated failure mode |
+| Integration | pytest + real PostgreSQL | Migrations, authentication flows, RBAC, audit, health, backup round trip with raw responses, the collection pipeline with every simulated failure mode, investigations (status rules, collection inside a case, attachment, findings, notes, reviews, case permissions and isolation, export, purge, raw retention) |
 | Security | pytest | Headers, host and origin validation, CSRF, lockout, injection attempts, traversal, outbound HTTP (DNS rebinding, internal redirects, size limits) |
-| Frontend | Vitest + Testing Library | Navigation, forms, guards, error states, search, plans, jobs, scopes |
-| End to end | Playwright + real backend and worker | First-run setup, sign-in, administration, sign-out; search, plans, collection, evidence, a provider failure, and a scoped active job with approval |
+| Frontend | Vitest + Testing Library | Navigation, forms, guards, error states, search, plans, jobs, scopes, investigations |
+| End to end | Playwright + real backend and worker | First-run setup, sign-in, administration, sign-out; search, plans, collection, evidence, a provider failure, and a scoped active job with approval; an investigation collected for, cited and noted, searched, archived and reopened, and read by a viewer member |
 | Lifecycle | pytest, real processes | `start`, health, `stop` leave no stray processes |
 | Windows | GitHub Actions `windows-latest` | Install, start, health check and stop through the `.bat` scripts |
 
@@ -616,6 +624,62 @@ deleted. Phase 3 attaches them to investigations.
 *Reason.* No active operation may run without a scope, and the gate has to
 exist before the first active capability does. Revocation instead of deletion
 keeps every past active job explained.
+*Outcome (Phase 3).* Scopes remain global objects; a case links to the ones its
+owners attach, and active work in a case may use only those. Collection
+outside any case can still use any active scope, as in Phase 2.
+
+### ADR-021 Case roles on top of global permissions; unreadable cases do not exist
+*Decision.* Global permissions decide what a user may do at all (`cases:read`,
+`cases:create`, `cases:delete`, `evidence:review`, ...). Inside a case a
+membership role decides how much: viewer reads, editor works (indicators,
+collection, evidence, findings, notes, status), owner manages (details,
+members, scopes, archive, reopen). `cases:read_all` (auditors) gives a viewer's
+reach over every case, `cases:manage_all` (administrators) an owner's. A case
+the caller cannot read answers "not found", never "forbidden".
+*Alternatives.* Global roles only; per-object access lists.
+*Reason.* The same analyst works on some cases and must not see others; a 403
+would confirm that a case exists. Per-object lists would be far harder to
+reason about and to audit.
+
+### ADR-022 Case-owned collection is visible only through its case, and the cache is partitioned
+*Decision.* Requests, jobs and evidence produced for a case carry its id.
+Global endpoints (collection history, jobs, evidence, entities, dashboard
+figures) show a user only what was collected outside any case or for a case
+they may read, plus evidence attached to such a case. A cached result is reused
+only inside the same case, or from collection made outside any case.
+*Alternatives.* Global visibility of all collection, with cases as folders.
+*Reason.* Without it, a non-member could read a confidential case's results
+through Universal Search history, the evidence list or the cache (a "cached"
+step would reveal that someone else looked the indicator up).
+
+### ADR-023 Collection history is never edited
+*Decision.* Evidence a collection attached to a case (`collected`, `reused`)
+cannot be detached; only evidence an analyst attached by hand can. Archiving
+and completing make a case read-only. Deleting a case is a soft delete with a
+restore window; the purge removes the case's own records but keeps its
+requests and jobs (unlinked), the evidence, the reviews and the audit trail.
+*Reason.* "Preserve collection history" is an acceptance criterion, and the
+evidence and audit stores are append-only by design (section 5).
+
+### ADR-024 Verification is an append-only review log shared across cases
+*Decision.* An analyst's verification decision is a new row in
+`evidence_reviews` with a required rationale; the current status is the latest
+row. A piece of evidence has one verification wherever it is used.
+*Alternatives.* A status column on evidence (impossible: evidence is
+append-only); a verification per case.
+*Reason.* Every decision stays visible with who made it and why. Whether an
+observation is true does not depend on which case looks at it.
+
+### ADR-025 Case export is one hashed JSON document
+*Decision.* An export is a single JSON document (case, members, scopes,
+indicators, collection history, evidence with hashes and reviews, findings,
+notes). The bytes sent are the bytes hashed; the SHA-256 is returned in a
+header and recorded in the audit event. Raw responses are left out unless asked
+for, and then included only masked.
+*Alternatives.* Report formats (PDF, HTML) now.
+*Reason.* A machine-readable, verifiable export is useful immediately and is
+the input the Phase 13 report builder needs; masking by default follows the
+rule that sensitive information is redacted unless a permitted user asks.
 
 ## 16. Runtime dependencies
 

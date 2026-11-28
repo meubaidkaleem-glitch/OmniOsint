@@ -12,7 +12,7 @@ Everything is stored locally, under the control of the person running it:
 
 | Data | Location |
 |---|---|
-| Accounts, sessions, audit trail, search history, collection requests and jobs, evidence and entities, scopes; (from Phase 3) cases | The PostgreSQL database you configure |
+| Accounts, sessions, audit trail, search history, collection requests and jobs, evidence and entities, scopes, investigations (members, indicators, findings, notes, evidence reviews) | The PostgreSQL database you configure |
 | Configuration, logs, backups, secret store | The data directory: `%LOCALAPPDATA%\OmniOSINT` on Windows, `~/.local/share/OmniOSINT` on Linux |
 | Raw provider responses (Phase 2) and uploaded files (Phase 9) | The data directory (`data/storage/objects`), encrypted at rest with AES-256-GCM under a key in the secret store |
 
@@ -23,9 +23,9 @@ server operated by the project.
 
 Only what an investigation requires, and only to the provider that serves it:
 
-* **Today (Phase 2): nothing.** The collection pipeline exists, but no real
-  provider is integrated, and the simulated provider contacts nothing.
-  Classification always happens locally.
+* **Today (Phase 3): nothing.** The collection pipeline and case management
+  exist, but no real provider is integrated, and the simulated provider
+  contacts nothing. Classification always happens locally.
 * **From Phase 4:** the indicator being investigated (for example a domain or
   an IP address) is sent to each provider selected in the collection plan, and
   to nobody else. The plan is shown before it runs and names every provider.
@@ -56,6 +56,14 @@ Only what an investigation requires, and only to the provider that serves it:
    removed before anything is stored.
 7. **AI output is never evidence.** Summaries link to the evidence they rest on,
    and unsupported statements are flagged.
+8. **Investigations are need-to-know.** A case, and everything collected for it,
+   is visible to its members only, and to auditors and administrators for
+   oversight. Other users cannot find it, its collection history, its evidence
+   or the entities it touched, and do not even learn that a cached lookup exists.
+9. **Exports are deliberate and recorded.** A case export leaves raw responses
+   out unless asked, includes them only masked, and is audited with the hash of
+   the file. Once downloaded, the file is the operator's to protect, like a
+   backup.
 
 ## Retention and deletion
 
@@ -64,13 +72,20 @@ Only what an investigation requires, and only to the provider that serves it:
 | Expired sessions | Removed 7 days after expiry |
 | Audit trail | Kept; retention configurable from Phase 13 |
 | Search history | The newest 200 searches per user; users can clear their own |
-| Raw provider responses | 90 days (`collection.raw_retention_days`), then deleted; the evidence keeps their hash. Longer when attached to a finding, from Phase 3 |
-| Cases | Until deleted; optional retention date (Phase 3) |
+| Raw provider responses | 90 days (`collection.raw_retention_days`), then deleted; the evidence keeps their hash. Kept for as long as a finding cites evidence derived from them |
+| Investigations | Until deleted. A deleted investigation can be restored for 30 days (`cases.deleted_retention_days`); then its members, indicators, attachments, findings and notes are purged |
+| Evidence and entities | Kept: evidence is append-only, and the same observation may support several investigations. Erasure by subject arrives in Phase 13 |
 
 Deleting a user deactivates the account and keeps the username reserved, so
-earlier audit entries remain attributable. Erasure of personal data inside cases
-and secure deletion workflows arrive with case management (Phase 3) and
-retention policies (Phase 13).
+earlier audit entries remain attributable.
+
+Deleting an investigation (Phase 3) removes it from every list at once and
+purges its own records after the restore window. It does not remove evidence,
+the raw responses behind it (those follow their own retention), collection
+requests (they are kept, unlinked from the case) or audit entries. Erasing
+everything known about one person or identifier, across investigations and
+including evidence, needs an audited purge that the append-only stores allow
+only to the retention job; it arrives with retention policies in Phase 13.
 
 ## Account data
 

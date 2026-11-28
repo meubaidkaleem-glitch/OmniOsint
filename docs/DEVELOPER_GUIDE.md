@@ -101,6 +101,20 @@ install-and-lifecycle job and a Windows desktop build.
 * **Database changes:** change the models, then add an Alembic migration in
   `src/omniosint/database/migrations/versions/`. A test fails if models and
   migrations disagree. Migrations must also downgrade.
+* **Case access:** anything that reads or changes an investigation goes through
+  `cases.service.open_case(session, case, caller, need)` with the smallest need
+  (`read`, `edit` or `manage`); it answers "not found" for a case the caller may
+  not read. Routers build the caller with `api.deps.caller_of(principal)`; the
+  command line uses `Caller.local_operator()`.
+* **Case visibility:** any list or lookup of collection requests, jobs,
+  evidence or entities outside a case must take the `Visibility` from
+  `cases.access.visibility_for(session, caller)`, or it would show one case's
+  data to non-members. Dashboard counts too. The tests in
+  `tests/integration/test_investigations_api.py` check every global endpoint
+  that exists today; add a check there for a new one.
+* **Case history:** record case events with the case's `investigation_id` on
+  the audit event (the service helper `_audit` does), so they appear in the
+  case's activity log.
 * **Time:** timezone-aware UTC only (`core.timeutil.utcnow`).
 * **Identifiers:** UUIDv7 (`core.ids.uuid7`) for append-heavy tables.
 * **Secrets:** never in settings files, logs, API responses or exceptions.

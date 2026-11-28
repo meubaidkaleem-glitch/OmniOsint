@@ -18,7 +18,7 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 | Consistent error envelope | 1 | Available | |
 | PostgreSQL connectivity and migrations | 1 | Available | |
 | Authentication, sessions, CSRF | 1 | Available | |
-| Role-based access control | 1 | Available | Built-in roles; custom roles planned for Phase 13 |
+| Role-based access control | 1 and 3 | Available | Built-in roles, plus a role in each investigation (owner, editor, viewer) from Phase 3; custom roles planned for Phase 13 |
 | Audit trail | 1 | Available | Append-only; viewer in Administration |
 | Protected secret storage (DPAPI) | 1 | Available | Holds the database password and the raw-response key; provider keys when keyed integrations arrive (Phases 4 to 6) |
 | Health checks and diagnostics | 1 | Available | `health/live`, `health/ready`, `omniosint doctor` |
@@ -32,8 +32,9 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 | Circuit breaker and timeouts | 2 | Available | Per provider; a failing provider is paused instead of retried in a loop |
 | Outbound HTTP guard | 2 | Available | Special-use addresses refused, DNS answers checked and pinned, redirects re-checked, size and time limits |
 | Collection job queue | 2 | Available | PostgreSQL queue with leases, retries for retryable errors only, approval, cancellation and job history |
-| Scope manager | 2 | Available | Recorded scopes with a written-authorisation statement; checked at plan, approval and run; attached to cases in Phase 3 |
-| Multi-user refinements, retention policies | 13 | Planned | |
+| Scope manager | 2 and 3 | Available | Recorded scopes with a written-authorisation statement; checked at plan, approval and run. Active work in an investigation may use only the scopes attached to it |
+| Retention of deleted investigations | 3 | Available | A deleted investigation can be restored until `cases.deleted_retention_days` (default 30) pass; the worker then purges it, keeping its collection history, evidence and audit trail |
+| Multi-user refinements, wider retention policies | 13 | Planned | |
 
 ## Universal input engine (brief section 4)
 
@@ -81,8 +82,8 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 | Graph exports: PNG, SVG, JSON, GraphML, CSV | 7 | Planned |
 | Entity resolution with analyst review | 7 | Planned |
 | Confidence engine, six separate dimensions | 7 | Planned |
-| Evidence and provenance engine | 2 | Available — append-only records linked to source, job, raw response and transformations, with an integrity check; review and verification in Phase 3 |
-| Evidence explorer | 3 | Planned |
+| Evidence and provenance engine | 2 and 3 | Available — append-only records linked to source, job, raw response, transformations and (Phase 3) the investigation that collected them, with an integrity check and append-only analyst reviews; confidence and relationship links in Phase 7 |
+| Evidence explorer | 2 and 3 | Available — source, provider attribution, timestamps, normalised result, masked raw response, integrity check, related entities as observed, the findings that cite it, analyst notes and verification reviews; globally and inside an investigation |
 | Temporal engine and snapshots | 11 | Planned |
 
 ## AI (brief section 9)
@@ -108,8 +109,12 @@ the simulated provider used for testing, which is off by default.
 
 | Feature | Phase | Status |
 |---|---|---|
-| Cases, members, scopes, notes, findings | 3 | Planned |
-| Case duplicate, archive, reopen, compare, export | 3 | Planned |
+| Cases with members, scopes, indicators, evidence, findings and notes | 3 | Available — the case's graph snapshot arrives in Phase 7 and its reports in Phase 13 |
+| Case status: draft, planned, running, paused, awaiting review, completed, archived | 3 | Available — collection starts a draft or planned case; completed and archived cases are read-only until an owner reopens them |
+| Create, duplicate, archive, reopen, compare, search, filter by date and status, assign analyst | 3 | Available |
+| Case export | 3 | Available — one JSON document whose SHA-256 is recorded in the audit trail; raw responses only on request and only masked; PDF, HTML and STIX reports in Phase 13 |
+| Delete according to retention policy | 3 | Available — see Platform |
+| Per-case activity log and task execution history | 3 | Available |
 | Watchlists, schedules, change detection, alerts | 11 | Planned |
 | Desktop, email and webhook notifications | 11 | Planned (desktop notifications for service state exist) |
 | Visual workflow builder | 12 | Planned |
@@ -124,14 +129,15 @@ the simulated provider used for testing, which is off by default.
 |---|---|---|
 | Application shell, navigation, themes | 1 | Available |
 | First-run setup, sign-in, account settings | 1 | Available |
-| Dashboard | 1 and 2 | Partial — system health, module availability, activity, collection and evidence figures; case metrics from Phase 3 |
+| Dashboard | 1 to 3 | Partial — system health, module availability, activity, collection, evidence and investigation figures, recent investigations; verified findings and reviews in Phase 7, alerts in Phase 11 |
 | Administration: users, roles, scopes, audit log, system status | 1 and 2 | Available |
 | Integrations (provider control centre) | 1 and 2 | Partial — catalogue, the adapters that exist and their health checks; keys and quotas when keyed integrations arrive |
 | Universal search, collection history, evidence pages | 2 | Partial — the whole pipeline works, but only the simulated provider can collect until real integrations arrive (Phases 4 to 6) |
-| Investigation workspace | 3 | Planned |
+| Investigation workspace | 3 | Partial — eight of the ten tabs work (Overview, Entities, Results, Timeline, Evidence, Notes, Tasks, Activity); Graph arrives in Phase 7 and Reports in Phase 13 |
+| Result views | 3 | Partial — table, card, timeline and evidence views with search, filters, sorting, pagination, column selection, CSV export and comparison of investigations; graph view in Phase 7, map view in Phase 9 |
 | Module workspaces | 4 to 9 | Planned |
 | Relationship graph workspace | 7 | Planned |
 | Map workspace | 9 | Planned |
 | AI investigation centre | 10 | Planned |
 | Monitoring and alerts | 11 | Planned |
-| Reports and evidence centre | 3 and 13 | Planned |
+| Reports and evidence centre | 13 | Planned — evidence pages (Phase 2), evidence attachment and case export (Phase 3) already exist elsewhere; the centre with report templates, builder and PDF, HTML and STIX exports arrives in Phase 13 |

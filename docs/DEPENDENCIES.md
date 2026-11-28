@@ -78,7 +78,7 @@ platforms (for example `colorama` on Windows) are not listed here.
 | @types/react-dom | 19.3.0 | MIT | no (build/test) |
 | @vitejs/plugin-react | 6.1.2 | MIT | no (build/test) |
 | cmdk | 1.1.1 | MIT | yes |
-| eslint | 10.13.0 | MIT | no (build/test) |
+| eslint | 10.15.0 | MIT | no (build/test) |
 | eslint-plugin-react-hooks | 7.1.1 | MIT | no (build/test) |
 | globals | 17.14.0 | MIT | no (build/test) |
 | jsdom | 30.1.3 | MIT | no (build/test) |
@@ -89,7 +89,7 @@ platforms (for example `colorama` on Windows) are not listed here.
 | react-router | 8.5.1 | MIT | yes |
 | tailwindcss | 4.3.3 | MIT | no (build/test) |
 | typescript | 5.9.3 | Apache-2.0 | no (build/test) |
-| typescript-eslint | 8.72.1 | MIT | no (build/test) |
+| typescript-eslint | 8.73.0 | MIT | no (build/test) |
 | vite | 8.3.5 | MIT | no (build/test) |
 | vitest | 5.1.0 | MIT | no (build/test) |
 | zustand | 5.0.16 | MIT | yes |

@@ -162,6 +162,10 @@ program folder and run `update.bat -NoPull`.
 
 Linux: `git pull`, then `scripts/linux/install.sh --update`.
 
+Setup applies any new database migrations. Updating from 0.2 to 0.3 adds the
+investigation tables (migration `0003`); collection history from before the
+update stays as collection made outside any investigation, visible as before.
+
 ## Backup and restore
 
 ```bash
