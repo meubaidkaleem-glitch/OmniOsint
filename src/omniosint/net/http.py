@@ -203,6 +203,7 @@ class SafeHttpClient:
         headers: Mapping[str, str] | None = None,
         params: Mapping[str, str | int | float | Sequence[str]] | None = None,
         json: Any = None,
+        content: bytes | None = None,
         max_bytes: int | None = None,
     ) -> HttpResponse:
         target = httpx.URL(url)
@@ -213,7 +214,7 @@ class SafeHttpClient:
         limit = max_bytes or self._max_bytes
         try:
             async with self._client.stream(
-                method, target, headers=headers, params=params, json=json
+                method, target, headers=headers, params=params, json=json, content=content
             ) as response:
                 declared = response.headers.get("content-length")
                 if declared is not None and declared.isdigit() and int(declared) > limit:

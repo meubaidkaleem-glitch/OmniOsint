@@ -137,6 +137,7 @@ class SimulatedProvider(IntelligenceProvider):
         rate_limit=RateLimit(requests=20, per_seconds=1.0, burst=20),
         source_kind="simulated",
         simulated=True,
+        uses_network=False,
         terms_note=NOTICE,
     )
 

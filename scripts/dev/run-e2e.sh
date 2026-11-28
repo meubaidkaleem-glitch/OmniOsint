@@ -26,6 +26,10 @@ export OMNIOSINT_SERVER__PORT="$PORT"
 # The Phase 2 journey runs collection end to end against the simulated
 # provider, which only ever generates documentation-range test data.
 export OMNIOSINT_COLLECTION__ENABLE_SIMULATED_PROVIDER="${OMNIOSINT_COLLECTION__ENABLE_SIMULATED_PROVIDER:-true}"
+# Offline by default, so the journeys never depend on third-party services:
+# network providers show as disabled, and local ones (libphonenumber) still run.
+# OMNIOSINT_COLLECTION__OFFLINE_MODE=false runs them against the real services.
+export OMNIOSINT_COLLECTION__OFFLINE_MODE="${OMNIOSINT_COLLECTION__OFFLINE_MODE:-true}"
 
 cleanup() {
   "$PYTHON" -m omniosint stop >/dev/null 2>&1 || true

@@ -20,7 +20,7 @@ from omniosint.net.http import SafeHttpClient
 from omniosint.providers.catalog import load_catalogue
 from omniosint.providers.manager import ProviderManager
 from omniosint.providers.ratelimit import LocalRateLimiter, RateLimiter, RedisRateLimiter
-from omniosint.providers.registry import ProviderRegistry
+from omniosint.providers.registry import BUILTIN_ADAPTERS, ProviderRegistry
 
 log = structlog.get_logger(__name__)
 
@@ -74,7 +74,9 @@ class IntelRuntime:
 
         registry = ProviderRegistry(
             load_catalogue(),
+            adapters=[cls.from_settings(settings) for cls in BUILTIN_ADAPTERS],
             simulated_enabled=settings.collection.enable_simulated_provider,
+            offline=settings.collection.offline_mode,
             has_secret=has_secret,
             disabled_ids=disabled,
             priorities=priorities,

@@ -49,6 +49,9 @@ def make_settings(
         "auth": dict(FAST_ARGON2),
         "logging": {"file_enabled": False, "access_log": False, "level": "WARNING"},
         "server": {"serve_frontend": False},
+        # Tests never reach real services; those that test an adapter give it
+        # recorded responses.
+        "collection": {"offline_mode": True},
     }
     if database_url is not None:
         overrides["database"] = {"url": database_url, "pool_size": 2, "max_overflow": 2}

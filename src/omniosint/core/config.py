@@ -151,6 +151,9 @@ class CaseSettings(_Section):
 class CollectionSettings(_Section):
     # The simulated provider generates labelled test data; never enable it for real work.
     enable_simulated_provider: bool = False
+    # Nothing is sent to any network service: only providers that run locally
+    # (libphonenumber, the simulated provider) can collect.
+    offline_mode: bool = False
     # ISO 3166 region assumed for phone numbers written without a country code.
     default_phone_region: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
     raw_retention_days: int = Field(default=90, ge=1, le=3650)
@@ -165,6 +168,28 @@ class CollectionSettings(_Section):
     http_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
     http_max_response_bytes: int = Field(default=10_485_760, ge=1024, le=104_857_600)
     poll_interval_seconds: float = Field(default=1.0, ge=0.05, le=60)
+
+
+class DnsSettings(_Section):
+    """How the DNS provider resolves names."""
+
+    # Resolvers to ask, as IP addresses. Empty: the system's resolvers.
+    resolvers: list[str] = Field(default_factory=list, max_length=8)
+    # A DNS-over-HTTPS endpoint (RFC 8484) used instead of the resolvers, such as
+    # https://dns.google/dns-query. The names looked up are then sent to it.
+    doh_url: str | None = Field(default=None, max_length=512)
+    timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+
+    @model_validator(mode="after")
+    def _check(self) -> DnsSettings:
+        for resolver in self.resolvers:
+            try:
+                ipaddress.ip_address(resolver)
+            except ValueError as error:
+                raise ValueError(f"dns.resolvers: {resolver!r} is not an IP address.") from error
+        if self.doh_url is not None and not self.doh_url.startswith("https://"):
+            raise ValueError("dns.doh_url must be an https:// URL.")
+        return self
 
 
 class _MappingSource(PydanticBaseSettingsSource):
@@ -198,6 +223,7 @@ class Settings(BaseSettings):
     worker: WorkerSettings = Field(default_factory=WorkerSettings)
     runtime: RuntimeSettings = Field(default_factory=RuntimeSettings)
     collection: CollectionSettings = Field(default_factory=CollectionSettings)
+    dns: DnsSettings = Field(default_factory=DnsSettings)
     cases: CaseSettings = Field(default_factory=CaseSettings)
 
     @classmethod

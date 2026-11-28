@@ -21,6 +21,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from omniosint.indicators.types import EntityType, IndicatorType
 
 if TYPE_CHECKING:
+    from typing import Self
+
+    from omniosint.core.config import Settings
     from omniosint.net.http import SafeHttpClient
 
 
@@ -104,10 +107,15 @@ class ProviderMetadata:
     homepage_url: str | None = None
     terms_note: str | None = None
     credential_names: tuple[str, ...] = ()
+    # Used when stored (a key that raises limits), never required.
+    optional_credential_names: tuple[str, ...] = ()
     source_kind: str = "api"
     upstream_sources: tuple[str, ...] = ()
     simulated: bool = False
     verified_live: bool = False
+    # False only for providers that run entirely on this computer; offline mode
+    # turns off every provider that sends anything over the network.
+    uses_network: bool = True
 
     @property
     def requires_credentials(self) -> bool:
@@ -230,6 +238,20 @@ class IntelligenceProvider(ABC):
     """Base class of every adapter."""
 
     metadata: ClassVar[ProviderMetadata]
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> Self:
+        """The adapter for this installation. Override to read settings."""
+        return cls()
+
+    def not_applicable(self, indicator: Indicator, capability: Capability) -> str | None:
+        """Why ``capability`` cannot help with this indicator, or ``None``.
+
+        Checked when the plan is made, so pointless calls are never queued (a
+        registry asked about a private address, for example) and the plan says
+        why the step is skipped.
+        """
+        return None
 
     @abstractmethod
     async def collect(self, indicator: Indicator, context: CollectionContext) -> RawResult:

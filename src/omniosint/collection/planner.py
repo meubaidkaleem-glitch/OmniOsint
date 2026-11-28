@@ -315,6 +315,9 @@ class Planner:
             return step("unavailable", state.message)
         if options.providers is not None and state.id not in options.providers:
             return step("skipped", "Not among the selected providers.")
+        assert state.adapter is not None
+        if reason := state.adapter.not_applicable(indicator, capability):
+            return step("skipped", reason)
         decision = None
         if capability.active:
             if options.mode != "active":

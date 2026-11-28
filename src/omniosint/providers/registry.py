@@ -33,6 +33,7 @@ STATUS_MESSAGES = {
     "simulated_disabled": (
         "Disabled. Set collection.enable_simulated_provider to use it for testing."
     ),
+    "offline": "Disabled: offline mode is on, so nothing is sent to network services.",
     "planned": PLANNED_MESSAGE,
     "excluded": "Excluded — see notes.",
 }
@@ -71,6 +72,7 @@ class ProviderRegistry:
         *,
         adapters: Iterable[IntelligenceProvider] | None = None,
         simulated_enabled: bool = False,
+        offline: bool = False,
         has_secret: Callable[[str], bool] = lambda _name: False,
         disabled_ids: Iterable[str] = (),
         priorities: dict[str, int] | None = None,
@@ -83,6 +85,7 @@ class ProviderRegistry:
             )
         }
         self._simulated_enabled = simulated_enabled
+        self._offline = offline
         self._has_secret = has_secret
         self._disabled = frozenset(disabled_ids)
         self._priorities = priorities or {}
@@ -150,6 +153,8 @@ class ProviderRegistry:
         missing = tuple(name for name in metadata.credential_names if not self._has_secret(name))
         if metadata.simulated and not self._simulated_enabled:
             status, message = "disabled", STATUS_MESSAGES["simulated_disabled"]
+        elif self._offline and metadata.uses_network:
+            status, message = "disabled", STATUS_MESSAGES["offline"]
         elif metadata.id in self._disabled:
             status, message = "disabled", STATUS_MESSAGES["disabled"]
         elif missing:

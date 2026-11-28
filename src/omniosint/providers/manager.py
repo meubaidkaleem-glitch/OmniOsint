@@ -171,6 +171,9 @@ class ProviderManager:
             if not value:
                 raise ProviderNotConfigured(details={"missing": [name]})
             credentials[name] = value
+        for name in metadata.optional_credential_names:
+            if value := self._credential_lookup(name):
+                credentials[name] = value
         context = CollectionContext(
             capability=capability,
             http=self._http_client(),
@@ -266,7 +269,10 @@ class ProviderManager:
         adapter = state.adapter
         credentials = {
             name: value
-            for name in adapter.metadata.credential_names
+            for name in (
+                *adapter.metadata.credential_names,
+                *adapter.metadata.optional_credential_names,
+            )
             if (value := self._credential_lookup(name))
         }
         capability = adapter.metadata.capabilities[0]
