@@ -205,6 +205,7 @@ class SafeHttpClient:
         json: Any = None,
         content: bytes | None = None,
         max_bytes: int | None = None,
+        read_timeout: float | None = None,
     ) -> HttpResponse:
         target = httpx.URL(url)
         if target.scheme not in _ALLOWED_SCHEMES:
@@ -212,9 +213,20 @@ class SafeHttpClient:
         if target.userinfo:
             raise DestinationBlocked("Credentials must not be placed in URLs.")
         limit = max_bytes or self._max_bytes
+        # A slow service may be given longer than the client's default; connecting
+        # is still bounded by it.
+        extra: dict[str, Any] = {}
+        if read_timeout is not None:
+            extra["timeout"] = httpx.Timeout(read_timeout, connect=min(10.0, read_timeout))
         try:
             async with self._client.stream(
-                method, target, headers=headers, params=params, json=json, content=content
+                method,
+                target,
+                headers=headers,
+                params=params,
+                json=json,
+                content=content,
+                **extra,
             ) as response:
                 declared = response.headers.get("content-length")
                 if declared is not None and declared.isdigit() and int(declared) > limit:

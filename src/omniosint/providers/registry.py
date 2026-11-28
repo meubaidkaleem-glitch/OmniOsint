@@ -22,9 +22,28 @@ from omniosint.core.errors import NOT_CONFIGURED_MESSAGE, PLANNED_MESSAGE
 from omniosint.indicators.types import IndicatorType
 from omniosint.providers.base import Capability, IntelligenceProvider, ProviderMetadata
 from omniosint.providers.catalog import ProviderCatalogue, ProviderEntry
+from omniosint.providers.ct import CertSpotterProvider, CrtShProvider
+from omniosint.providers.dns import DnsProvider
+from omniosint.providers.phone import PhoneNumberProvider
+from omniosint.providers.profiles import PROFILE_PROVIDERS
+from omniosint.providers.rdap import RdapProvider
+from omniosint.providers.ripestat import RipeStatProvider
 from omniosint.providers.simulated import SimulatedProvider
+from omniosint.providers.wayback import WaybackProvider
 
-BUILTIN_ADAPTERS: tuple[type[IntelligenceProvider], ...] = (SimulatedProvider,)
+BUILTIN_ADAPTERS: tuple[type[IntelligenceProvider], ...] = (
+    SimulatedProvider,
+    # Domains and IP addresses (Phase 4)
+    DnsProvider,
+    RdapProvider,
+    CrtShProvider,
+    CertSpotterProvider,
+    WaybackProvider,
+    RipeStatProvider,
+    # Phone numbers and usernames (Phase 4)
+    PhoneNumberProvider,
+    *PROFILE_PROVIDERS,
+)
 
 STATUS_MESSAGES = {
     "available": "Available.",

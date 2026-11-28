@@ -15,7 +15,10 @@ from omniosint.core.features import (
     FeatureStatus,
     feature_counts,
 )
+from omniosint.core.secrets import validate_secret_name
+from omniosint.database.models.intel import SOURCE_KINDS
 from omniosint.providers.catalog import CATEGORY_LABELS, load_catalogue, read_catalogue
+from omniosint.providers.registry import BUILTIN_ADAPTERS
 
 # The twenty sections of the brief, in order (docs/UI_NAVIGATION.md).
 NAVIGATION_KEYS = [
@@ -92,9 +95,25 @@ def test_provider_catalogue_is_valid() -> None:
 
 
 def test_no_provider_claims_to_be_available_without_an_adapter() -> None:
-    # No adapter exists in Phase 1. When the first one lands, this test is
-    # updated together with it.
-    assert load_catalogue().status_counts()["available"] == 0
+    # The catalogue's "available" and the adapters that exist must agree both ways
+    # (the simulated provider is a test fixture, not a catalogued source).
+    available = {entry.id for entry in load_catalogue().providers if entry.status == "available"}
+    adapters = {cls.metadata.id for cls in BUILTIN_ADAPTERS if not cls.metadata.simulated}
+    assert available == adapters
+
+
+def test_adapters_declare_source_kinds_the_database_accepts() -> None:
+    # evidence_sources.kind is checked by the database; an unknown kind would make
+    # every collection by that adapter fail when its source is registered.
+    for cls in BUILTIN_ADAPTERS:
+        assert cls.metadata.source_kind in SOURCE_KINDS, cls.metadata.id
+
+
+def test_adapter_credentials_are_valid_secret_names() -> None:
+    for cls in BUILTIN_ADAPTERS:
+        metadata = cls.metadata
+        for name in (*metadata.credential_names, *metadata.optional_credential_names):
+            validate_secret_name(name)
 
 
 def test_brief_named_providers_are_catalogued() -> None:

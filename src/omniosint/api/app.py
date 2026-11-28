@@ -24,6 +24,7 @@ from omniosint.api.routers.v1 import (
     collection,
     dashboard,
     evidence,
+    intelligence,
     investigations,
     providers,
     scopes,
@@ -65,6 +66,13 @@ OPENAPI_TAGS = [
         "description": (
             "The provider catalogue, the adapters that exist and their health checks. "
             "No real provider is integrated yet."
+        ),
+    },
+    {
+        "name": "intelligence",
+        "description": (
+            "The intelligence modules (domain, IP, autonomous system, email, phone, "
+            "username) and entity profiles built from the evidence you may see."
         ),
     },
     {
@@ -181,6 +189,7 @@ def create_app(
     v1.include_router(evidence.router)
     v1.include_router(scopes.router)
     v1.include_router(investigations.router)
+    v1.include_router(intelligence.router)
     app.include_router(v1)
 
     if resolved_settings.server.serve_frontend:

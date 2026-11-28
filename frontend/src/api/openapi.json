@@ -1463,6 +1463,24 @@
         "title": "ClassifyRequest",
         "type": "object"
       },
+      "ColumnOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "ColumnOut",
+        "type": "object"
+      },
       "CompareOut": {
         "properties": {
           "a": {
@@ -1669,6 +1687,62 @@
           "notes"
         ],
         "title": "CountsOut",
+        "type": "object"
+      },
+      "CoverageOut": {
+        "properties": {
+          "capability_id": {
+            "title": "Capability Id",
+            "type": "string"
+          },
+          "capability_name": {
+            "title": "Capability Name",
+            "type": "string"
+          },
+          "last_collected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Collected At"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "collected",
+              "not_collected",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_id",
+          "provider_name",
+          "capability_id",
+          "capability_name",
+          "status",
+          "message",
+          "last_collected_at"
+        ],
+        "title": "CoverageOut",
         "type": "object"
       },
       "DashboardComponent": {
@@ -2301,6 +2375,61 @@
           "created_at"
         ],
         "title": "EvidenceOut",
+        "type": "object"
+      },
+      "FactOut": {
+        "properties": {
+          "derived": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the statement was worked out, when no source states it directly.",
+            "title": "Derived"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "tone": {
+            "anyOf": [
+              {
+                "enum": [
+                  "good",
+                  "warn",
+                  "bad"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tone"
+          },
+          "value": {
+            "description": "Text, a number, or {text, url} for a link to an http(s) address.",
+            "title": "Value"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "evidence_ids"
+        ],
+        "title": "FactOut",
         "type": "object"
       },
       "FeatureCounts": {
@@ -3651,6 +3780,136 @@
         "title": "Metric",
         "type": "object"
       },
+      "ModuleList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "offline_mode": {
+            "description": "True when no provider may contact a network service in this installation.",
+            "title": "Offline Mode",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "offline_mode"
+        ],
+        "title": "ModuleList",
+        "type": "object"
+      },
+      "ModuleOut": {
+        "properties": {
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "entity_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Entity Types",
+            "type": "array"
+          },
+          "indicator_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Indicator Types",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleProviderOut"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "section",
+          "summary",
+          "entity_types",
+          "indicator_types",
+          "caveats",
+          "providers"
+        ],
+        "title": "ModuleOut",
+        "type": "object"
+      },
+      "ModuleProviderOut": {
+        "properties": {
+          "capability_id": {
+            "title": "Capability Id",
+            "type": "string"
+          },
+          "capability_name": {
+            "title": "Capability Name",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "uses_network": {
+            "title": "Uses Network",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "provider_id",
+          "provider_name",
+          "capability_id",
+          "capability_name",
+          "description",
+          "status",
+          "message",
+          "uses_network"
+        ],
+        "title": "ModuleProviderOut",
+        "type": "object"
+      },
       "NoteIn": {
         "additionalProperties": false,
         "properties": {
@@ -4276,6 +4535,81 @@
           "scope_decision"
         ],
         "title": "PlanStepOut",
+        "type": "object"
+      },
+      "ProfileModuleOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "section"
+        ],
+        "title": "ProfileModuleOut",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "properties": {
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "coverage": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageOut"
+            },
+            "title": "Coverage",
+            "type": "array"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/EntityOut"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "module": {
+            "$ref": "#/components/schemas/ProfileModuleOut"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "simulated_left_out": {
+            "description": "Simulated observations about this entity, which a profile never uses.",
+            "title": "Simulated Left Out",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entity",
+          "module",
+          "sections",
+          "caveats",
+          "coverage",
+          "simulated_left_out",
+          "generated_at"
+        ],
+        "title": "ProfileOut",
         "type": "object"
       },
       "ProviderCounts": {
@@ -5046,6 +5380,29 @@
         "title": "RoleOut",
         "type": "object"
       },
+      "RowOut": {
+        "properties": {
+          "cells": {
+            "additionalProperties": true,
+            "title": "Cells",
+            "type": "object"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cells",
+          "evidence_ids"
+        ],
+        "title": "RowOut",
+        "type": "object"
+      },
       "RuntimeInfo": {
         "properties": {
           "pid": {
@@ -5655,6 +6012,67 @@
         "title": "ScopeRuleOut",
         "type": "object"
       },
+      "SectionOut": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FactOut"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "description",
+          "facts",
+          "table",
+          "note"
+        ],
+        "title": "SectionOut",
+        "type": "object"
+      },
       "ServerInfo": {
         "properties": {
           "host": {
@@ -6105,6 +6523,30 @@
           "components"
         ],
         "title": "SystemStatus",
+        "type": "object"
+      },
+      "TableOut": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "columns",
+          "rows"
+        ],
+        "title": "TableOut",
         "type": "object"
       },
       "TimelineItemOut": {
@@ -9254,6 +9696,210 @@
           "evidence"
         ],
         "x-permission": "evidence:review"
+      }
+    },
+    "/api/v1/intelligence/modules": {
+      "get": {
+        "description": "Each module with the indicator and entity types it serves and the provider capabilities that collect for it, with their real status.",
+        "operationId": "list_modules_api_v1_intelligence_modules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          }
+        },
+        "summary": "The intelligence modules",
+        "tags": [
+          "intelligence"
+        ],
+        "x-permission": "evidence:read"
+      }
+    },
+    "/api/v1/intelligence/profiles": {
+      "get": {
+        "description": "The profile of the entity a module would record for `value` (for example module=domain, value=example.com). 404 when nothing is known about it yet.",
+        "operationId": "find_profile_api_v1_intelligence_profiles_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "module",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "title": "Module",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "value",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Value",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Find an entity's profile by module and value",
+        "tags": [
+          "intelligence"
+        ],
+        "x-permission": "evidence:read"
+      }
+    },
+    "/api/v1/intelligence/profiles/{entity_id}": {
+      "get": {
+        "description": "What the evidence you may see says about one entity, section by section. Every statement cites its evidence; statements worked out from the evidence say how. Simulated evidence is left out and counted.",
+        "operationId": "get_profile_api_v1_intelligence_profiles__entity_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The profile of an entity",
+        "tags": [
+          "intelligence"
+        ],
+        "x-permission": "evidence:read"
       }
     },
     "/api/v1/investigations": {
@@ -14450,6 +15096,10 @@
     {
       "description": "The provider catalogue, the adapters that exist and their health checks. No real provider is integrated yet.",
       "name": "providers"
+    },
+    {
+      "description": "The intelligence modules (domain, IP, autonomous system, email, phone, username) and entity profiles built from the evidence you may see.",
+      "name": "intelligence"
     },
     {
       "description": "Cases: members, scopes, indicators, collection history, evidence, findings, notes, activity, timeline, export and comparison. A case you cannot open answers 404.",

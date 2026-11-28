@@ -353,6 +353,49 @@ Requires a signed-in user.
 
 Responses: `200` `ProviderOut`, `401` `ErrorResponse`, `404` `ErrorResponse`
 
+## intelligence
+
+The intelligence modules (domain, IP, autonomous system, email, phone, username) and entity profiles built from the evidence you may see.
+
+### `GET /api/v1/intelligence/modules`
+
+**The intelligence modules**
+
+Each module with the indicator and entity types it serves and the provider capabilities that collect for it, with their real status.
+
+Requires permission: `evidence:read`
+
+Responses: `200` `ModuleList`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/intelligence/profiles/{entity_id}`
+
+**The profile of an entity**
+
+What the evidence you may see says about one entity, section by section. Every statement cites its evidence; statements worked out from the evidence say how. Simulated evidence is left out and counted.
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `entity_id` | path | yes |  |
+
+Responses: `200` `ProfileOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/intelligence/profiles`
+
+**Find an entity's profile by module and value**
+
+The profile of the entity a module would record for `value` (for example module=domain, value=example.com). 404 when nothing is known about it yet.
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `module` | query | yes |  |
+| `value` | query | yes |  |
+
+Responses: `200` `ProfileOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
 ## investigations
 
 Cases: members, scopes, indicators, collection history, evidence, findings, notes, activity, timeline, export and comparison. A case you cannot open answers 404.

@@ -253,13 +253,16 @@ providers:
   - id: dns
     name: DNS resolution
     category: dns_domain
-    access: local_library
+    access: free
     auth: none
     docs_url: https://www.dnspython.org/
     phase: 4
-    status: planned
+    status: available
     modules: [domain, email, ip]
-    notes: Standard record lookups through the configured resolver.
+    notes: >-
+      Standard lookups through the system's resolvers, configured resolvers,
+      or a DNS-over-HTTPS service (setting dns.doh_url). The names looked up
+      are sent to the resolver in use.
 
   - id: rdap
     name: RDAP and WHOIS
@@ -268,7 +271,7 @@ providers:
     auth: none
     docs_url: https://about.rdap.org/
     phase: 4
-    status: planned
+    status: available
     modules: [domain, ip]
     notes: >-
       Registries rate-limit and many redact registrant data. Results are
@@ -281,7 +284,7 @@ providers:
     auth: none
     docs_url: https://crt.sh/
     phase: 4
-    status: planned
+    status: available
     modules: [domain, historical]
     notes: >-
       Community service with no availability guarantee; often slow. Queried
@@ -294,9 +297,11 @@ providers:
     auth: api_key
     docs_url: https://sslmate.com/help/reference/ct_search_api_v1
     phase: 4
-    status: planned
+    status: available
     modules: [domain, historical, brand_protection]
-    notes: Limited unauthenticated use; a key raises limits.
+    notes: >-
+      Limited unauthenticated use; an optional key (secret certspotter.api_key)
+      raises limits. Searches of very large domains can time out upstream.
 
   - id: securitytrails
     name: SecurityTrails
@@ -387,9 +392,11 @@ providers:
     auth: none
     docs_url: https://archive.org/help/wayback_api.php
     phase: 4
-    status: planned
+    status: available
     modules: [domain, historical]
-    notes: Rate-limited public service.
+    notes: >-
+      Availability API: the earliest and the latest capture of a site.
+      Full capture history (CDX) belongs to historical intelligence (Phase 11).
 
   - id: commoncrawl
     name: Common Crawl
@@ -442,10 +449,13 @@ providers:
     access: free_key
     auth: token
     docs_url: https://docs.github.com/en/rest
-    phase: 6
-    status: planned
-    modules: [software_supply_chain, organization]
-    notes: Unauthenticated use is tightly limited; code search has its own limit.
+    phase: 4
+    status: available
+    modules: [username, software_supply_chain, organization]
+    notes: >-
+      Account lookups through the public users API since Phase 4 (60 an hour
+      without a token; the secret github.token raises it). Repository and code
+      intelligence arrive in Phase 6.
 
   - id: gitlab
     name: GitLab
@@ -453,10 +463,12 @@ providers:
     access: free_key
     auth: token
     docs_url: https://docs.gitlab.com/api/rest/
-    phase: 6
-    status: planned
-    modules: [software_supply_chain]
-    notes: Works with gitlab.com or a self-managed instance.
+    phase: 4
+    status: available
+    modules: [username, software_supply_chain]
+    notes: >-
+      Account lookups on gitlab.com through the public users API since
+      Phase 4. Repository intelligence, and self-managed instances, in Phase 6.
 
   - id: grep_app
     name: grep.app
@@ -582,9 +594,12 @@ providers:
     auth: none
     docs_url: https://stat.ripe.net/docs/data-api/ripestat-data-api
     phase: 4
-    status: planned
+    status: available
     modules: [ip, network_topology]
-    notes: Routing, prefix and ASN data.
+    notes: >-
+      Routing, prefix and ASN data, and approximate network location from
+      MaxMind GeoLite2 as published by RIPEstat (an estimate, often only the
+      country).
 
   - id: bgpview
     name: BGPView
@@ -606,7 +621,7 @@ providers:
     access: freemium
     auth: token
     docs_url: https://ipinfo.io/developers
-    phase: 4
+    phase: 5
     status: planned
     modules: [ip, geospatial]
     notes: Free tier is country and ASN level; finer data is paid.
@@ -617,7 +632,7 @@ providers:
     access: free_key
     auth: account
     docs_url: https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/
-    phase: 4
+    phase: 5
     status: planned
     modules: [ip, geospatial]
     notes: >-
@@ -737,7 +752,7 @@ providers:
     auth: none
     docs_url: https://github.com/google/libphonenumber
     phase: 4
-    status: planned
+    status: available
     modules: [phone]
     notes: >-
       Offline validation, region and number type. Carrier data reflects the
@@ -750,7 +765,7 @@ providers:
     access: paid
     auth: api_key
     docs_url: https://www.twilio.com/docs/lookup
-    phase: 4
+    phase: 5
     status: planned
     modules: [phone]
     notes: >-
@@ -763,7 +778,7 @@ providers:
     access: paid
     auth: api_key
     docs_url: https://haveibeenpwned.com/API/v3
-    phase: 4
+    phase: 5
     status: planned
     modules: [email]
     notes: >-
@@ -776,10 +791,75 @@ providers:
     access: free_key
     auth: api_key
     docs_url: https://emailrep.io/
-    phase: 4
+    phase: 5
     status: planned
     modules: [email]
     notes: Keys are issued on request; availability to be confirmed.
+
+  # ------------------------------------------------- public profiles (usernames)
+  - id: codeberg
+    name: Codeberg
+    category: code
+    access: free
+    auth: none
+    docs_url: https://codeberg.org/api/swagger
+    phase: 4
+    status: available
+    modules: [username]
+    notes: >-
+      Public Forgejo API of codeberg.org, run by a non-profit association.
+      Account lookups only; asked gently.
+
+  - id: hackernews
+    name: Hacker News
+    category: username
+    access: free
+    auth: none
+    docs_url: https://github.com/HackerNews/API
+    phase: 4
+    status: available
+    modules: [username]
+    notes: Official read-only API. Usernames are case-sensitive.
+
+  - id: keybase
+    name: Keybase
+    category: username
+    access: free
+    auth: none
+    docs_url: https://keybase.io/docs/api/1.0/call/user/lookup
+    phase: 4
+    status: available
+    modules: [username]
+    notes: >-
+      Public lookup API. Lists the accounts a Keybase user signed as their own:
+      claims by the account holder, checked by Keybase when made.
+
+  - id: bluesky
+    name: Bluesky
+    category: username
+    access: free
+    auth: none
+    docs_url: https://docs.bsky.app/docs/api/app-bsky-actor-get-profile
+    phase: 4
+    status: available
+    modules: [username]
+    notes: >-
+      Public AppView API. Checks the handle <username>.bsky.social only; handles
+      on custom domains are not found this way.
+
+  - id: mastodon_social
+    name: mastodon.social
+    category: username
+    access: free
+    auth: none
+    docs_url: https://docs.joinmastodon.org/methods/accounts/#lookup
+    phase: 4
+    status: available
+    modules: [username]
+    notes: >-
+      Official API of the mastodon.social server only; Mastodon is federated
+      and other servers are not checked. Accounts that ask not to be indexed
+      are recorded without their profile details.
 
   # ---------------------------------------------------------------- usernames, social, news
   - id: sherlock
@@ -788,11 +868,14 @@ providers:
     access: local_tool
     auth: none
     docs_url: https://github.com/sherlock-project/sherlock
-    phase: 4
+    phase: 9
     status: planned
     modules: [username]
     notes: >-
-      MIT licence. Checks public profile URLs. Results are candidate
+      MIT licence. Most of its checks fetch profile pages rather than
+      official APIs, which some platforms' terms forbid; integration is
+      reviewed with the social module (Phase 9). The username module uses
+      official platform APIs instead (Phase 4). Results would be candidate
       associations and include false positives.
 
   - id: maigret
@@ -801,10 +884,11 @@ providers:
     access: local_tool
     auth: none
     docs_url: https://github.com/soxoj/maigret
-    phase: 4
+    phase: 9
     status: planned
     modules: [username]
-    notes: MIT licence. Same caveats as Sherlock.
+    notes: >-
+      MIT licence. Same caveats as Sherlock.
 
   - id: platform_apis
     name: Official social platform APIs

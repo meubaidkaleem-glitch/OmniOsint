@@ -421,7 +421,7 @@ class DnsProvider(IntelligenceProvider):
             "The names looked up are sent to the resolver in use (the system's, the "
             "configured ones, or the DNS-over-HTTPS service)."
         ),
-        source_kind="dns",
+        source_kind="api",
         verified_live=True,
     )
 

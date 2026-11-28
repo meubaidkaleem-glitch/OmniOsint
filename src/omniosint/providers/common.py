@@ -77,9 +77,12 @@ async def fetch(
     headers: Mapping[str, str] | None = None,
     allow: Sequence[int] = (),
     authenticated: bool = False,
+    read_timeout: float | None = None,
 ) -> tuple[RawPage, HttpResponse]:
     """GET ``url`` and keep the response as a raw page."""
-    response = await http_of(context).get(url, params=params, headers=headers)
+    response = await http_of(context).get(
+        url, params=params, headers=headers, read_timeout=read_timeout
+    )
     check_status(response, name=name, allow=allow, authenticated=authenticated)
     return page_of(response), response
 

@@ -86,9 +86,22 @@ def test_catalogue_entries_without_adapters_are_planned_or_excluded() -> None:
     assert shodan.adapter is None and not shodan.runnable
     excluded = [state for state in states.values() if state.status == "excluded"]
     assert excluded and all(state.adapter is None for state in excluded)
-    assert not [
-        state for state in states.values() if state.status == "available" and not state.simulated
+    # Whatever is available is so because an adapter exists.
+    assert all(state.adapter is not None for state in states.values() if state.runnable)
+
+
+def test_offline_mode_disables_every_network_provider() -> None:
+    states = {state.id: state for state in registry(offline=True).states()}
+    network = [
+        state for state in states.values() if state.adapter and state.adapter.metadata.uses_network
     ]
+    assert network and all(state.status == "disabled" for state in network)
+    assert all("offline mode" in state.message for state in network)
+    assert states["libphonenumber"].runnable and states["simulated"].runnable
+    assert {state.id for state in states.values() if state.runnable} == {
+        "libphonenumber",
+        "simulated",
+    }
 
 
 class KeyedProvider(IntelligenceProvider):
@@ -136,6 +149,17 @@ def test_options_for_an_indicator_type() -> None:
         "simulated.lookup",
         "simulated.paid_lookup",
         "simulated.probe",
+        "dns.records",
+        "dns.email_security",
+        "rdap.domain",
+        "crtsh.search",
+        "certspotter.issuances",
+        "wayback.snapshots",
+    }
+    assert {option.capability.id for option in registry().options_for(IndicatorType.USERNAME)} >= {
+        "github.profile",
+        "gitlab.profile",
+        "keybase.profile",
     }
     assert {option.capability.id for option in registry().options_for(IndicatorType.CVE)} == {
         "simulated.lookup",

@@ -557,6 +557,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/intelligence/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The intelligence modules
+         * @description Each module with the indicator and entity types it serves and the provider capabilities that collect for it, with their real status.
+         */
+        get: operations["list_modules_api_v1_intelligence_modules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/intelligence/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find an entity's profile by module and value
+         * @description The profile of the entity a module would record for `value` (for example module=domain, value=example.com). 404 when nothing is known about it yet.
+         */
+        get: operations["find_profile_api_v1_intelligence_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/intelligence/profiles/{entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The profile of an entity
+         * @description What the evidence you may see says about one entity, section by section. Every statement cites its evidence; statements worked out from the evidence say how. Simulated evidence is left out and counted.
+         */
+        get: operations["get_profile_api_v1_intelligence_profiles__entity_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/investigations": {
         parameters: {
             query?: never;
@@ -2034,6 +2094,13 @@ export interface components {
              */
             remember: boolean;
         };
+        /** ColumnOut */
+        ColumnOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
         /** CompareOut */
         CompareOut: {
             /** A */
@@ -2119,6 +2186,26 @@ export interface components {
             scopes: number;
             /** Simulated Evidence */
             simulated_evidence: number;
+        };
+        /** CoverageOut */
+        CoverageOut: {
+            /** Capability Id */
+            capability_id: string;
+            /** Capability Name */
+            capability_name: string;
+            /** Last Collected At */
+            last_collected_at: string | null;
+            /** Message */
+            message: string;
+            /** Provider Id */
+            provider_id: string;
+            /** Provider Name */
+            provider_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "collected" | "not_collected" | "unavailable";
         };
         /** DashboardComponent */
         DashboardComponent: {
@@ -2335,6 +2422,25 @@ export interface components {
             }[];
             /** Verification Status */
             verification_status: string;
+        };
+        /** FactOut */
+        FactOut: {
+            /**
+             * Derived
+             * @description How the statement was worked out, when no source states it directly.
+             */
+            derived?: string | null;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Label */
+            label: string;
+            /** Tone */
+            tone?: ("good" | "warn" | "bad") | null;
+            /**
+             * Value
+             * @description Text, a number, or {text, url} for a link to an http(s) address.
+             */
+            value: unknown;
         };
         /** FeatureCounts */
         FeatureCounts: {
@@ -2813,6 +2919,54 @@ export interface components {
             /** Value */
             value: number | null;
         };
+        /** ModuleList */
+        ModuleList: {
+            /** Items */
+            items: components["schemas"]["ModuleOut"][];
+            /**
+             * Offline Mode
+             * @description True when no provider may contact a network service in this installation.
+             */
+            offline_mode: boolean;
+        };
+        /** ModuleOut */
+        ModuleOut: {
+            /** Caveats */
+            caveats: string[];
+            /** Entity Types */
+            entity_types: string[];
+            /** Indicator Types */
+            indicator_types: string[];
+            /** Key */
+            key: string;
+            /** Providers */
+            providers: components["schemas"]["ModuleProviderOut"][];
+            /** Section */
+            section: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** ModuleProviderOut */
+        ModuleProviderOut: {
+            /** Capability Id */
+            capability_id: string;
+            /** Capability Name */
+            capability_name: string;
+            /** Description */
+            description: string;
+            /** Message */
+            message: string;
+            /** Provider Id */
+            provider_id: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Status */
+            status: string;
+            /** Uses Network */
+            uses_network: boolean;
+        };
         /** NoteIn */
         NoteIn: {
             /** Body */
@@ -3034,6 +3188,36 @@ export interface components {
              * @enum {string}
              */
             status: "ready" | "cached" | "needs_approval" | "blocked" | "skipped" | "unavailable" | "planned" | "excluded";
+        };
+        /** ProfileModuleOut */
+        ProfileModuleOut: {
+            /** Key */
+            key: string;
+            /** Section */
+            section: string;
+            /** Title */
+            title: string;
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            /** Caveats */
+            caveats: string[];
+            /** Coverage */
+            coverage: components["schemas"]["CoverageOut"][];
+            entity: components["schemas"]["EntityOut"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            module: components["schemas"]["ProfileModuleOut"];
+            /** Sections */
+            sections: components["schemas"]["SectionOut"][];
+            /**
+             * Simulated Left Out
+             * @description Simulated observations about this entity, which a profile never uses.
+             */
+            simulated_left_out: number;
         };
         /** ProviderCounts */
         ProviderCounts: {
@@ -3316,6 +3500,15 @@ export interface components {
             /** Permissions */
             permissions: components["schemas"]["PermissionOut"][];
         };
+        /** RowOut */
+        RowOut: {
+            /** Cells */
+            cells: {
+                [key: string]: unknown;
+            };
+            /** Evidence Ids */
+            evidence_ids: string[];
+        };
         /** RuntimeInfo */
         RuntimeInfo: {
             /** Pid */
@@ -3530,6 +3723,20 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** SectionOut */
+        SectionOut: {
+            /** Description */
+            description: string | null;
+            /** Facts */
+            facts: components["schemas"]["FactOut"][];
+            /** Key */
+            key: string;
+            /** Note */
+            note: string | null;
+            table: components["schemas"]["TableOut"] | null;
+            /** Title */
+            title: string;
+        };
         /** ServerInfo */
         ServerInfo: {
             /** Host */
@@ -3709,6 +3916,13 @@ export interface components {
             uptime_seconds: number;
             /** Version */
             version: string;
+        };
+        /** TableOut */
+        TableOut: {
+            /** Columns */
+            columns: components["schemas"]["ColumnOut"][];
+            /** Rows */
+            rows: components["schemas"]["RowOut"][];
         };
         /** TimelineItemOut */
         TimelineItemOut: {
@@ -5760,6 +5974,161 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_modules_api_v1_intelligence_modules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModuleList"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    find_profile_api_v1_intelligence_profiles_get: {
+        parameters: {
+            query: {
+                module: string;
+                value: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_profile_api_v1_intelligence_profiles__entity_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -269,7 +269,7 @@ class RdapProvider(IntelligenceProvider):
             "Registries rate-limit and many redact registrant data. Results are what "
             "the registry publishes."
         ),
-        source_kind="registry",
+        source_kind="api",
         verified_live=True,
     )
 
