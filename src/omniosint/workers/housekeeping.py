@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omniosint.core.timeutil import utcnow
-from omniosint.database.models import RawObject, UserSession
+from omniosint.database.models import Evidence, Finding, FindingEvidence, RawObject, UserSession
 from omniosint.evidence.objectstore import ObjectStore
 
 
@@ -36,12 +36,23 @@ async def purge_raw_objects(session: AsyncSession, store: ObjectStore, *, batch:
 
     The bytes and their record go; results and evidence keep the hash, so the
     integrity of what was derived from them can still be stated.
+
+    A raw response behind evidence that a finding cites is kept for as long as
+    the citation lasts, because the finding rests on it. When no finding cites it
+    any more (citations removed, findings deleted, or their case purged), the
+    ordinary period applies again, which has usually passed by then.
     """
+    cited = exists(
+        select(FindingEvidence.evidence_id)
+        .join(Finding, Finding.id == FindingEvidence.finding_id)
+        .join(Evidence, Evidence.id == FindingEvidence.evidence_id)
+        .where(Evidence.raw_sha256 == RawObject.sha256, Finding.deleted_at.is_(None))
+    )
     expired = list(
         (
             await session.execute(
                 select(RawObject.sha256)
-                .where(RawObject.retain_until < utcnow())
+                .where(RawObject.retain_until < utcnow(), ~cited)
                 .limit(batch)
                 .with_for_update(skip_locked=True)
             )

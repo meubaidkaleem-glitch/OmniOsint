@@ -26,6 +26,7 @@ from omniosint.core.timeutil import isoformat, utcnow
 from omniosint.evidence.service import Provenance, record_observation
 from omniosint.indicators.types import EntityType
 from omniosint.providers.base import Observation
+from omniosint.workers.housekeeping import purge_raw_objects
 from tests.helpers import (
     USER_PASSWORD,
     ApiUser,
@@ -565,6 +566,59 @@ async def test_scopes_attached_to_a_case_authorise_its_active_work(
         {"scope_id": scope_id},
     )
     assert again.status_code == 409
+
+
+async def test_raw_responses_cited_by_a_finding_outlive_their_retention(
+    client: httpx.AsyncClient, admin: ApiUser, app: FastAPI, clean_database: str
+) -> None:
+    case = await new_case(client, admin, title="Retention")
+    path = f"/investigations/{case['id']}"
+    await collect(client, admin, "example.org", case["id"])
+    assert await run_jobs(app) == 1
+    evidence = (await call(client, admin, "GET", f"{path}/evidence")).json()["items"]
+    cited = evidence[0]["evidence"]
+    assert cited["raw_sha256"], "the simulated provider keeps its raw response"
+    finding_ids = []
+    for title in ("Hosting", "Registrar"):
+        finding = await call(
+            client,
+            admin,
+            "POST",
+            f"{path}/findings",
+            {"title": title, "summary": "Seen here.", "evidence_ids": [cited["id"]]},
+        )
+        assert finding.status_code == 201, finding.text
+        finding_ids.append(finding.json()["id"])
+    await execute_sql(
+        clean_database, "UPDATE raw_objects SET retain_until = now() - interval '1 day'"
+    )
+    store = app.state.ctx.intel.store
+
+    async def purge() -> int:
+        async with app.state.ctx.db.session() as session:
+            return await purge_raw_objects(session, store)
+
+    # One collection call, one raw response, shared by the three observations.
+    assert await purge() == 0, "a finding cites evidence derived from it"
+    assert store.get(cited["raw_sha256"])
+    raw = await call(client, admin, "GET", f"{path}/evidence/{cited['id']}/raw")
+    assert raw.status_code == 200
+
+    uncited = await call(
+        client, admin, "DELETE", f"{path}/findings/{finding_ids[0]}/evidence/{cited['id']}"
+    )
+    assert uncited.status_code == 200, uncited.text
+    assert await purge() == 0, "the other finding still cites it"
+    deleted = await call(client, admin, "DELETE", f"{path}/findings/{finding_ids[1]}")
+    assert deleted.status_code == 204
+    assert await purge() == 1, "a deleted finding no longer holds it"
+    remaining = await fetch_all(clean_database, "SELECT count(*) FROM raw_objects")
+    assert remaining == [(0,)]
+    gone = await call(client, admin, "GET", f"{path}/evidence/{cited['id']}/raw")
+    assert gone.status_code == 404
+    integrity = (await call(client, admin, "GET", f"{path}/evidence/{cited['id']}")).json()
+    assert integrity["integrity"]["content_hash_valid"] is True
+    assert integrity["integrity"]["raw_available"] is False
 
 
 async def test_deleted_cases_are_purged_but_their_history_stays(
