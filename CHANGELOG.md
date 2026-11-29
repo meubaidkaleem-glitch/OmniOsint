@@ -3,6 +3,79 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
+## [0.4.0] - Unreleased - Phase 4: first intelligence modules
+
+### Added
+
+* **Six intelligence modules** (`intelligence/`): domain, IP address and
+  autonomous system (Infrastructure Intelligence); email address, phone number
+  and username (Identity Intelligence). A module declares what it accepts, its
+  sources (the capabilities that accept its types) and its caveats, and builds
+  a profile on request from the evidence the caller may read: sections of
+  facts and tables, each fact citing its evidence, inferred statements labelled
+  derived with their basis, simulated evidence left out and counted, and a
+  coverage list of what each source collected and when. Modules store nothing.
+* **14 provider adapters**, none needing a paid account, each run against its
+  live service while written:
+  * `dns`: records (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA), reverse DNS, and
+    email security (MX, SPF, DMARC with the organisational fallback, DKIM at
+    known and configured selectors, MTA-STS, TLS reporting); system resolvers,
+    chosen resolvers or DNS over HTTPS (`dns.*` settings).
+  * `rdap`: domains (following the registrar referral), IP networks and
+    autonomous systems through the IANA bootstrap; organisations, roles and
+    abuse contacts kept, individuals left out.
+  * `crtsh` and `certspotter`: certificate transparency (names, issuers,
+    validity); Cert Spotter accepts an optional key.
+  * `wayback`: first and latest capture from the Wayback Machine.
+  * `ripestat`: routing and prefix, approximate location with its precision,
+    autonomous system overview and announced prefixes.
+  * `libphonenumber`: validity, formats, number type, range area and original
+    range carrier, time zones, computed locally.
+  * GitHub, GitLab, Codeberg, Hacker News, Keybase (with signed proofs),
+    Bluesky and mastodon.social public profiles; GitHub and GitLab accept an
+    optional token. Matches are recorded as candidates.
+* **Adapter contract additions**: optional credentials, `uses_network`,
+  `source_kind`, settings-aware construction, and `not_applicable`, which lets
+  the planner skip a target a source cannot help with (private and reserved
+  addresses and names, impossible usernames) before anything is sent.
+* **Offline mode** (`collection.offline_mode`): every adapter that uses the
+  network is disabled and says so in plans, module pages and Integrations.
+* **Recorded provider answers**: `scripts/dev/record_fixtures.py` records real
+  exchanges through the guarded client (individuals in registry answers
+  replaced); `tests/replay.py` serves them back and fails on anything not
+  recorded. 29 recordings.
+* **HTTP API**: `GET /intelligence/modules`, `GET /intelligence/profiles`
+  (`module`, `value`) and `GET /intelligence/profiles/{entity_id}`
+  (`evidence:read`, with the case visibility rules).
+* **Command line**: `omniosint profile INPUT [--type T] [--json]`.
+* **Web interface**: the Identity Intelligence and Infrastructure Intelligence
+  sections: lookup with a statement of what is sent where before collecting,
+  module cards with their sources and status, recently seen entities, an
+  offline-mode notice, and profile pages with caveats, evidence links, derived
+  labels, coverage and "Collect again". The investigation Entities tab and
+  evidence pages link to profiles.
+* **Browser journeys** for Phase 4: a phone number collected offline and its
+  profile with caveats and evidence; network sources off in offline mode.
+
+### Changed
+
+* Concurrent jobs lock shared raw responses and entities in one global order
+  and retry deadlocks and serialisation failures (ADR-029); found by the Phase 4
+  integration tests.
+* Rate limiting honours `X-RateLimit-Reset`, and a 403 with an exhausted rate
+  limit is treated as rate limiting; a provider's per-request read timeout can
+  be longer than the client default (crt.sh).
+* libphonenumber's range tables (about 100 MB in memory) load on the first phone
+  lookup instead of in every process.
+* An opted-out Mastodon account's profile details are not stored, not even in
+  the raw answer.
+* Identity and Infrastructure Intelligence are partial (Phase 4); the dashboard,
+  Integrations page, API description and command line describe the integrated
+  providers instead of saying none exists. Simulated entities are labelled in
+  the module pages.
+* `dnspython` is declared as a direct dependency.
+* Tests run in offline mode by default.
+
 ## [0.3.0] - Unreleased - Phase 3: investigation management
 
 ### Added
