@@ -95,6 +95,8 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   indicator to search for it), dark and light themes.
 * **Desktop shell** (Tauri) that starts, watches and stops the service.
 
+![A domain profile collected from public sources: every statement links to its evidence](docs/images/domain-profile.png)
+
 ![Universal search with a collection plan (simulated provider enabled)](docs/images/universal-search.png)
 
 ![An investigation workspace (simulated provider enabled)](docs/images/investigation.png)

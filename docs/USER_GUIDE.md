@@ -195,6 +195,8 @@ modules it fits; if it could be several things, it asks which you mean. Then:
 
 ### Reading a profile
 
+![A domain profile: DNS records with their evidence, and the sources collected](images/domain-profile.png)
+
 * Every statement has a link to the evidence it comes from, which shows the
   source, the time and the raw answer.
 * Statements marked **derived** were worked out by OmniOSINT (a mail provider
