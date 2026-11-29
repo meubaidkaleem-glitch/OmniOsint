@@ -194,7 +194,7 @@ function PlatformPanel({ data }: { data: DashboardResponse }) {
           </div>
           <p className="text-xs text-fg-muted">
             {providers.available === 0
-              ? "No provider integration is implemented yet. The first ones arrive in Phases 4 to 6."
+              ? "No provider integration is implemented yet."
               : `${providers.available} integrations available.`}
           </p>
           <Link to="/integrations" className="mt-2 inline-flex items-center gap-1 text-xs text-accent hover:underline">

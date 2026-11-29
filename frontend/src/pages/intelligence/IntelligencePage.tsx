@@ -70,6 +70,7 @@ export function IntelligencePage({ section }: { section: Section }) {
                     <Link className="min-w-0 break-all text-accent hover:underline" to={profilePath(entity) ?? "#"}>
                       {entity.display_name}
                     </Link>
+                    {entity.is_simulated ? <Badge tone="warn">Simulated</Badge> : null}
                   </li>
                 ))}
               </ul>

@@ -234,7 +234,16 @@ export function ProfilePage({ section }: { section: "identity" | "infrastructure
             {features.get(section)?.title ?? section} · {data.entity.label}
           </Link>
         }
-        title={<span className="break-all">{data.entity.display_name}</span>}
+        title={
+          <span className="break-all">
+            {data.entity.display_name}
+            {data.entity.is_simulated ? (
+              <Badge tone="warn" className="ml-2 align-middle">
+                Simulated test data
+              </Badge>
+            ) : null}
+          </span>
+        }
         description={`Built ${formatDateTime(data.generated_at)} from the evidence you may see.`}
         actions={<CollectAgain profile={data} section={section} />}
       />

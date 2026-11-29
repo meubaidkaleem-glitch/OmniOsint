@@ -210,6 +210,22 @@ describe("intelligence sections", () => {
     expect(screen.queryByRole("heading", { name: "Domain" })).not.toBeInTheDocument();
   });
 
+  it("labels simulated entities among those recently seen", async () => {
+    const real = profile().entity;
+    const simulated = { ...real, id: "e2", display_name: "host-1.simulated.example", is_simulated: true };
+    mockApi({
+      ...shellHandlers(),
+      "GET /intelligence/modules": { body: modules() },
+      "GET /entities": { body: { items: [real, simulated], next_cursor: null } },
+    });
+    renderApp("/infrastructure");
+    // The mock answers every entity type with both, so each appears more than once.
+    const [link] = await screen.findAllByRole("link", { name: "host-1.simulated.example" });
+    expect(within(link?.closest("li") as HTMLElement).getByText("Simulated")).toBeInTheDocument();
+    const [other] = screen.getAllByRole("link", { name: "example.com" });
+    expect(within(other?.closest("li") as HTMLElement).queryByText("Simulated")).toBeNull();
+  });
+
   it("is hidden from users who may not read evidence", async () => {
     mockApi({ ...shellHandlers(authState({ permissions: ["cases:read"], user: { roles: ["viewer"] } })) });
     renderApp("/");

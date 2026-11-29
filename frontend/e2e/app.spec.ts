@@ -65,7 +65,8 @@ test.describe.serial("Phase 1 interface", () => {
     const notYet = page.locator("section", { has: page.getByRole("heading", { name: "Not yet available" }) });
     await expect(notYet.getByText("Verified findings")).toBeVisible();
     await expect(notYet.getByText("Phase 7").first()).toBeVisible();
-    await expect(page.getByText(/No provider integration is implemented yet/)).toBeVisible();
+    // Real adapters only: the 14 Phase 4 providers, out of the whole catalogue.
+    await expect(page.getByText("14 integrations available.")).toBeVisible();
   });
 
   test("navigation has twenty sections and planned ones say so", async ({ page }) => {
@@ -80,7 +81,7 @@ test.describe.serial("Phase 1 interface", () => {
 
     await nav.getByRole("link", { name: "Integrations" }).click();
     await expect(page.getByRole("heading", { name: /catalogued sources/ })).toBeVisible();
-    await expect(page.getByText("0 available", { exact: false })).toBeVisible();
+    await expect(page.getByText(/^14 available · \d+ planned · \d+ excluded$/)).toBeVisible();
     await capture(page, "04-integrations");
   });
 
@@ -411,7 +412,7 @@ test.describe.serial("Phase 4 intelligence modules", () => {
     await expect(page.getByText("London", { exact: true })).toBeVisible();
     await expect(page.getByText(/Nothing here identifies the subscriber/).first()).toBeVisible();
     await capture(page, "23-phone-profile");
-    await page.getByRole("link", { name: "evidence" }).first().click();
+    await page.getByRole("main").getByRole("link", { name: "evidence", exact: true }).first().click();
     await expect(page.getByText("phone.metadata").first()).toBeVisible();
   });
 

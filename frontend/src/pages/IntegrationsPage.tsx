@@ -167,7 +167,7 @@ function AdaptersPanel() {
   return (
     <Panel
       title="Installed adapters"
-      description="The code that can collect, with its real state. Real providers start in Phase 4."
+      description="The code that can collect, with its real state."
       className="mb-4"
       bodyClassName="p-0"
     >
