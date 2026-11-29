@@ -76,6 +76,145 @@ development brief asks for (section 29).
 * `dnspython` is declared as a direct dependency.
 * Tests run in offline mode by default.
 
+### Phase 4 report
+
+```
+PHASE:            4 - First intelligence modules
+STATUS:           Complete. Every acceptance criterion is met (docs/ROADMAP.md, Phase 4).
+FILES CREATED:    54 files:
+                    src/omniosint/intelligence/  __init__, modules, inference, profile
+                    src/omniosint/providers/     common, dns, rdap, ct, wayback, ripestat,
+                                                 phone, profiles
+                    src/omniosint/api/           routers/v1/intelligence.py,
+                                                 schemas/intelligence.py
+                    src/omniosint/cli/           intel_commands.py
+                    scripts/dev/                 record_fixtures.py
+                    tests/                       replay.py, unit/test_phase4_providers.py,
+                                                 integration/test_intelligence_api.py,
+                                                 fixtures/providers/ (29 recordings)
+                    frontend/src/                api/intelligence.ts, lib/intelligence.ts,
+                                                 pages/intelligence/ (section and profile
+                                                 pages, tests)
+                    docs/images/                 domain-profile.png
+FILES MODIFIED:   66 files: adapter contract, provider manager and registry, simulated
+                  provider, guarded HTTP client, settings (offline mode, DNS), collection
+                  planner, runtime and executor, evidence service, feature registry, API
+                  application, CLI entry point and provider commands; dependencies
+                  (dnspython declared); test configuration, helpers and existing tests;
+                  frontend router, navigation, types, generated contract, dashboard,
+                  integrations, evidence and case pages, fixtures, tests and browser
+                  journeys; e2e runner; provider catalogue and default settings; version
+                  0.4.0 across the Python package, web interface and desktop shell;
+                  README, CHANGELOG, SECURITY, PRIVACY, the dashboard screenshot and every
+                  guide in docs/.
+FEATURES IMPLEMENTED:
+                  Domain, IP (with autonomous systems), email, phone and username modules,
+                  in that order, each with validation (classifier, plus per-source
+                  applicability so non-public targets and impossible usernames are never
+                  sent), public metadata collection from 14 providers that need no paid
+                  account, source attribution (every profile fact cites its evidence;
+                  inferred statements labelled derived) and structured results (profiles
+                  with sections, tables, caveats and coverage) through the API, the
+                  `profile` command and the web interface. Offline mode. Optional keys for
+                  Cert Spotter, GitHub and GitLab. Recorded provider answers for tests.
+TESTS EXECUTED:   Backend:  ruff, ruff format, mypy --strict, pytest (unit, PostgreSQL
+                            integration, security, process lifecycle) with coverage,
+                            pip-audit (runtime and development locks)
+                  Frontend: eslint, tsc, vitest, production build, npm audit (web
+                            interface and desktop shell)
+                  Browser:  Playwright, 15 journeys (13 from Phases 1 to 3, 2 new) against
+                            a freshly started instance with its worker, offline
+                  Live:     every adapter against its live service while it was written,
+                            and again with the final code: one target per module
+                            (ripe.net, 193.0.11.51, AS3333, postmaster@ripe.net,
+                            +31 20 535 4444, GitHub's own account), 16 jobs
+                  Desktop:  cargo test of the control library on Linux and Windows in CI;
+                            the CI desktop job builds the 0.4.0 installer
+                  Windows:  the CI windows job on Windows Server 2025: install.bat,
+                            start.bat, health-check.bat, readiness, stop.bat, backup.bat
+                            and restore.bat, doctor, pytest on Windows (including DPAPI),
+                            uninstall.bat
+TEST RESULTS:     Backend   558 passed, 1 skipped (Windows-only DPAPI test) on Linux,
+                            85% coverage of lines and branches including subprocesses;
+                            lint and types clean; no known vulnerabilities
+                  Frontend  51 passed; lint and types clean; 0 vulnerabilities
+                  Browser   15 passed
+                  Live      16 of 16 jobs succeeded; crt.sh needed a second attempt after
+                            a timeout and Cert Spotter a third after two HTTP 504s, so
+                            the retry path worked against the real services
+                  Desktop   cargo test 6 passed on Linux and on Windows; installer
+                            OmniOSINT_0.4.0_x64-setup.exe built
+                  Windows   555 passed, 4 skipped (Redis not configured there, POSIX-only
+                            checks) on Windows Server 2025; every lifecycle step of the CI
+                            job passed; doctor 14 ok / 0 warnings / 0 failures with the
+                            application running
+                  CI        all five jobs passed on the code this report describes (the
+                            report commit changes only the changelog); the Linux job ran
+                            the same 558 tests
+                            (https://github.com/meubaidkaleem-glitch/OmniOsint/actions/runs/46270473929)
+KNOWN LIMITATIONS:
+                  * Each module covers what free public sources offer. Breach and
+                    reputation data (email), internet-wide scan data (IP), passive DNS
+                    and historical registration data (domain) need keyed providers
+                    (Phase 5); more username platforms arrive in Phase 9.
+                  * Carrier lookups for phone numbers are limited to libphonenumber's
+                    original range allocation; nothing gives the current carrier.
+                  * Username checks cover seven platforms with official public APIs, and
+                    on Mastodon only the mastodon.social server.
+                  * DKIM keys are found only at the selectors checked (common ones and
+                    any configured); DNS cannot list a domain's selectors.
+                  * crt.sh is often overloaded and Cert Spotter answers 504 for large
+                    domains; such jobs fail or retry with the reason, they are not
+                    read as "no certificates". The Wayback CDX interface was not
+                    reachable from the build environment, so only the first and latest
+                    capture are collected.
+                  * DNS answers are not DNSSEC-validated by OmniOSINT.
+                  * Raw registry answers are kept as received (encrypted) and can name
+                    individuals where a registry publishes them; observations and
+                    profiles leave individuals out.
+                  * Recordings age: they are re-recorded when a service changes.
+                  * Entering provider keys and seeing quotas in the interface arrive with
+                    the keyed providers (Phase 5); until then `omniosint secrets set`.
+                  * Profiles are computed on request; there is no history of how a
+                    profile changed (Phase 11) and no confidence assessment (Phase 7).
+                  * Backups are not encrypted (Phase 13). Windows is verified on Windows
+                    Server 2025 in CI, not on a Windows 10 or 11 desktop. The project
+                    has no licence yet (owner decision).
+SECURITY CONSIDERATIONS:
+                  Investigation targets now leave the computer: each goes only to the
+                  providers named in the plan the analyst runs, the module pages say what
+                  is sent where before collecting, non-public addresses and names are
+                  never sent, and offline mode turns off every provider that uses the
+                  network. All requests use the guarded HTTP client (destination checks,
+                  size and time limits). Optional keys live in the protected secret store,
+                  are sent only to their provider and are never logged. Answers keep
+                  their meaning: refusals, rate limits and overload fail with the reason
+                  instead of reading as absence. Personal data is minimised: registry
+                  individuals are left out of observations and profiles, an opted-out
+                  Mastodon account is stored without its details, test recordings have
+                  individuals replaced, and usernames are looked up only through official
+                  profile APIs, as candidates. Profiles follow the case visibility rules.
+                  Details in SECURITY.md, PRIVACY.md and docs/ARCHITECTURE.md (ADR-026 to
+                  ADR-030).
+NEXT PHASE:       5 - Internet asset providers: Shodan, Censys, FOFA, ZoomEye, Netlas,
+                  ONYPHE, with key configuration, health, quota, normalisation, provider
+                  comparison, asset relationships and historical observations.
+```
+
+During the phase, the integration tests found a deadlock between concurrent
+jobs storing the same entities (fixed with a global lock order and a bounded
+retry), facts citing the wrong evidence, a database constraint on source kinds,
+and secret names that the store would refuse; each was fixed and tested.
+Running the full suite under coverage showed that importing libphonenumber's
+geocoder tables took minutes per command under a trace function and about
+100 MB in every process; they now load on the first phone lookup. Reviewing the
+documents against the code found that an opted-out Mastodon profile was still
+stored in the raw answer (now withheld), that several texts in the interface,
+API and command line still said no provider was integrated, and that simulated
+entities were unlabelled in the new module pages; all were fixed. The browser
+journeys found a locator that clicked the sidebar's "Reports and Evidence" link
+instead of an evidence link.
+
 ## [0.3.0] - Unreleased - Phase 3: investigation management
 
 ### Added
