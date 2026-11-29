@@ -174,9 +174,7 @@ function Lookup({ section, modules }: { section: Section; modules: ModuleOut[] }
               <Button variant="primary" icon={<Play className="size-4" />} loading={submit.isPending} onClick={() => collect(Boolean(existing.data))}>
                 {existing.data ? "Collect again" : "Collect"} from {runnable.length} source{runnable.length === 1 ? "" : "s"}
               </Button>
-              <span className="text-xs text-fg-muted">
-                Sends the {reading.label.toLowerCase()} to: {runnable.map((provider) => provider.provider_name).filter((name, index, all) => all.indexOf(name) === index).join(", ")}.
-              </span>
+              <span className="text-xs text-fg-muted">{disclosure(reading.label, runnable)}</span>
             </div>
           ) : (
             <p className="text-sm text-fg-muted">Collecting needs the collection:run permission.</p>
@@ -186,6 +184,17 @@ function Lookup({ section, modules }: { section: Section; modules: ModuleOut[] }
       ) : null}
     </Panel>
   );
+}
+
+/** Exactly who receives the value: network sources by name, or nobody. */
+function disclosure(label: string, providers: ModuleOut["providers"]): string {
+  const unique = (names: string[]) => names.filter((name, index) => names.indexOf(name) === index);
+  const remote = unique(providers.filter((provider) => provider.uses_network).map((provider) => provider.provider_name));
+  const local = unique(providers.filter((provider) => !provider.uses_network).map((provider) => provider.provider_name));
+  const what = label.toLowerCase();
+  if (!remote.length) return `Runs on this computer (${local.join(", ")}): the ${what} is not sent anywhere.`;
+  const sent = `Sends the ${what} to: ${remote.join(", ")}.`;
+  return local.length ? `${sent} ${local.join(", ")} runs on this computer.` : sent;
 }
 
 function ModuleCard({ module }: { module: ModuleOut }) {

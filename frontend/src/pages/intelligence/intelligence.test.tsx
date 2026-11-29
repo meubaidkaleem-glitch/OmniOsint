@@ -1,0 +1,247 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+
+import type { ModuleList, ProfileOut } from "@/api/types";
+import { authState, shellHandlers } from "@/test/fixtures";
+import { mockApi, renderApp } from "@/test/utils";
+
+const NOW = "2026-11-28T10:00:00Z";
+const ENTITY_ID = "00000000-0000-7000-8000-0000000000d1";
+const EVIDENCE_ID = "00000000-0000-7000-8000-0000000000e1";
+
+function modules(offline = false): ModuleList {
+  const provider = (provider_id: string, capability_id: string, status = "available") => ({
+    provider_id,
+    provider_name: provider_id.toUpperCase(),
+    capability_id,
+    capability_name: capability_id,
+    description: "",
+    status,
+    message: status === "available" ? "Available." : "Disabled: offline mode is on.",
+    uses_network: provider_id !== "libphonenumber",
+  });
+  return {
+    offline_mode: offline,
+    items: [
+      {
+        key: "domain",
+        title: "Domain",
+        section: "infrastructure",
+        summary: "DNS, registration and certificates.",
+        entity_types: ["domain", "subdomain"],
+        indicator_types: ["domain"],
+        caveats: ["Certificate names show that a certificate was issued."],
+        providers: [
+          provider("dns", "dns.records", offline ? "disabled" : "available"),
+          provider("rdap", "rdap.domain", offline ? "disabled" : "available"),
+        ],
+      },
+      {
+        key: "ip",
+        title: "IP address",
+        section: "infrastructure",
+        summary: "Network and routing.",
+        entity_types: ["ip_address"],
+        indicator_types: ["ipv4", "ipv6"],
+        caveats: [],
+        providers: [provider("rdap", "rdap.ip", offline ? "disabled" : "available")],
+      },
+      {
+        key: "username",
+        title: "Username",
+        section: "identity",
+        summary: "Accounts on platforms.",
+        entity_types: ["username"],
+        indicator_types: ["username"],
+        caveats: ["Matching usernames are candidate associations."],
+        providers: [provider("gitlab", "gitlab.profile", offline ? "disabled" : "available")],
+      },
+    ],
+  };
+}
+
+function profile(overrides: Partial<ProfileOut> = {}): ProfileOut {
+  return {
+    entity: {
+      id: ENTITY_ID,
+      type: "domain",
+      canonical_key: "example.com",
+      display_name: "example.com",
+      attributes: {},
+      first_observed_at: NOW,
+      last_observed_at: NOW,
+      is_simulated: false,
+      created_at: NOW,
+      label: "Domain",
+    },
+    module: { key: "domain", title: "Domain", section: "infrastructure" },
+    sections: [
+      {
+        key: "email_security",
+        title: "Email security",
+        description: "How the domain receives mail.",
+        facts: [
+          { label: "SPF", value: "v=spf1 -all", evidence_ids: [EVIDENCE_ID], derived: null, tone: null },
+          {
+            label: "SPF policy for other senders",
+            value: "fail: other senders are rejected",
+            evidence_ids: [EVIDENCE_ID],
+            derived: "Read from the SPF record.",
+            tone: "good",
+          },
+          {
+            label: "Earliest capture",
+            value: { text: "1997-05-08T13:51:47Z", url: "https://web.archive.org/web/1997/example.com" },
+            evidence_ids: [EVIDENCE_ID],
+            derived: null,
+            tone: null,
+          },
+        ],
+        table: null,
+        note: null,
+      },
+      {
+        key: "accounts",
+        title: "Platforms checked",
+        description: null,
+        facts: [],
+        table: {
+          columns: [
+            { key: "platform", label: "Platform" },
+            { key: "profile_url", label: "Profile" },
+            { key: "website", label: "Website" },
+          ],
+          rows: [
+            {
+              cells: { platform: "GitLab", profile_url: "https://gitlab.com/example", website: "javascript:alert(1)" },
+              evidence_ids: [EVIDENCE_ID],
+            },
+          ],
+        },
+        note: null,
+      },
+      { key: "archive", title: "Web archive", description: null, facts: [], table: null, note: null },
+    ],
+    caveats: ["Hosting and mail providers are inferred from public records."],
+    coverage: [
+      {
+        provider_id: "dns",
+        provider_name: "DNS",
+        capability_id: "dns.records",
+        capability_name: "DNS records",
+        status: "collected",
+        message: "Collected.",
+        last_collected_at: NOW,
+      },
+      {
+        provider_id: "crtsh",
+        provider_name: "crt.sh",
+        capability_id: "crtsh.search",
+        capability_name: "Certificate transparency",
+        status: "not_collected",
+        message: "Not collected yet.",
+        last_collected_at: null,
+      },
+    ],
+    simulated_left_out: 2,
+    generated_at: NOW,
+    ...overrides,
+  };
+}
+
+const CLASSIFY_DOMAIN = {
+  input: "example.com",
+  status: "recognized",
+  message: "Recognised as a domain.",
+  candidates: [
+    {
+      type: "domain",
+      label: "Domain",
+      value: "example.com",
+      display: "example.com",
+      rank: "strong",
+      reason: "A registrable domain name.",
+      notes: [],
+      details: {},
+      entity_type: "domain",
+      modules: ["domain"],
+    },
+  ],
+  mentions: [],
+  refanged: false,
+  hints: [],
+};
+
+describe("intelligence sections", () => {
+  it("collects with the module's own sources and opens the profile", async () => {
+    const { calls } = mockApi({
+      ...shellHandlers(),
+      "GET /intelligence/modules": { body: modules() },
+      "GET /entities": { body: { items: [], next_cursor: null } },
+      "POST /search/classify": { body: CLASSIFY_DOMAIN },
+      "GET /intelligence/profiles": { status: 404, body: { error: { code: "not_found", message: "Nothing is known." } } },
+      "POST /collection/requests": { status: 201, body: { id: "req-1", entity_id: ENTITY_ID } },
+      [`GET /intelligence/profiles/${ENTITY_ID}`]: { body: profile() },
+      "GET /collection/requests/req-1": { body: { request: { status: "completed" }, jobs: [] } },
+    });
+    const { router } = renderApp("/infrastructure");
+    expect(await screen.findByRole("heading", { name: "Domain" })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Indicator to look up"), "example.com");
+    await userEvent.click(screen.getByRole("button", { name: "Look up" }));
+    const collect = await screen.findByRole("button", { name: /Collect from 2 sources/ });
+    expect(screen.getByText(/Sends the domain to: DNS, RDAP/)).toBeInTheDocument();
+    await userEvent.click(collect);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/infrastructure/${ENTITY_ID}`));
+    const submitted = calls.find((call) => call.method === "POST" && call.path === "/collection/requests");
+    expect(submitted?.body).toMatchObject({ input: "example.com", type: "domain", providers: ["dns", "rdap"] });
+  });
+
+  it("says when offline mode stops network sources", async () => {
+    mockApi({
+      ...shellHandlers(),
+      "GET /intelligence/modules": { body: modules(true) },
+      "GET /entities": { body: { items: [], next_cursor: null } },
+    });
+    renderApp("/identity");
+    expect(await screen.findByText("Offline mode is on")).toBeInTheDocument();
+    expect(screen.getAllByText("Disabled").length).toBeGreaterThan(0);
+    // Only the identity modules are shown here.
+    expect(screen.queryByRole("heading", { name: "Domain" })).not.toBeInTheDocument();
+  });
+
+  it("is hidden from users who may not read evidence", async () => {
+    mockApi({ ...shellHandlers(authState({ permissions: ["cases:read"], user: { roles: ["viewer"] } })) });
+    renderApp("/");
+    const nav = await screen.findByRole("navigation", { name: "Main navigation" });
+    await waitFor(() => expect(within(nav).getByRole("link", { name: /Dashboard/ })).toBeInTheDocument());
+    expect(within(nav).queryByRole("link", { name: /Infrastructure Intelligence/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("profiles", () => {
+  it("cites evidence, labels what is derived and links only to web addresses", async () => {
+    mockApi({
+      ...shellHandlers(),
+      [`GET /intelligence/profiles/${ENTITY_ID}`]: { body: profile() },
+      "GET /intelligence/modules": { body: modules() },
+    });
+    renderApp(`/infrastructure/${ENTITY_ID}`);
+    expect(await screen.findByRole("heading", { name: "example.com" })).toBeInTheDocument();
+    expect(screen.getByText(/derived: Read from the SPF record/)).toBeInTheDocument();
+    const evidence = screen.getAllByRole("link", { name: "evidence" });
+    expect(evidence[0]).toHaveAttribute("href", `/search/evidence/${EVIDENCE_ID}`);
+    expect(screen.getByRole("link", { name: /1997/ })).toHaveAttribute(
+      "href",
+      "https://web.archive.org/web/1997/example.com",
+    );
+    const table = screen.getByRole("table");
+    expect(within(table).getByRole("link", { name: "open" })).toHaveAttribute("href", "https://gitlab.com/example");
+    expect(within(table).getByText("javascript:alert(1)").closest("a")).toBeNull();
+    expect(screen.getByText("Nothing collected for this yet.")).toBeInTheDocument();
+    expect(screen.getByText(/2 simulated observations are about this entity/)).toBeInTheDocument();
+    expect(screen.getByText("Hosting and mail providers are inferred from public records.")).toBeInTheDocument();
+    expect(screen.getByText("Not collected yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Collect again/ })).toBeInTheDocument();
+  });
+});

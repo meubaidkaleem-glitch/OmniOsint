@@ -13,6 +13,9 @@ import { expect, test, type Page } from "@playwright/test";
  * Phase 3: an investigation created, collected for, with notes and a finding
  * citing its evidence; searched, archived and reopened; and a viewer member
  * who can read it but not change it, and cannot see other investigations.
+ * Phase 4: the intelligence modules. The journey runs offline (no third-party
+ * service is contacted), so a phone number is collected with libphonenumber,
+ * which runs locally, and network sources say that offline mode turns them off.
  */
 
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
@@ -390,5 +393,35 @@ test.describe.serial("Phase 3 investigations", () => {
     await capture(page, "21-case-viewer");
     await page.getByRole("navigation", { name: "Investigation" }).getByRole("link", { name: "Tasks" }).click();
     await expect(page.getByRole("heading", { name: /192\.0\.2\.40/ })).toBeVisible();
+  });
+});
+
+test.describe.serial("Phase 4 intelligence modules", () => {
+  test("a phone number is collected offline and its profile cites the evidence", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /Identity Intelligence/ }).click();
+    await expect(page.getByText("Offline mode is on")).toBeVisible();
+    // A number from Ofcom's range reserved for drama: valid, and nobody's.
+    await page.getByLabel("Indicator to look up").fill("+44 20 7946 0000");
+    await page.getByRole("button", { name: "Look up" }).click();
+    await expect(page.getByText("Runs on this computer (libphonenumber): the phone number is not sent anywhere.")).toBeVisible();
+    await page.getByRole("button", { name: /Collect from 1 source/ }).click();
+    await page.waitForURL(/\/identity\/[0-9a-f-]+\?request=/);
+    await expect(page.getByText("Range area")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("London", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Nothing here identifies the subscriber/).first()).toBeVisible();
+    await capture(page, "23-phone-profile");
+    await page.getByRole("link", { name: "evidence" }).first().click();
+    await expect(page.getByText("phone.metadata").first()).toBeVisible();
+  });
+
+  test("network sources say offline mode turns them off", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.goto("/infrastructure");
+    await expect(page.getByText("Offline mode is on")).toBeVisible();
+    await page.getByLabel("Indicator to look up").fill("example.com");
+    await page.getByRole("button", { name: "Look up" }).click();
+    await expect(page.getByText("No source for this module can run in this installation.")).toBeVisible();
+    await capture(page, "24-infrastructure-offline");
   });
 });
