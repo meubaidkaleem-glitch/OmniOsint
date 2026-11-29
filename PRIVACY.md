@@ -23,12 +23,27 @@ server operated by the project.
 
 Only what an investigation requires, and only to the provider that serves it:
 
-* **Today (Phase 3): nothing.** The collection pipeline and case management
-  exist, but no real provider is integrated, and the simulated provider
-  contacts nothing. Classification always happens locally.
-* **From Phase 4:** the indicator being investigated (for example a domain or
-  an IP address) is sent to each provider selected in the collection plan, and
-  to nobody else. The plan is shown before it runs and names every provider.
+* **Classification always happens locally**, and nothing is sent until the
+  analyst runs a collection plan. The plan names every provider that will run.
+* **Since Phase 4**, running a plan sends the indicator (a domain, an address,
+  an AS number, the domain of an email address, a username) to each provider
+  the plan selected, and to nobody else. What each provider receives is listed
+  in [PROVIDERS](docs/PROVIDERS.md#integrated-providers-phase-4), and the
+  module pages say it before you collect ("Sends the domain to: ..."). An email
+  address's checks query DNS for its domain; the address itself is not sent.
+  Phone numbers are never sent anywhere: libphonenumber runs on this computer.
+* **DNS queries go to the resolvers you choose**: the system's by default,
+  specific resolvers (`dns.resolvers`), or a DNS-over-HTTPS service
+  (`dns.doh_url`), which keeps the queries from the local network but shows
+  them to that service.
+* **Private and reserved targets are never sent.** Loopback, private,
+  link-local, documentation and other special-use addresses, and names under
+  reserved suffixes, are skipped when the plan is made.
+* **Offline mode** (`collection.offline_mode`) turns off every provider that
+  uses the network. Nothing leaves the computer; only local sources run.
+* **Optional keys** (Cert Spotter, GitHub, GitLab) identify your account to
+  that provider when set; without them the same public interfaces are used
+  anonymously, with lower limits.
 * **Some lookups disclose the target to third parties by their nature.**
   Submitting a URL to a scanning service, for instance, makes that service fetch
   it and may publish the result. Such operations are treated as active, shown as
@@ -46,21 +61,31 @@ Only what an investigation requires, and only to the provider that serves it:
    that source.
 3. **Matches are candidates.** The same username, name, avatar or location never
    merges two records automatically. An analyst decides.
-4. **Estimates are labelled.** IP geolocation is shown as approximate and never
-   as an address. Carrier data is shown as range allocation, not subscriber
-   identity.
-5. **No tracking.** There is no live location tracking of people or phones.
-6. **Sensitive values are redacted by default** in views, exports and logs.
+4. **Estimates are labelled.** IP geolocation is shown as approximate, with
+   its precision, and never as an address. Carrier data is shown as the
+   original range allocation, not subscriber identity. Hosting and mail
+   providers recognised from host names are labelled as derived.
+5. **Individuals are not profiled from registry records.** RDAP observations
+   and profiles keep organisations, roles and abuse contacts, and leave out
+   the names and contact details of individuals. The registry's answer itself
+   is kept as received, encrypted like every raw response, because it is the
+   evidence; it can contain what the registry published about a person (most
+   registries now withhold it). Platform profiles keep only what the public
+   profile shows. An account whose holder asked not to be indexed (Mastodon's
+   `noindex` or `discoverable: false`) is recorded only as existing, and its
+   details are not stored at all, not even in the raw answer.
+6. **No tracking.** There is no live location tracking of people or phones.
+7. **Sensitive values are redacted by default** in views, exports and logs.
    Credential-like fields in raw responses are masked; seeing them needs a
    separate permission and is audited. Credentials typed into a search are
    removed before anything is stored.
-7. **AI output is never evidence.** Summaries link to the evidence they rest on,
+8. **AI output is never evidence.** Summaries link to the evidence they rest on,
    and unsupported statements are flagged.
-8. **Investigations are need-to-know.** A case, and everything collected for it,
+9. **Investigations are need-to-know.** A case, and everything collected for it,
    is visible to its members only, and to auditors and administrators for
    oversight. Other users cannot find it, its collection history, its evidence
    or the entities it touched, and do not even learn that a cached lookup exists.
-9. **Exports are deliberate and recorded.** A case export leaves raw responses
+10. **Exports are deliberate and recorded.** A case export leaves raw responses
    out unless asked, includes them only masked, and is audited with the hash of
    the file. Once downloaded, the file is the operator's to protect, like a
    backup.

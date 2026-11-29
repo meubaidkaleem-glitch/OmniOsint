@@ -40,12 +40,13 @@ export function IntegrationsPage() {
     <>
       <PageHeader
         title="Integrations"
-        description="The provider control centre. In this phase it lists the data sources and tools OmniOSINT is designed to use, with the real status of each."
+        description="The provider control centre: the data sources and tools OmniOSINT uses or is designed to use, with the real status of each."
       />
-      <Notice tone="info" title="No real provider integration is implemented yet" className="mb-4">
-        The provider framework is in place: adapters below are what can collect. The first real
-        integrations arrive in Phases 4 to 6 and credentials are managed from Phase 5. Access terms
-        in the catalogue are as publicly documented and are re-verified when each adapter is built.
+      <Notice tone="info" title="Providers that need no paid account are integrated" className="mb-4">
+        The adapters below are what can collect. Keyed providers arrive from Phase 5, when keys and
+        quotas are managed here; until then optional keys are stored with{" "}
+        <code className="font-mono text-xs">omniosint secrets set</code>. Access terms in the catalogue
+        are as publicly documented and are re-verified when each adapter is built.
       </Notice>
       {can("collection:read") ? <AdaptersPanel /> : null}
 

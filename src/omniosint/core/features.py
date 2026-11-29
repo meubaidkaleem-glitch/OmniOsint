@@ -90,10 +90,10 @@ FEATURES: tuple[Feature, ...] = (
             "Search history and saved searches",
         ),
         limitations=(
-            "No real provider is integrated yet (from Phase 4), so plans list the planned "
-            "providers. The simulated provider, off by default, exercises the pipeline with "
-            "labelled test data. Files are classified from the command line; uploads arrive "
-            "in Phase 9. Questions are answered from Phase 10."
+            "Collects from the providers integrated so far (Phase 4); the others in the "
+            "catalogue are listed in plans as planned until their phase. Files are classified "
+            "from the command line; uploads arrive in Phase 9. Questions are answered from "
+            "Phase 10."
         ),
     ),
     Feature(
@@ -350,14 +350,15 @@ FEATURES: tuple[Feature, ...] = (
         status=FeatureStatus.PARTIAL,
         summary="Provider control centre.",
         capabilities=(
-            "Catalogue of planned data sources and tools",
+            "Catalogue of data sources and tools, with access terms and phase",
             "Installed adapters with status, circuit breaker state and daily usage",
             "Adapter health checks",
             "Credential configuration and quota per provider (Phase 5)",
         ),
         limitations=(
-            "No real provider integration is implemented yet: the only adapter is the "
-            "simulated test provider. Credentials are managed from Phase 5."
+            "14 providers that need no paid account are integrated (Phase 4); keyed providers "
+            "arrive from Phase 5. Optional keys are stored with `omniosint secrets set`; "
+            "entering keys and seeing quotas here arrive in Phase 5."
         ),
     ),
     Feature(

@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import base64
 import json
+import os
+import subprocess
+import sys
 from typing import Any
 
 import httpx
@@ -319,6 +322,31 @@ async def test_phone_numbers_offline() -> None:
     assert drama.attributes["valid"] is False and "validity_note" in drama.attributes
 
 
+async def test_phone_health_check() -> None:
+    client = SafeHttpClient()
+    try:
+        health = await phone.PhoneNumberProvider().health_check(
+            CollectionContext(capability=phone.METADATA, http=client)
+        )
+    finally:
+        await client.aclose()
+    assert health.status == "ok" and phone.phonenumbers.__version__ in health.detail
+
+
+def test_range_tables_load_only_when_a_number_is_looked_up() -> None:
+    # About 100 MB of geocoder tables: not for every process that imports the
+    # provider registry (server, worker, each command).
+    code = (
+        "import sys, omniosint.api.app, omniosint.collection.runtime, omniosint.cli.main; "
+        "print('phonenumbers.geocoder' in sys.modules)"
+    )
+    environment = {key: value for key, value in os.environ.items() if "COVERAGE" not in key}
+    loaded = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, env=environment, check=True
+    )
+    assert loaded.stdout.strip() == "False"
+
+
 # ---------------------------------------------------------------- usernames
 @pytest.mark.parametrize(
     ("adapter", "username", "cassette", "platform_name"),
@@ -369,6 +397,45 @@ def test_mastodon_holders_who_opted_out_are_not_profiled() -> None:
         withheld = _mastodon({**base, "display_name": "Someone", "note": "Hello", **flags})
         assert "display_name" not in withheld and "bio" not in withheld
         assert "details_withheld" in withheld
+
+
+async def test_an_opted_out_mastodon_profile_is_not_stored_even_raw() -> None:
+    account = {
+        "id": "1",
+        "username": "someone",
+        "acct": "someone",
+        "url": "https://mastodon.social/@someone",
+        "display_name": "Someone Private",
+        "note": "<p>Lives in Exampleville</p>",
+        "avatar": "https://files.mastodon.social/a.png",
+        "noindex": True,
+    }
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=account)
+
+    adapter = profiles.MastodonSocialProfiles()
+    target = indicator("someone", IndicatorType.USERNAME)
+    capability = adapter.metadata.capabilities[0]
+    client = SafeHttpClient(transport=httpx.MockTransport(answer))
+    try:
+        raw = await adapter.collect(target, CollectionContext(capability=capability, http=client))
+    finally:
+        await client.aclose()
+    stored = raw.pages[0].content.decode()
+    assert "Someone Private" not in stored and "Exampleville" not in stored
+    assert "avatar" not in stored and "omniosint_withheld" in stored
+    [observation] = adapter.normalize(target, capability, raw)
+    assert observation.kind == "profile.account" and "details_withheld" in observation.attributes
+
+    # Without the opt-out the answer is stored as received.
+    account["noindex"] = False
+    client = SafeHttpClient(transport=httpx.MockTransport(answer))
+    try:
+        raw = await adapter.collect(target, CollectionContext(capability=capability, http=client))
+    finally:
+        await client.aclose()
+    assert json.loads(raw.pages[0].content) == account
 
 
 def test_usernames_a_platform_cannot_have_are_not_sent() -> None:

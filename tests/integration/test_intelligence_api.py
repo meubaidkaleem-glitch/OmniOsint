@@ -172,6 +172,52 @@ async def test_ip_and_username_profiles(
     assert any("candidate" in caveat for caveat in profile["caveats"])
 
 
+async def test_email_asn_and_phone_profiles(
+    app: FastAPI, client: httpx.AsyncClient, admin: ApiUser
+) -> None:
+    # Each module collected on its own, with only its own sources.
+    await collect(app, client, admin, "postmaster@gmail.com", ["dns"])
+    profile = (
+        await call(
+            client,
+            admin,
+            "GET",
+            "/intelligence/profiles",
+            module="email",
+            value="postmaster@gmail.com",
+        )
+    ).json()
+    address = facts(profile, "address")
+    assert address["Domain"]["value"] == "gmail.com" and address["Domain"]["derived"]
+    email = facts(profile, "email_security")
+    assert "gmail-smtp-in.l.google.com" in email["Mail exchangers"]["value"]
+    assert email["Mail provider"]["value"] == "Google (Gmail or Google Workspace)"
+    assert email["DMARC policy"]["value"].startswith("p=none")
+    assert any("mailbox exists is not checked" in caveat for caveat in profile["caveats"])
+
+    await collect(app, client, admin, "AS3333", ["rdap", "ripestat"])
+    profile = (
+        await call(client, admin, "GET", "/intelligence/profiles", module="asn", value="AS3333")
+    ).json()
+    assert facts(profile, "registration")["Name"]["value"] == "RIPE-NCC-AS"
+    routing = facts(profile, "routing")
+    assert routing["Announced"]["value"] == "yes"
+    assert routing["IPv4 prefixes announced"]["value"] == 6
+    assert len(section(profile, "routing")["table"]["rows"]) == 8
+
+    await collect(app, client, admin, "+31 20 535 4444", ["libphonenumber"])
+    profile = (
+        await call(
+            client, admin, "GET", "/intelligence/profiles", module="phone", value="+31205354444"
+        )
+    ).json()
+    number = facts(profile, "number")
+    assert number["Valid"]["value"] == "yes" and number["Region"]["value"] == "NL"
+    assert any("identifies the subscriber" in caveat for caveat in profile["caveats"])
+    for item in profile["sections"]:
+        assert all(fact["evidence_ids"] for fact in item["facts"])
+
+
 async def test_simulated_evidence_never_enters_a_profile(
     app: FastAPI, client: httpx.AsyncClient, admin: ApiUser
 ) -> None:

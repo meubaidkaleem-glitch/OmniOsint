@@ -19,6 +19,7 @@ from sqlalchemy.pool import NullPool
 
 from omniosint.core.config import Settings, deep_merge, load_settings
 from omniosint.core.paths import AppPaths
+from omniosint.providers.registry import BUILTIN_ADAPTERS
 
 TEST_DB_ENV = "OMNIOSINT_TEST_DATABASE_URL"
 TEST_REDIS_ENV = "OMNIOSINT_TEST_REDIS_URL"
@@ -93,6 +94,13 @@ CLEAN_STATEMENTS = (
     "saved_searches, provider_usage CASCADE",
     "ALTER SEQUENCE investigation_case_number RESTART",
     "DELETE FROM system_settings WHERE key <> 'instance'",
+)
+
+
+# Catalogue ids of the real (non-simulated) adapters: the providers that may
+# be "available".
+REAL_ADAPTERS = frozenset(
+    adapter.metadata.id for adapter in BUILTIN_ADAPTERS if not adapter.metadata.simulated
 )
 
 

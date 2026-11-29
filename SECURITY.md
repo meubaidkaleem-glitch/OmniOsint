@@ -51,6 +51,9 @@ the OmniOSINT user's own operating-system session.
 | Evidence altered after collection | Evidence rows are append-only (database triggers); each carries a hash of its content and of the raw response, and the integrity check recomputes both | Implemented |
 | Credentials exposed in raw responses | Credential-like fields are masked in the raw view; the unmasked view needs `evidence:read_raw` and is audited, and a response that cannot be masked is shown only unmasked | Implemented |
 | Credentials pasted into a search | Removed from any input before classification (`scheme://user:pass@` forms); never stored in search history | Implemented |
+| Investigation targets disclosed to more parties than the analyst chose | A target is sent only to the providers named in the plan the analyst runs; the module pages say what each source receives before collecting; private, reserved and documentation targets are never sent; offline mode turns off every provider that uses the network (each adapter declares it, and the registry and tests enforce it) | Implemented |
+| Provider keys leaked through configuration or logs | Optional keys (`certspotter.api_key`, `github.token`, `gitlab.token`) are read only from the protected secret store, set with `omniosint secrets set` (never from the command line), sent only to their own provider, and never written to logs | Implemented |
+| A provider's refusal or overload read as "nothing found" | Absence is recorded only when the service says so; refusals, exhausted rate limits and overload fail the job with the reason, and rate limits honour `Retry-After` | Implemented |
 | Test data mistaken for findings | The simulated provider is off by default; whether data is simulated comes from the provider's registration, is stored on every record and shown everywhere; dashboards count it separately | Implemented |
 | Malicious files | Type detection, limits, sandboxed parsing, no execution | Planned, Phase 9 |
 | Data sent to cloud models | Local-only mode, explicit consent | Planned, Phase 10 |
@@ -160,6 +163,14 @@ past active job stays explained.
   that contacts anything (the simulated probe contacts nothing); when real
   ones arrive (Phases 5 and 8), a domain target's resolved addresses will have
   to pass the scope too.
+* With the system resolver (the default), DNS queries for investigated names
+  are visible to the local network and the resolver's operator. Setting
+  `dns.doh_url` sends them over HTTPS to that service instead, which then
+  sees them.
+* A provider's answer is recorded as that provider's statement. A wrong or
+  manipulated answer would be stored as evidence from that provider; the
+  source is always named, and DNS answers are not DNSSEC-validated by
+  OmniOSINT.
 * Restoring a backup restores its audit trail as well; entries recorded after
   the backup was taken are kept only in the automatic pre-restore backup.
 * On Linux the secret store's master key is protected by file permissions only;

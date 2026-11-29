@@ -53,10 +53,64 @@ unavailable or disk space is low.
 
 ## Collection
 
+### What collection sends, and offline mode
+
+Since Phase 4, running a collection plan sends the indicator to each provider
+the plan names (the list, and what each receives, is in
+[PROVIDERS](PROVIDERS.md#integrated-providers-phase-4)). For work where nothing
+may leave the computer, turn on offline mode:
+
+```bash
+omniosint config set collection.offline_mode true
+```
+
+```bash
+omniosint restart
+```
+
+Every provider that uses the network is then disabled, and says so in plans,
+on the module pages and under Integrations; libphonenumber, which runs locally,
+keeps working. Turning it off again restores them. Each adapter declares
+whether it uses the network, so a new adapter cannot be forgotten.
+
+### DNS
+
+The DNS provider asks the system's resolvers unless told otherwise:
+
+| Setting | Default | Notes |
+|---|---|---|
+| `dns.resolvers` | `[]` (the system's) | Up to 8 resolver IP addresses, for example `[9.9.9.9, 149.112.112.112]` |
+| `dns.doh_url` | unset | A DNS-over-HTTPS service (RFC 8484), `https://` only, for example `https://dns.google/dns-query`. Queries then go over HTTPS through the guarded HTTP client, hidden from the local network but visible to that service. Takes precedence over `dns.resolvers` |
+| `dns.timeout_seconds` | 5 | Per query |
+
+With the system resolver, a local network's DNS server sees every name looked
+up. Choose deliberately; restart after a change.
+
+### Provider keys
+
+No Phase 4 provider needs a key. Three accept an optional one for higher
+limits; store it in the protected secret store (the value is read from a
+prompt, never from the command line):
+
+| Secret name | Provider | Effect |
+|---|---|---|
+| `certspotter.api_key` | Cert Spotter | Higher hourly limit than anonymous use |
+| `github.token` | GitHub | 5,000 requests an hour instead of 60. A token with no scopes is enough: only public profiles are read |
+| `gitlab.token` | GitLab | Authenticated rate limits. A token with `read_user` or `read_api` is enough |
+
+```bash
+omniosint secrets set github.token
+```
+
+A key identifies your account to that provider, and is sent only to it. A key
+the provider refuses fails the job as "authentication failed"; without a key
+the same public interface is used anonymously. `omniosint providers test`
+checks each provider.
+
 ### The simulated provider
 
 `collection.enable_simulated_provider: true` adds the simulated provider to
-plans, for trying the pipeline before real providers exist (Phases 4 to 6). It
+plans, for trying the pipeline without contacting real providers. It
 contacts nothing and generates data in documentation ranges only. Everything it
 touches is stored with a simulated flag and labelled in the interface, the
 command line and the API; the dashboard counts it apart from real records.
@@ -89,6 +143,7 @@ Active operations need a scope and an approval:
 | Setting | Default | Notes |
 |---|---|---|
 | `collection.enable_simulated_provider` | false | See above |
+| `collection.offline_mode` | false | Turns off every provider that uses the network; see above |
 | `collection.default_phone_region` | unset | ISO 3166 code (`GB`) assumed for phone numbers without a country code |
 | `collection.raw_retention_days` | 90 | Raw responses are deleted after this, unless a finding cites evidence derived from them; evidence keeps their hashes |
 | `collection.max_concurrent_jobs` | 4 | Jobs one worker runs at a time |
@@ -99,8 +154,9 @@ Active operations need a scope and an approval:
 | `collection.http_timeout_seconds` / `http_max_response_bytes` | 30 / 10 MiB | Limits of the outbound HTTP client |
 
 Outbound provider requests never go to loopback, private, link-local or other
-special-use addresses, whatever a name resolves to. This is not configurable in
-Phase 2; authorised internal discovery arrives with Phase 8.
+special-use addresses, whatever a name resolves to, and private or reserved
+targets are never sent to a provider at all. This is not configurable;
+authorised internal discovery arrives with Phase 8.
 
 ## Investigations
 

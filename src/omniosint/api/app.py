@@ -64,8 +64,7 @@ OPENAPI_TAGS = [
     {
         "name": "providers",
         "description": (
-            "The provider catalogue, the adapters that exist and their health checks. "
-            "No real provider is integrated yet."
+            "The provider catalogue, the adapters that exist, their state and their health checks."
         ),
     },
     {
@@ -95,8 +94,11 @@ requests and jobs, evidence, entities, sources and scopes. Endpoint groups for
 investigations, graphs, monitoring, reports, AI and workflows are added by the
 phase that implements them; they are not present as placeholders.
 
-No real provider is integrated yet. Collection results from the simulated
-provider, when it is enabled, are marked `is_simulated`.
+Collection uses the providers integrated so far (Phase 4: DNS, RDAP,
+certificate transparency, the Wayback Machine, RIPEstat, libphonenumber and
+platform profile APIs); `GET /providers/adapters` lists them with their state.
+Results from the simulated provider, when it is enabled, are marked
+`is_simulated`.
 """
 
 

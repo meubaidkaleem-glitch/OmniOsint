@@ -8,11 +8,15 @@ carriers, and the area of a range is not where a phone or its user is.
 
 from __future__ import annotations
 
+import asyncio
+import functools
+import importlib
 import json
+from types import ModuleType
 from typing import Any
 
 import phonenumbers
-from phonenumbers import PhoneNumberFormat, PhoneNumberType, carrier, geocoder, timezone
+from phonenumbers import PhoneNumberFormat, PhoneNumberType
 
 from omniosint.core.timeutil import utcnow
 from omniosint.indicators.types import EntityType, IndicatorType
@@ -66,12 +70,28 @@ METADATA = Capability(
 )
 
 
+@functools.cache
+def range_tables() -> tuple[ModuleType, ModuleType, ModuleType]:
+    """The geocoder, carrier and time zone tables, loaded on first use.
+
+    The geocoder's tables take about 100 MB of memory, so they are loaded when a
+    number is first looked up rather than in every process that imports the
+    provider registry (the server, the worker and each command).
+    """
+    return (
+        importlib.import_module("phonenumbers.geocoder"),
+        importlib.import_module("phonenumbers.carrier"),
+        importlib.import_module("phonenumbers.timezone"),
+    )
+
+
 def describe(e164: str) -> dict[str, Any]:
     """What the library says about ``e164``, as plain data."""
     try:
         number = phonenumbers.parse(e164, None)
     except phonenumbers.NumberParseException as error:
         raise ProviderRejectedInput(f"libphonenumber cannot read this number: {error}.") from error
+    geocoder, carrier, timezone = range_tables()
     number_type = phonenumbers.number_type(number)
     zones = [zone for zone in timezone.time_zones_for_number(number) if zone != "Etc/Unknown"]
     return {
@@ -114,7 +134,8 @@ class PhoneNumberProvider(IntelligenceProvider):
     )
 
     async def collect(self, indicator: Indicator, context: CollectionContext) -> RawResult:
-        document = describe(indicator.value)
+        # Off the event loop: the first call loads the range tables.
+        document = await asyncio.to_thread(describe, indicator.value)
         return RawResult(
             pages=(
                 RawPage(
@@ -168,7 +189,7 @@ class PhoneNumberProvider(IntelligenceProvider):
         ]
 
     async def health_check(self, context: CollectionContext) -> HealthResult:
-        sample = describe("+442079460000")
+        sample = await asyncio.to_thread(describe, "+442079460000")
         if not sample["valid"]:
             return HealthResult(status="failed", detail="The library rejected a known number.")
         return HealthResult(

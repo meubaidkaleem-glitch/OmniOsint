@@ -13,8 +13,10 @@ exposes the holder's wish not to be indexed (Mastodon's ``noindex`` and
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from html import unescape
 from typing import Any, ClassVar
@@ -563,8 +565,43 @@ class MastodonSocialProfiles(PlatformProfileProvider):
         category="username",
     )
 
+    # What is kept of the answer when the holder opted out of being indexed.
+    WITHHELD_KEEPS: ClassVar[tuple[str, ...]] = (
+        "id",
+        "username",
+        "acct",
+        "url",
+        "noindex",
+        "discoverable",
+    )
+
     def request(self, username: str) -> tuple[str, dict[str, str]]:
         return "https://mastodon.social/api/v1/accounts/lookup", {"acct": username}
+
+    @staticmethod
+    def opted_out(account: dict[str, Any]) -> bool:
+        return bool(account.get("noindex")) or account.get("discoverable") is False
+
+    async def collect(self, indicator: Indicator, context: CollectionContext) -> RawResult:
+        result = await super().collect(indicator, context)
+        page = result.pages[0]
+        if page.status_code in self.not_found_statuses:
+            return result
+        try:
+            document = json.loads(page.content)
+        except ValueError:
+            return result  # normalize reports it as malformed
+        if not isinstance(document, dict) or not self.opted_out(document):
+            return result
+        # The holder asked not to be indexed: their profile is not stored, not
+        # even in the raw answer. What is kept says what was left out.
+        kept = {key: document[key] for key in self.WITHHELD_KEEPS if key in document}
+        kept["omniosint_withheld"] = (
+            "The rest of the answer (profile details) was not stored because the account "
+            "holder asked not to be indexed or discovered."
+        )
+        content = json.dumps(kept, ensure_ascii=False).encode()
+        return replace(result, pages=(replace(page, content=content),))
 
     def account(self, document: Any) -> dict[str, Any] | None:
         if not isinstance(document, dict) or "id" not in document:
@@ -577,7 +614,7 @@ class MastodonSocialProfiles(PlatformProfileProvider):
             "username": account.get("acct") or account.get("username"),
             "profile_url": _url(account.get("url")),
         }
-        if account.get("noindex") or account.get("discoverable") is False:
+        if self.opted_out(account):
             return {
                 **base,
                 "details_withheld": (

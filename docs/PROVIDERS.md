@@ -3,13 +3,61 @@
 How OmniOSINT integrates external data sources and tools, and the inventory of
 what is planned.
 
-**Current state: the provider framework exists; no real provider is
-integrated.** Phase 2 built the adapter contract, the registry and everything
-around each call (below). The catalogue is the plan: in the interface and the
-CLI every entry is shown as "Planned — integration not yet implemented." until
-its adapter exists and is tested. The first integrations arrive in Phases 4 to
-6. The only adapter today is the [simulated provider](#the-simulated-provider),
-which is for testing and off by default.
+**Current state (Phase 4): 14 real providers are integrated**, for the
+domain, IP, autonomous system, email, phone and username modules. They need no
+paid account: eleven are free public services, two (Cert Spotter and GitHub)
+accept an optional key for higher limits, and libphonenumber runs on this
+computer. See [Integrated providers](#integrated-providers-phase-4). Every
+other catalogue entry is shown as "Planned — integration not yet implemented."
+until its adapter exists and is tested; keyed providers (Shodan, VirusTotal and
+the rest) arrive in Phases 5 and 6. The [simulated provider](#the-simulated-provider)
+remains, for testing, off by default.
+
+## Integrated providers (Phase 4)
+
+Each adapter is in `src/omniosint/providers/`, uses the service's documented
+interface, and was run against the live service while it was written; its
+tests replay recorded real answers (see [Testing](#testing)). "Sends" is what
+leaves the computer when the capability runs.
+
+| Provider | Capabilities | Sends | Key |
+|---|---|---|---|
+| DNS (`dns`) | `dns.records` (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA), `dns.reverse` (PTR), `dns.email_security` (MX, SPF, DMARC, MTA-STS, TLS-RPT, DKIM at known selectors) | Names and record types to the configured resolvers: the system's, the addresses in `dns.resolvers`, or the DNS-over-HTTPS service in `dns.doh_url` | none |
+| RDAP (`rdap`) | `rdap.domain`, `rdap.ip`, `rdap.asn` | The domain, address or AS number to the registry the IANA bootstrap names, then to the registrar it refers to | none |
+| crt.sh (`crtsh`) | `crtsh.search` | The domain to crt.sh | none |
+| Cert Spotter (`certspotter`) | `certspotter.issuances` | The domain to SSLMate | optional `certspotter.api_key` |
+| Wayback Machine (`wayback`) | `wayback.snapshots` (first and latest capture) | The domain to archive.org's availability API | none |
+| RIPEstat (`ripestat`) | `ripestat.ip` (routing and prefix), `ripestat.geolocation`, `ripestat.asn` | The address or AS number to stat.ripe.net | none |
+| libphonenumber (`libphonenumber`) | `libphonenumber.metadata` | Nothing: runs on this computer | none |
+| GitHub, GitLab, Codeberg, Hacker News, Keybase, Bluesky, Mastodon (mastodon.social) | `<platform>.profile` | The username to that platform's public API | optional `github.token`, `gitlab.token` |
+
+How the adapters keep within the rules:
+
+* **Public targets only.** Private, loopback, link-local, documentation and
+  other reserved addresses and names are never sent anywhere: the planner skips
+  them with the reason (`not_applicable`), before any request.
+* **Offline mode.** `collection.offline_mode` turns off every provider that
+  uses the network (it is declared per adapter, `uses_network`); only
+  libphonenumber keeps working.
+* **Individuals are not profiled.** RDAP observations keep organisations,
+  roles and abuse contacts, never the names or contact details of
+  individuals (the registry's answer is kept as received, as evidence).
+  Platform profiles keep what the platform publishes on the public profile; a
+  Mastodon account that asks not to be indexed or listed (`noindex`,
+  `discoverable: false`) is recorded only as "exists, details withheld", and
+  its details are left out of the stored raw answer too.
+* **No account checks.** Usernames are looked up on public profile endpoints
+  only. Nothing signs in, sends mail, contacts a mail server, checks whether a
+  mailbox exists, or queries carrier subscriber records.
+* **Answers keep their meaning.** "Not found" is recorded as an absence only
+  when the service says so; a refusal, an exhausted rate limit or a service
+  under load (crt.sh answering 404, Cert Spotter 504) fails the job with the
+  reason instead of reading as "nothing there". Rate limits honour
+  `Retry-After` and `X-RateLimit-Reset`.
+* **Inference is labelled.** Mail and DNS hosting providers are recognised
+  from host-name suffixes and shown as derived; IP geolocation is shown as an
+  estimate of where a network is used, with its precision, never as the
+  location of a person or device.
 
 ## Principles
 
@@ -100,7 +148,7 @@ What the framework supplies around every call, so adapters stay small:
 
 ## The simulated provider
 
-`simulated` exists to exercise the whole pipeline before real providers exist.
+`simulated` exists to exercise the whole pipeline without contacting anything.
 It is **off by default** (`collection.enable_simulated_provider`) and:
 
 * contacts nothing: its "responses" are generated from a hash of the indicator,
@@ -118,16 +166,28 @@ It is **off by default** (`collection.enable_simulated_provider`) and:
 
 ## Testing
 
-* Implemented (Phase 2): the framework is tested with the simulated provider
-  for valid, empty and partial results, authentication failure, quota
-  exhaustion, rate limiting, timeouts, outages, malformed data, retries,
-  circuit breaking, cache reuse, joined calls, cancellation and lost workers;
-  and the HTTP client against DNS rebinding, redirects to internal addresses,
-  oversized responses and credentials in URLs.
-* For each real adapter (Phases 4 to 6): recorded responses covering the same
-  cases, plus pagination. Live tests are opt-in and run only when credentials
-  are present. An adapter tested only against recordings is labelled "not
-  verified live".
+* The framework (Phase 2) is tested with the simulated provider for valid,
+  empty and partial results, authentication failure, quota exhaustion, rate
+  limiting, timeouts, outages, malformed data, retries, circuit breaking,
+  cache reuse, joined calls, cancellation and lost workers; and the HTTP
+  client against DNS rebinding, redirects to internal addresses, oversized
+  responses and credentials in URLs.
+* Real adapters (Phase 4 onward) are tested against **recorded real answers**
+  ("cassettes", `tests/fixtures/providers/*.json`), made by
+  `scripts/dev/record_fixtures.py` from the live services through the same
+  guarded HTTP client. `tests/replay.py` serves them back; a request nobody
+  recorded fails the test, so an adapter cannot quietly start calling
+  something new. DNS goes through DNS over HTTPS so it can be recorded, and is
+  matched by the question asked. Individuals' names and contact details in
+  registry answers are replaced before a cassette is written.
+* The cassettes cover found, not found, error and edge answers (null MX,
+  NXDOMAIN, an unregistered domain, a registrar referral, crt.sh under load,
+  rate limits, an opted-out Mastodon account), and the integration tests run
+  the whole pipeline (API, plan, queue, worker, adapters, evidence, profiles)
+  on them. No test calls a live service.
+* `verified_live` in an adapter's metadata (and in `GET /api/v1/providers`)
+  says it was run against its live service. Every Phase 4 adapter was; the
+  interface does not show the flag yet, because no adapter lacks it.
 
 ## Status texts
 
@@ -182,7 +242,7 @@ documentation when its adapter is built.
 | [DNS resolution](https://www.dnspython.org/) | Free | none | 4 | Available | Standard lookups through the system's resolvers, configured resolvers, or a DNS-over-HTTPS service (setting dns.doh_url). The names looked up are sent to the resolver in use. |
 | [RDAP and WHOIS](https://about.rdap.org/) | Free | none | 4 | Available | Registries rate-limit and many redact registrant data. Results are whatever the registry publishes. |
 | [crt.sh](https://crt.sh/) | Free | none | 4 | Available | Community service with no availability guarantee; often slow. Queried sparingly and cached. |
-| [Cert Spotter](https://sslmate.com/help/reference/ct_search_api_v1) | Limited free tier | api key | 4 | Available | Limited unauthenticated use; an optional key (CERTSPOTTER_API_KEY) raises limits. Searches of very large domains can time out upstream. |
+| [Cert Spotter](https://sslmate.com/help/reference/ct_search_api_v1) | Limited free tier | api key | 4 | Available | Limited unauthenticated use; an optional key (secret certspotter.api_key) raises limits. Searches of very large domains can time out upstream. |
 | [SecurityTrails](https://docs.securitytrails.com/) | Limited free tier | api key | 5 | Planned | Small monthly free allowance; historical DNS depends on the plan. |
 | [DNSDumpster](https://dnsdumpster.com/developer/) | Limited free tier | api key | 5 | Planned | Official API with a key; the free tier is rate-limited. |
 | [ViewDNS.info](https://viewdns.info/api/) | Limited free tier | api key | 5 | Planned | Small free allowance. |
@@ -205,7 +265,7 @@ documentation when its adapter is built.
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| [GitHub](https://docs.github.com/en/rest) | Free, key required | token | 4 | Available | Account lookups through the public users API since Phase 4 (60 an hour without a token; GITHUB_TOKEN raises it). Repository and code intelligence arrive in Phase 6. |
+| [GitHub](https://docs.github.com/en/rest) | Free, key required | token | 4 | Available | Account lookups through the public users API since Phase 4 (60 an hour without a token; the secret github.token raises it). Repository and code intelligence arrive in Phase 6. |
 | [GitLab](https://docs.gitlab.com/api/rest/) | Free, key required | token | 4 | Available | Account lookups on gitlab.com through the public users API since Phase 4. Repository intelligence, and self-managed instances, in Phase 6. |
 | [grep.app](https://grep.app/) | No official API | none | 6 | Excluded | No documented, stable public API. Excluded until one is documented. |
 | [Gitleaks](https://github.com/gitleaks/gitleaks) | Tool you install | none | 6 | Planned | MIT licence. Run only on authorised repositories or supplied material. Findings are redacted; secrets are never used. |

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.helpers import FAST_ARGON2, USER_PASSWORD, clean_environment
+from tests.helpers import FAST_ARGON2, REAL_ADAPTERS, USER_PASSWORD, clean_environment
 
 pytestmark = pytest.mark.integration
 
@@ -75,9 +75,12 @@ def test_provider_commands_never_pretend(tmp_path: Path):
     listing = run_cli("providers", "list", "--json", env=env)
     assert listing.returncode == 0
     body = json.loads(listing.stdout)
-    assert body["counts"]["available"] == 0
-    assert all(item["status"] != "available" for item in body["providers"])
-    tested = run_cli("providers", "test", "--json", env=env)
+    # "Available" only where an adapter exists; the rest is planned or excluded.
+    available = {item["id"] for item in body["providers"] if item["status"] == "available"}
+    assert available == REAL_ADAPTERS
+    assert body["counts"]["available"] == len(REAL_ADAPTERS)
+    # A planned provider cannot be tested, and testing nothing is not a success.
+    tested = run_cli("providers", "test", "shodan", "--json", env=env)
     assert tested.returncode == 2
     assert json.loads(tested.stdout)["tested"] == 0
 

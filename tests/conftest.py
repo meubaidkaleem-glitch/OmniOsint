@@ -40,6 +40,31 @@ from tests.helpers import (
 )
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """Load libphonenumber's range tables before the tests, without tracing them.
+
+    On Python 3.12 a trace function (coverage) makes the interpreter instrument
+    every code object it runs, and the geocoder's tables are tens of megabytes
+    of literals: imported under coverage they take minutes instead of a third
+    of a second. They are third-party data, so nothing of ours goes unmeasured.
+    """
+    from omniosint.providers.phone import range_tables
+
+    try:
+        import coverage
+
+        measuring = coverage.Coverage.current()
+    except ImportError:
+        measuring = None
+    if measuring is not None:
+        measuring.stop()
+    try:
+        range_tables()
+    finally:
+        if measuring is not None:
+            measuring.start()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def isolated_environment(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     """Keep the developer's OmniOSINT environment variables and data out of tests."""

@@ -99,7 +99,7 @@ def list_providers(
     if counts["available"] == 0:
         console.print(
             f"[yellow]{PLANNED_MESSAGE}[/yellow] No real provider can be configured or "
-            "queried yet. The first integrations arrive in Phases 4 to 6 (docs/PROVIDERS.md)."
+            "queried (docs/PROVIDERS.md)."
         )
     states = _adapter_states()
     if states:

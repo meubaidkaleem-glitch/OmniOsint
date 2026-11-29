@@ -61,6 +61,13 @@ export OMNIOSINT_TEST_DATABASE_URL=postgresql://omniosint:dev-password@127.0.0.1
 
 Without the variable, the database tests are skipped and say why.
 
+Tests run with offline mode on unless a test turns it off
+(`make_settings(..., collection={"offline_mode": False})`), and those that
+collect answer every request from recordings, so no test contacts a provider.
+`tests/conftest.py` loads libphonenumber's range tables before measurement
+starts: on Python 3.12 importing them under a trace function (coverage) takes
+minutes instead of a fraction of a second.
+
 Test layout:
 
 * `tests/unit` - no external services.
@@ -68,6 +75,8 @@ Test layout:
 * `tests/security` - host and origin checks, CSRF, injection, traversal,
   secret leakage, body limits, outbound HTTP (SSRF, DNS rebinding, redirects).
 * `tests/end_to_end` - starts and stops the real processes.
+* `tests/fixtures/providers` - recorded real provider answers, replayed by
+  `tests/replay.py` (see [Recorded provider answers](#recorded-provider-answers)).
 * `frontend/src/**/*.test.tsx` - components and routing with a mocked API.
 * `frontend/e2e` - Playwright journeys against a real backend.
 
@@ -150,7 +159,14 @@ complete example.
 2. Subclass `IntelligenceProvider` in `src/omniosint/providers/<id>.py`. The
    `id` is the catalogue id in `config/providers.yaml`. Declare each capability
    (accepted types, operation, cost, cache lifetime, timeout, limits), the rate
-   limit, the credential names, the terms note and `verified_live=False`.
+   limit, the credential names (required in `credential_names`, optional ones
+   in `optional_credential_names`; secret names are lowercase, such as
+   `github.token`), the terms note, `source_kind`, `uses_network` (false only
+   if nothing leaves the computer) and `verified_live=False`. Override
+   `from_settings` if the adapter reads settings, and `not_applicable` to skip
+   targets the provider cannot help with (private addresses, impossible
+   usernames) before anything is sent; `providers/common.py` has the shared
+   checks (`public_domain`, `check_status`, `fetch`, `page_of`).
 3. In `collect`, use `context.http` (the guarded client) and
    `context.credentials`; stop at `context.max_pages` and
    `context.max_results`; check `context.is_cancelled()` between pages; raise
@@ -159,18 +175,54 @@ complete example.
    `original`, record `observed_at` when the provider gives it, and list
    mentioned entities as `related` (candidates, never confirmed links). Raise
    on data you cannot interpret; do not guess.
-5. Register the class in `BUILTIN_ADAPTERS` (`providers/registry.py`).
-6. Test with recorded responses: valid, empty and partial results,
-   authentication failure, quota, rate limiting, timeouts, malformed data,
-   pagination and outages. A live test is opt-in and skipped without
-   credentials. Set `verified_live=True` only after one has passed.
+5. Register the class in `BUILTIN_ADAPTERS` (`providers/registry.py`) and set
+   its catalogue entry's `phase` to the current one.
+6. Test with recorded answers (below): found, not found, error and edge
+   answers, rate limiting, malformed data and pagination; error paths the
+   service will not produce on request can use `httpx.MockTransport`. Set
+   `verified_live=True` only after running it against the live service.
 7. Run `python scripts/dev/gen_docs.py` and update the phase report.
+
+### Recorded provider answers
+
+`scripts/dev/record_fixtures.py` runs an adapter against the live service
+through the guarded HTTP client and writes every exchange to
+`tests/fixtures/providers/<name>.json`. Add an entry to its `CASSETTES` table
+(adapter, capability, input), then, with network access:
+
+```bash
+python scripts/dev/record_fixtures.py 'rdap_*'
+```
+
+DNS is recorded over DNS over HTTPS. The IANA RDAP bootstrap files are kept
+once, in `rdap_bootstrap.json`. Before a recording is written, the names and
+contact details of individuals in RDAP answers are replaced; check every new
+recording before committing it, and record only reserved names,
+organisations or project accounts, never a private person. In a test,
+`replay_client(*names)` (`tests/replay.py`) returns a client that answers from
+the recordings and fails on any request nobody recorded.
 
 ### Adding an intelligence module (Phase 4 onward)
 
 Modules contribute knowledge of an indicator type (what to collect, how to
 present it); they ask the provider manager for capabilities and read evidence.
-They do not call providers directly.
+They do not call providers directly, and store nothing of their own.
+
+1. Declare the `Module` in `intelligence/modules.py`: key, title, sidebar
+   section, entity and indicator types, summary and caveats. Caveats are part
+   of every profile, so state there what the result does not mean.
+2. Write its profile builder in `intelligence/profile.py`: sections of
+   `Fact`s and `Table`s read from the evidence `load()` returns. Every fact
+   cites the evidence ids it rests on; a statement OmniOSINT works out itself
+   is `derived`, with its basis; inference tables go in
+   `intelligence/inference.py`.
+3. The sources are the adapters whose capabilities accept the module's
+   indicator types; the module list, the plan and the coverage panel follow
+   from the registry.
+4. In the interface, the section's route is in `app/router.tsx`
+   (`BUILT_SECTIONS`); set the section's status in `core/features.py`.
+5. Test the profile through the real pipeline on recordings
+   (`tests/integration/test_intelligence_api.py`).
 
 ## Dependency management
 

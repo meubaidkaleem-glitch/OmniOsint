@@ -127,8 +127,11 @@ def test_scopes_and_active_operations(tmp_path: Path, clean_database: str) -> No
 
 
 def test_providers_test_checks_adapters(tmp_path: Path) -> None:
-    disabled = run_cli("providers", "test", "--json", env=cli_env(tmp_path))
+    # Tests run in offline mode: a network adapter is not tested, and says why.
+    disabled = run_cli("providers", "test", "dns", "--json", env=cli_env(tmp_path))
     assert disabled.returncode == 2 and as_json(disabled)["tested"] == 0
+    (state,) = as_json(disabled)["results"]  # type: ignore[misc]
+    assert state["status"] == "disabled" and "offline mode" in state["message"]
     enabled = run_cli(
         "providers", "test", "simulated", "--json", env=cli_env(tmp_path, **SIMULATED)
     )

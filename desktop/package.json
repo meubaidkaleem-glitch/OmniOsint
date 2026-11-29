@@ -1,7 +1,7 @@
 {
   "name": "omniosint-desktop",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "OmniOSINT desktop shell (Tauri)",
   "engines": {
     "node": ">=22.22.0"

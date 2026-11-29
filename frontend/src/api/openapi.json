@@ -6992,9 +6992,9 @@
     }
   },
   "info": {
-    "description": "OmniOSINT is an evidence-driven OSINT and intelligence investigation platform.\n\nThis API is versioned under `/api/v1`. It covers the platform foundation\n(authentication, administration, health, the feature and provider registries)\nand the core intelligence pipeline: universal search, collection plans,\nrequests and jobs, evidence, entities, sources and scopes. Endpoint groups for\ninvestigations, graphs, monitoring, reports, AI and workflows are added by the\nphase that implements them; they are not present as placeholders.\n\nNo real provider is integrated yet. Collection results from the simulated\nprovider, when it is enabled, are marked `is_simulated`.\n",
+    "description": "OmniOSINT is an evidence-driven OSINT and intelligence investigation platform.\n\nThis API is versioned under `/api/v1`. It covers the platform foundation\n(authentication, administration, health, the feature and provider registries)\nand the core intelligence pipeline: universal search, collection plans,\nrequests and jobs, evidence, entities, sources and scopes. Endpoint groups for\ninvestigations, graphs, monitoring, reports, AI and workflows are added by the\nphase that implements them; they are not present as placeholders.\n\nCollection uses the providers integrated so far (Phase 4: DNS, RDAP,\ncertificate transparency, the Wayback Machine, RIPEstat, libphonenumber and\nplatform profile APIs); `GET /providers/adapters` lists them with their state.\nResults from the simulated provider, when it is enabled, are marked\n`is_simulated`.\n",
     "title": "OmniOSINT API",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -15094,7 +15094,7 @@
       "name": "dashboard"
     },
     {
-      "description": "The provider catalogue, the adapters that exist and their health checks. No real provider is integrated yet.",
+      "description": "The provider catalogue, the adapters that exist, their state and their health checks.",
       "name": "providers"
     },
     {

@@ -163,6 +163,71 @@ partial response) so you can see how failures are handled.
 Searches you classify or run appear under **Recent searches** (the newest 200
 are kept; you can clear them). **Saved searches** keep a query under a name.
 
+## Identity and Infrastructure Intelligence
+
+Two sections of the sidebar hold the first intelligence modules (Phase 4):
+
+| Section | Module | What a profile shows |
+|---|---|---|
+| Infrastructure Intelligence | Domain | DNS records; registration (registrar, dates, status, DNSSEC) from RDAP; email security; certificate transparency (names on certificates, issuers); first and latest Wayback Machine capture; who hosts the domain's DNS and mail, recognised from host names and labelled as derived; the network of each address it resolves to |
+| | IP address | Registered network and holder (RDAP), routing and announced prefix (RIPEstat), reverse DNS, an approximate location with its precision, and the names whose collected records resolve to it |
+| | Autonomous system | Registration (name, holder, abuse contact), routing, and the prefixes it announces |
+| Identity Intelligence | Email address | The address's domain and how it receives and protects mail: MX, mail provider, SPF, DMARC, DKIM keys at known selectors, MTA-STS, TLS reporting |
+| | Phone number | Validity, formats, number type, the area and original carrier of the number range, and time zones, worked out on this computer |
+| | Username | Accounts with this name on GitHub, GitLab, Codeberg, Hacker News, Keybase (with its signed proofs), Bluesky and mastodon.social |
+
+### Looking something up
+
+Type a value in **Look up**. OmniOSINT recognises it locally and shows the
+modules it fits; if it could be several things, it asks which you mean. Then:
+
+* **Collect from N sources** runs the module's own sources. Next to the button
+  it says what is sent where, for example "Sends the domain to: DNS, RDAP,
+  crt.sh, ..."; for a phone number it says that nothing is sent anywhere.
+  The collection runs in the background like any other (see
+  [Collection history](#collection-history-and-requests)), and the profile
+  opens and fills in as jobs finish.
+* If something was collected before, the page offers to **open the profile**,
+  and **Collect again** fetches fresh answers instead of reusing cached ones.
+* Collecting needs `collection:run`; reading profiles needs `evidence:read`.
+* **Recently seen** lists the names, addresses and accounts that evidence you
+  can read is about or mentions.
+
+### Reading a profile
+
+* Every statement has a link to the evidence it comes from, which shows the
+  source, the time and the raw answer.
+* Statements marked **derived** were worked out by OmniOSINT (a mail provider
+  recognised from host names, an SPF policy read from the record); the label
+  says from what.
+* **Read with care** lists the module's caveats. They are part of the result:
+  a phone number's range carrier is not its current carrier and nothing
+  identifies the subscriber; a matching username is a candidate, not proof that
+  one person holds the accounts; a location is an estimate of where a network
+  is used.
+* **Sources** lists every capability of the module: collected (and when), not
+  collected yet, or unavailable with the reason (for example not configured,
+  or off because of offline mode).
+* Simulated evidence never appears in a profile; if any exists, the profile
+  says how many records were left out.
+* A profile shows only what you may read: evidence collected for an
+  investigation you are not part of stays hidden, and so does a profile built
+  only from it.
+
+### What the modules never do
+
+They do not check whether a mailbox exists, sign in anywhere, contact mail
+servers, query subscriber records or track a phone, scrape profile pages, or
+look up private or reserved addresses and names. An account whose holder asked
+not to be indexed (Mastodon) is recorded only as existing.
+
+### Offline mode
+
+When an administrator turns on offline mode, every source that uses the network
+is off: the module pages say "Offline mode is on", and a module with no local
+source says "No source for this module can run in this installation." Phone
+numbers keep working, because libphonenumber runs on this computer.
+
 ## Investigations
 
 Every investigation is a **case**: an independent record with its own members,
@@ -287,10 +352,13 @@ Censys, VirusTotal, NVD and many more), with each one's access model, the phase
 that integrates it, and notes about tiers and limits. Filter by category,
 status or text.
 
-**Adapters** lists the provider adapters that exist (today only the simulated
-provider) with their capabilities, and runs a health check on request. No real
-provider can be configured or queried yet; credentials and quotas arrive with
-the first integrations.
+**Adapters** lists the provider adapters that exist (the 14 Phase 4 providers,
+and the simulated provider when it is enabled) with their capabilities and
+status, and runs a health check on request. A source turned off by offline mode
+says so. Cert Spotter, GitHub and GitLab work without a key; an administrator
+can store one for higher limits with `omniosint secrets set` (see the
+[administrator guide](ADMIN_GUIDE.md#provider-keys)). Entering keys in the
+interface, and quotas, arrive with the keyed providers in Phase 5.
 
 ## Administration and Settings
 
@@ -330,6 +398,7 @@ omniosint investigate INPUT [--type T] [--mode passive|active] [--scope ID]
                       [--case CASE] [--dry-run] [--wait | --no-wait] [--json]
 omniosint jobs list | show | approve | cancel | retry
 omniosint evidence list | show [--raw]
+omniosint profile INPUT [--type T] [--json]
 omniosint scopes list | create | revoke
 omniosint cases list | show | create | status | archive | reopen | duplicate
                 add-indicator | note | attach | member | remove-member | scope
@@ -354,6 +423,9 @@ omniosint openapi
 * `investigate --case CASE-2026-0001` collects for an investigation; cases are
   named by reference or id. `cases export CASE -o file.json` writes the export
   and prints its SHA-256; `--include-raw` adds the raw responses, masked.
+* `profile example.com` prints the profile of something already collected
+  (the same sections, facts and evidence ids as the web page); `--type`
+  chooses the reading when the input could be several things.
 * `providers test` runs the health check of each adapter that can be tested:
   status 0 when all pass, 1 when one fails, 2 when there was nothing to test.
 

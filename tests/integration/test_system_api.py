@@ -6,7 +6,14 @@ import pytest
 from omniosint.api.app import create_app
 from omniosint.core.errors import PLANNED_MESSAGE
 from omniosint.core.paths import AppPaths
-from tests.helpers import USER_PASSWORD, ApiUser, create_user, login_bearer, make_settings
+from tests.helpers import (
+    REAL_ADAPTERS,
+    USER_PASSWORD,
+    ApiUser,
+    create_user,
+    login_bearer,
+    make_settings,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -55,13 +62,16 @@ async def test_info_is_public(client: httpx.AsyncClient):
 async def test_feature_registry(client: httpx.AsyncClient, admin: ApiUser):
     assert (await client.get("/api/v1/system/features")).status_code == 401
     body = (await client.get("/api/v1/system/features", headers=admin.headers)).json()
-    assert body["current_phase"] == 3
+    assert body["current_phase"] == 4
     assert len(body["features"]) == 20
-    assert body["counts"] == {"available": 1, "partial": 4, "planned": 15}
+    assert body["counts"] == {"available": 1, "partial": 6, "planned": 13}
     search = next(f for f in body["features"] if f["key"] == "universal_search")
     assert search["status"] == "partial" and search["phase"] == 2 and search["limitations"]
     cases = next(f for f in body["features"] if f["key"] == "investigations")
     assert cases["status"] == "partial" and cases["phase"] == 3 and cases["limitations"]
+    for key in ("identity", "infrastructure"):
+        module = next(f for f in body["features"] if f["key"] == key)
+        assert module["status"] == "partial" and module["phase"] == 4 and module["limitations"]
 
 
 async def test_dashboard_numbers_are_records_or_explicitly_unavailable(
@@ -81,7 +91,7 @@ async def test_dashboard_numbers_are_records_or_explicitly_unavailable(
         assert metric["available"] is False
         assert metric["value"] is None, "an unavailable metric must never be reported as 0"
         assert metric["planned_phase"] > 1
-    assert body["providers"]["available"] == 0
+    assert body["providers"]["available"] == len(REAL_ADAPTERS)
     assert body["activity_scope"] == "all"
     assert any(item["action"] == "auth.setup.completed" for item in body["recent_activity"])
     assert all(component["detail"] for component in body["health"]["components"])
@@ -110,9 +120,11 @@ async def test_provider_catalogue_is_read_only_and_honest(
     client: httpx.AsyncClient, admin: ApiUser
 ):
     listing = (await client.get("/api/v1/providers", headers=admin.headers)).json()
-    assert listing["counts"]["available"] == 0
+    # "Available" only where an adapter exists.
+    assert listing["counts"]["available"] == len(REAL_ADAPTERS)
     assert listing["counts"]["total"] == len(listing["items"])
-    assert all(item["status"] != "available" for item in listing["items"])
+    available = {item["id"] for item in listing["items"] if item["status"] == "available"}
+    assert available == REAL_ADAPTERS
     threat = (
         await client.get("/api/v1/providers", headers=admin.headers, params={"category": "threat"})
     ).json()

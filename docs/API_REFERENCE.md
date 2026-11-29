@@ -4,7 +4,7 @@ Generated from the OpenAPI document by `scripts/dev/gen_docs.py`. Do not edit by
 hand. The live document is served at `/api/v1/openapi.json`; interactive
 documentation is available at `/api/docs` in development mode.
 
-API version: `0.3.0`
+API version: `0.4.0`
 
 ## Conventions
 
@@ -299,7 +299,7 @@ Responses: `200` `DashboardResponse`, `401` `ErrorResponse`
 
 ## providers
 
-The provider catalogue, the adapters that exist and their health checks. No real provider is integrated yet.
+The provider catalogue, the adapters that exist, their state and their health checks.
 
 ### `GET /api/v1/providers`
 

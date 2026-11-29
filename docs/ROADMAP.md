@@ -10,7 +10,7 @@ recorded here; the detail of what exists is in [CHANGELOG](../CHANGELOG.md).
 | 1 | Project foundation | Complete |
 | 2 | Core intelligence foundation | Complete |
 | 3 | Investigation management | Complete |
-| 4 | First intelligence modules | Not started |
+| 4 | First intelligence modules | Complete |
 | 5 | Internet asset providers | Not started |
 | 6 | Threat, vulnerability and software intelligence | Not started |
 | 7 | Universal graph engine | Not started |
@@ -153,6 +153,20 @@ in the Phase 3 report in [CHANGELOG](../CHANGELOG.md).
 module keeps its own evidence system. Phone and username results carry the
 caveats the brief requires (no subscriber identity from carrier metadata;
 matching usernames are candidates, not proof).
+
+| # | Criterion | How it is verified |
+|---|---|---|
+| 1 | Each module functions independently | Each module is collected on its own, with only its own sources, through the real pipeline on recorded answers, and its profile read: `tests/integration/test_intelligence_api.py` (domain from DNS and RDAP; IP; username from GitLab alone; email from DNS alone; autonomous system from RDAP and RIPEstat; phone from libphonenumber alone, also through the `profile` command). With offline mode on, the phone module keeps working while the network modules say no source can run (`test_modules_report_their_sources`, the browser journey). Every adapter is also tested alone on recordings (`tests/unit/test_phase4_providers.py`) and was run against its live service |
+| 2 | All modules use the shared intelligence foundation | Every adapter implements the Phase 2 contract, is registered and catalogued (`tests/unit/test_registries.py`), and runs through planner, queue, worker and provider manager (rate limits, cache, circuit breaker, guarded HTTP client). The integration tests go from the API through the plan, the queue and the worker to the evidence store, and assert that no job failed or needed a second attempt |
+| 3 | No module maintains its own incompatible evidence system | Modules store nothing (ADR-026): profiles are computed from evidence rows, every fact cites evidence ids, and the tests open each cited record through the evidence API; coverage comes from the evidence's transformation history; simulated evidence is left out and counted (`test_simulated_evidence_never_enters_a_profile`); case rules hide profiles exactly as they hide evidence (`test_profiles_respect_case_visibility`) |
+| 4 | Phone and username caveats | Phone caveats are in every observation (`test_phone_numbers_offline`) and profile (`test_email_asn_and_phone_profiles`, and the browser journey: "Nothing here identifies the subscriber"); username matches are candidates in every observation and profile (`test_ip_and_username_profiles`) |
+
+**Status.** Every criterion is met. Five modules were asked for; the IP module
+also covers autonomous systems, so there are six. What each module does not do
+yet waits for keyed sources: breach and reputation data for email, internet-wide
+scan data for IP addresses, passive DNS and historical registration data for
+domains (Phase 5), and more username platforms (Phase 9). Details in the Phase 4
+report in [CHANGELOG](../CHANGELOG.md).
 
 ## Phase 5 — Internet asset providers
 

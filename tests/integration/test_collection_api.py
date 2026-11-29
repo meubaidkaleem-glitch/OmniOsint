@@ -14,6 +14,7 @@ from omniosint.core.config import Settings
 from omniosint.core.paths import AppPaths
 from omniosint.core.timeutil import isoformat, utcnow
 from tests.helpers import (
+    REAL_ADAPTERS,
     USER_PASSWORD,
     ApiUser,
     create_user,
@@ -360,8 +361,17 @@ async def test_active_operation_through_the_api(
 
 # --------------------------------------------------------------------------- providers
 async def test_adapters_and_health(client: httpx.AsyncClient, admin: ApiUser) -> None:
-    adapters = (await get(client, admin, "/providers/adapters")).json()["items"]
-    (simulated,) = adapters
+    adapters = {
+        item["id"]: item
+        for item in (await get(client, admin, "/providers/adapters")).json()["items"]
+    }
+    assert set(adapters) == REAL_ADAPTERS | {"simulated"}
+    # Offline mode (as in every test): network adapters say why they cannot run;
+    # local ones can.
+    assert adapters["libphonenumber"]["status"] == "available"
+    dns = adapters["dns"]
+    assert dns["status"] == "disabled" and "offline mode" in dns["message"]
+    simulated = adapters["simulated"]
     assert (
         simulated["id"] == "simulated"
         and simulated["status"] == "available"

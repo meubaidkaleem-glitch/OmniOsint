@@ -51,11 +51,11 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 
 | # | Module | Phase | Status | Key constraints carried from the brief |
 |---|---|---|---|---|
-| 1 | Email | 4 | Planned | No mailbox access, password discovery or account recovery abuse |
-| 2 | Phone | 4 | Planned | No subscriber identity, live tracking or private-account access |
-| 3 | Username | 4 | Planned | Matches are candidate associations, never proof of identity |
-| 4 | Domain | 4 | Planned | |
-| 5 | IP | 4 | Planned | Geolocation is an estimate, never a physical address |
+| 1 | Email | 4 | Partial — the address's domain and how it receives and protects mail (MX, mail provider inferred, SPF, DMARC, DKIM at known selectors, MTA-STS, TLS reporting); breach exposure and reputation need keyed services (Phase 5 onward) | No mailbox access, password discovery or account recovery abuse; whether a mailbox exists is never checked |
+| 2 | Phone | 4 | Partial — validity, formats, number type, range area, time zones and original range carrier, computed offline by libphonenumber; carrier lookups through keyed services later | No subscriber identity, live tracking or private-account access; every result carries these caveats |
+| 3 | Username | 4 | Partial — public profiles on seven platforms with official APIs (GitHub, GitLab, Codeberg, Hacker News, Keybase with its signed proofs, Bluesky, mastodon.social); more platforms in Phase 9 | Matches are candidate associations, never proof of identity; every result says so |
+| 4 | Domain | 4 | Partial — DNS records, RDAP registration (registrar referral followed), email security, certificate transparency (crt.sh, Cert Spotter), Wayback captures, DNS and mail hosting inferred from records; keyed sources (passive DNS, historical WHOIS) in Phase 5 | Certificate names are not proof a host exists |
+| 5 | IP | 4 | Partial — RDAP network and holder, reverse DNS, routing and prefix (RIPEstat), approximate location with its precision, names seen resolving to it; autonomous systems: registration, routing and announced prefixes; internet-wide scan data in Phase 5 | Geolocation is an estimate, never a physical address; private and reserved addresses are never sent anywhere |
 | 6 | Internet-wide assets | 5 | Planned | Official APIs only; no invented endpoints; paid features stated |
 | 7 | Network topology | 8 | Planned | Internal discovery only inside an approved scope |
 | 8 | Social and public profile | 9 | Planned | Official APIs and compliant public collection only |
@@ -101,9 +101,13 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 
 See [PROVIDERS](PROVIDERS.md). The provider framework exists (Phase 2): the
 adapter contract, registry, rate limits, circuit breaker, timeouts, cache and
-guarded HTTP client. No real provider is integrated yet; the catalogue is
-loaded from `config/providers.yaml` and shown as planned. The only adapter is
-the simulated provider used for testing, which is off by default.
+guarded HTTP client. Phase 4 integrated 14 providers that need no paid account
+(DNS, RDAP, crt.sh, Cert Spotter, Wayback Machine, RIPEstat, libphonenumber and
+seven platform profile APIs); Cert Spotter, GitHub and GitLab accept an
+optional key for higher limits. Offline mode turns off everything that uses the
+network. The rest of the catalogue is shown as planned; keyed providers arrive
+in Phases 5 and 6. The simulated provider used for testing remains, off by
+default.
 
 ## Case management, monitoring, workflows, reporting
 
@@ -131,11 +135,11 @@ the simulated provider used for testing, which is off by default.
 | First-run setup, sign-in, account settings | 1 | Available |
 | Dashboard | 1 to 3 | Partial — system health, module availability, activity, collection, evidence and investigation figures, recent investigations; verified findings and reviews in Phase 7, alerts in Phase 11 |
 | Administration: users, roles, scopes, audit log, system status | 1 and 2 | Available |
-| Integrations (provider control centre) | 1 and 2 | Partial — catalogue, the adapters that exist and their health checks; keys and quotas when keyed integrations arrive |
-| Universal search, collection history, evidence pages | 2 | Partial — the whole pipeline works, but only the simulated provider can collect until real integrations arrive (Phases 4 to 6) |
+| Integrations (provider control centre) | 1, 2 and 4 | Partial — catalogue, the 14 adapters and their health checks, each saying when offline mode turns it off; optional keys are stored with `omniosint secrets set`; entering keys in the interface and quotas arrive with the keyed integrations (Phase 5) |
+| Universal search, collection history, evidence pages | 2 | Partial — collects from the 14 Phase 4 providers; more sources arrive with Phases 5 to 9, uploads in Phase 9 and questions in Phase 10 |
 | Investigation workspace | 3 | Partial — eight of the ten tabs work (Overview, Entities, Results, Timeline, Evidence, Notes, Tasks, Activity); Graph arrives in Phase 7 and Reports in Phase 13 |
 | Result views | 3 | Partial — table, card, timeline and evidence views with search, filters, sorting, pagination, column selection, CSV export and comparison of investigations; graph view in Phase 7, map view in Phase 9 |
-| Module workspaces | 4 to 9 | Planned |
+| Module workspaces | 4 to 9 | Partial — Identity Intelligence (email, phone, username) and Infrastructure Intelligence (domain, IP, autonomous system): lookup, collection from the module's own sources, and profiles whose every statement cites its evidence (Phase 4); the other sections in their phases |
 | Relationship graph workspace | 7 | Planned |
 | Map workspace | 9 | Planned |
 | AI investigation centre | 10 | Planned |
