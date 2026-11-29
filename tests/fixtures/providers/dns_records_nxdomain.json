@@ -1,0 +1,98 @@
+{
+ "recorded_at": "2026-11-28T20:50:29.905701Z",
+ "adapter": "dns",
+ "capability": "dns.records",
+ "input": "omniosint-nonexistent-4f9c2a.com",
+ "type": "domain",
+ "options": {},
+ "interactions": [
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "omniosint-nonexistent-4f9c2a.com",
+    "CNAME"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAHG9tbmlvc2ludC1ub25leGlzdGVudC00ZjljMmEDY29tAAAFAAHAKQAGAAEAAAOEAD0BYQxndGxkLXNlcnZlcnMDbmV0AAVuc3RsZAx2ZXJpc2lnbi1ncnPAKWsLPnYAAAcIAAADhAAJOoAAAAOE"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "omniosint-nonexistent-4f9c2a.com",
+    "MX"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAHG9tbmlvc2ludC1ub25leGlzdGVudC00ZjljMmEDY29tAAAPAAHAKQAGAAEAAAOEAD0BYQxndGxkLXNlcnZlcnMDbmV0AAVuc3RsZAx2ZXJpc2lnbi1ncnPAKWsLPnYAAAcIAAADhAAJOoAAAAOE"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "omniosint-nonexistent-4f9c2a.com",
+    "AAAA"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAHG9tbmlvc2ludC1ub25leGlzdGVudC00ZjljMmEDY29tAAAcAAHAKQAGAAEAAAOEAD0BYQxndGxkLXNlcnZlcnMDbmV0AAVuc3RsZAx2ZXJpc2lnbi1ncnPAKWsLPoUAAAcIAAADhAAJOoAAAAOE"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "omniosint-nonexistent-4f9c2a.com",
+    "A"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAHG9tbmlvc2ludC1ub25leGlzdGVudC00ZjljMmEDY29tAAABAAHAKQAGAAEAAAOEAD0BYQxndGxkLXNlcnZlcnMDbmV0AAVuc3RsZAx2ZXJpc2lnbi1ncnPAKWsLPnYAAAcIAAADhAAJOoAAAAOE"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "omniosint-nonexistent-4f9c2a.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAHG9tbmlvc2ludC1ub25leGlzdGVudC00ZjljMmEDY29tAAAQAAHAKQAGAAEAAAOEAD0BYQxndGxkLXNlcnZlcnMDbmV0AAVuc3RsZAx2ZXJpc2lnbi1ncnPAKWsLPnYAAAcIAAADhAAJOoAAAAOE"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "omniosint-nonexistent-4f9c2a.com",
+    "NS"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAHG9tbmlvc2ludC1ub25leGlzdGVudC00ZjljMmEDY29tAAACAAHAKQAGAAEAAAOEAD0BYQxndGxkLXNlcnZlcnMDbmV0AAVuc3RsZAx2ZXJpc2lnbi1ncnPAKWsLPnYAAAcIAAADhAAJOoAAAAOE"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "omniosint-nonexistent-4f9c2a.com",
+    "SOA"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAHG9tbmlvc2ludC1ub25leGlzdGVudC00ZjljMmEDY29tAAAGAAHAKQAGAAEAAAOEAD0BYQxndGxkLXNlcnZlcnMDbmV0AAVuc3RsZAx2ZXJpc2lnbi1ncnPAKWsLPnYAAAcIAAADhAAJOoAAAAOE"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "omniosint-nonexistent-4f9c2a.com",
+    "CAA"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAHG9tbmlvc2ludC1ub25leGlzdGVudC00ZjljMmEDY29tAAEBAAHAKQAGAAEAAAOEAD0BYQxndGxkLXNlcnZlcnMDbmV0AAVuc3RsZAx2ZXJpc2lnbi1ncnPAKWsLPnYAAAcIAAADhAAJOoAAAAOE"
+  }
+ ]
+}

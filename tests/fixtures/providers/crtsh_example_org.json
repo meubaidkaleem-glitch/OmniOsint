@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-11-28T20:50:31.244614Z",
+ "adapter": "crtsh",
+ "capability": "crtsh.search",
+ "input": "example.org",
+ "type": "domain",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://crt.sh/?q=example.org&output=json&deduplicate=Y&exclude=expired",
+   "status": 200,
+   "content_type": "application/json",
+   "body_text": "[{\"issuer_ca_id\":413868,\"issuer_name\":\"C=US, O=SSL Corporation, CN=Cloudflare TLS Issuing ECC CA 3\",\"common_name\":\"example.org\",\"name_value\":\"*.example.org\\nexample.org\",\"id\":29653203136,\"not_before\":\"2026-09-26T22:05:05\",\"not_after\":\"2026-12-25T22:13:27\",\"serial_number\":\"0ffbc4fba7b8b237ecfda4bf0719133f\",\"result_count\":3},{\"issuer_ca_id\":413868,\"issuer_name\":\"C=US, O=SSL Corporation, CN=Cloudflare TLS Issuing ECC CA 3\",\"common_name\":\"example.org\",\"name_value\":\"*.example.org\\nexample.org\",\"id\":29597863421,\"not_before\":\"2026-09-26T21:48:22\",\"not_after\":\"2026-12-25T21:56:44\",\"serial_number\":\"09c678017c601c05ade15d0a776cb5b3\",\"result_count\":3},{\"issuer_ca_id\":204411,\"issuer_name\":\"C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication CA OV R36\",\"common_name\":\"example.com\",\"name_value\":\"example.org\\nwww.example.org\",\"id\":22853391369,\"not_before\":\"2025-12-02T00:00:00\",\"not_after\":\"2026-12-02T23:59:59\",\"serial_number\":\"531e16f0f28235b65cc7cd35a5f0710b\",\"result_count\":2}]"
+  }
+ ]
+}

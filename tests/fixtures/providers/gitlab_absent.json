@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-11-28T20:50:36.165867Z",
+ "adapter": "gitlab",
+ "capability": "gitlab.profile",
+ "input": "zzomniosintzz",
+ "type": "username",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://gitlab.com/api/v4/users?username=zzomniosintzz",
+   "status": 200,
+   "content_type": "application/json",
+   "body_text": "[]"
+  }
+ ]
+}

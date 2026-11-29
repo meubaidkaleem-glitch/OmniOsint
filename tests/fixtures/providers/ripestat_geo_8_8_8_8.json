@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-11-28T20:51:08.028129Z",
+ "adapter": "ripestat",
+ "capability": "ripestat.geolocation",
+ "input": "8.8.8.8",
+ "type": "ipv4",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://stat.ripe.net/data/maxmind-geo-lite/data.json?resource=8.8.8.8&sourceapp=omniosint",
+   "status": 200,
+   "content_type": "application/json; charset=utf-8",
+   "body_text": "{\"messages\":[],\"see_also\":[],\"version\":\"1.0\",\"data_call_name\":\"maxmind-geo-lite\",\"data_call_status\":\"supported\",\"cached\":true,\"query_id\":\"20261128205107-45828478-a67a-4d9a-ae5a-001f12b2007c\",\"process_time\":27,\"server_id\":\"app194\",\"build_version\":\"v0.12.3-2-2026.11.16\",\"pipeline\":\"1517264\",\"status\":\"ok\",\"status_code\":200,\"time\":\"2026-11-28T20:51:07.974046\",\"data\":{\"located_resources\":[{\"resource\":\"8.8.8.8/32\",\"locations\":[{\"country\":\"US\",\"city\":\"\",\"resources\":[\"8.8.8.0/23\"],\"latitude\":37.751,\"longitude\":-97.822,\"covered_percentage\":100.0}],\"unknown_percentage\":0}],\"unknown_percentage\":{\"v4\":0.0},\"result_time\":\"2026-11-27T21:45:15\",\"latest_time\":\"2026-11-27T21:45:15\",\"earliest_time\":\"2026-11-27T21:45:15\",\"parameters\":{\"resource\":\"8.8.8.8/32\",\"resolution\":null,\"cache\":null}}}"
+  }
+ ]
+}

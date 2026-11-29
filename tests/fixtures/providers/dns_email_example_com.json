@@ -1,0 +1,175 @@
+{
+ "recorded_at": "2026-11-28T20:50:30.073637Z",
+ "adapter": "dns",
+ "capability": "dns.email_security",
+ "input": "example.com",
+ "type": "domain",
+ "options": {},
+ "interactions": [
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "example.com",
+    "MX"
+   ],
+   "body_base64": "AACBgAABAAEAAAAAB2V4YW1wbGUDY29tAAAPAAHADAAPAAEAAACtAAMAAAA="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAIAAAAAB2V4YW1wbGUDY29tAAAQAAHADAAQAAEAAAEsAAwLdj1zcGYxIC1hbGzADAAQAAEAAAEsACEgX2sybjF5NHZ3M3F0YjRza2R4OWU3ZHh0OTdxcm1tcTk="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "_mta-sts.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAAAAQAACF9tdGEtc3RzB2V4YW1wbGUDY29tAAAQAAHAFQAGAAEAAAcIADIHZWxsaW90dAJucwpjbG91ZGZsYXJlwB0DZG5zwD2QTkw2AAAnEAAACWAACTqAAAAHCA=="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "_dmarc.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAABl9kbWFyYwdleGFtcGxlA2NvbQAAEAABwAwAEAABAAABLAArKnY9RE1BUkMxO3A9cmVqZWN0O3NwPXJlamVjdDthZGtpbT1zO2FzcGY9cw=="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "_smtp._tls.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAAAAQAABV9zbXRwBF90bHMHZXhhbXBsZQNjb20AABAAAcAXAAYAAQAABwgAMgdlbGxpb3R0Am5zCmNsb3VkZmxhcmXAHwNkbnPAP5BOTDYAACcQAAAJYAAJOoAAAAcI"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "default._domainkey.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAAB2RlZmF1bHQKX2RvbWFpbmtleQdleGFtcGxlA2NvbQAAEAABwAwAEAABAAABLAAMC3Y9REtJTTE7IHA9"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "google._domainkey.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAABmdvb2dsZQpfZG9tYWlua2V5B2V4YW1wbGUDY29tAAAQAAHADAAQAAEAAAEsAAwLdj1ES0lNMTsgcD0="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "dkim._domainkey.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAABGRraW0KX2RvbWFpbmtleQdleGFtcGxlA2NvbQAAEAABwAwAEAABAAABLAAMC3Y9REtJTTE7IHA9"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "selector1._domainkey.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAACXNlbGVjdG9yMQpfZG9tYWlua2V5B2V4YW1wbGUDY29tAAAQAAHADAAQAAEAAAEsAAwLdj1ES0lNMTsgcD0="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "selector2._domainkey.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAACXNlbGVjdG9yMgpfZG9tYWlua2V5B2V4YW1wbGUDY29tAAAQAAHADAAQAAEAAAEsAAwLdj1ES0lNMTsgcD0="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "k1._domainkey.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAAAmsxCl9kb21haW5rZXkHZXhhbXBsZQNjb20AABAAAcAMABAAAQAAASwADAt2PURLSU0xOyBwPQ=="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "s1._domainkey.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAAAnMxCl9kb21haW5rZXkHZXhhbXBsZQNjb20AABAAAcAMABAAAQAAASwADAt2PURLSU0xOyBwPQ=="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "s2._domainkey.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAAAnMyCl9kb21haW5rZXkHZXhhbXBsZQNjb20AABAAAcAMABAAAQAAASwADAt2PURLSU0xOyBwPQ=="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "mail._domainkey.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAABG1haWwKX2RvbWFpbmtleQdleGFtcGxlA2NvbQAAEAABwAwAEAABAAABLAAMC3Y9REtJTTE7IHA9"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "mxvault._domainkey.example.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAAB214dmF1bHQKX2RvbWFpbmtleQdleGFtcGxlA2NvbQAAEAABwAwAEAABAAABLAAMC3Y9REtJTTE7IHA9"
+  }
+ ]
+}

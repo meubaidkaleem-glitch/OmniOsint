@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-11-28T20:50:37.722433Z",
+ "adapter": "bluesky",
+ "capability": "bluesky.profile",
+ "input": "zzomniosintzz",
+ "type": "username",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=zzomniosintzz.bsky.social",
+   "status": 400,
+   "content_type": "application/json; charset=utf-8",
+   "body_text": "{\"error\":\"InvalidRequest\",\"message\":\"Profile not found\"}"
+  }
+ ]
+}

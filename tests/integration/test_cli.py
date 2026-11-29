@@ -21,6 +21,8 @@ def cli_env(home: Path, database_url: str | None = None, **extra: str) -> dict[s
     environment["OMNIOSINT_HOME"] = str(home)
     environment["OMNIOSINT_ENVIRONMENT"] = "test"
     environment["PYTHONIOENCODING"] = "utf-8"
+    # Commands never reach real services in tests; a test can override this.
+    environment["OMNIOSINT_COLLECTION__OFFLINE_MODE"] = "true"
     for key, value in FAST_ARGON2.items():
         environment[f"OMNIOSINT_AUTH__{key.upper()}"] = str(value)
     if database_url:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -32,7 +33,15 @@ def _retry_after(response: HttpResponse) -> float | None:
     value = response.headers.get("retry-after")
     if value is not None and value.strip().isdigit():
         return float(value.strip())
+    reset = response.headers.get("x-ratelimit-reset")
+    if reset is not None and reset.strip().isdigit():
+        # An epoch time (GitHub and others): wait until then.
+        return max(0.0, float(reset.strip()) - time.time())
     return None
+
+
+def _limit_exhausted(response: HttpResponse) -> bool:
+    return str(response.headers.get("x-ratelimit-remaining", "")).strip() == "0"
 
 
 def check_status(
@@ -42,7 +51,7 @@ def check_status(
     status = response.status_code
     if 200 <= status < 300 or status in allow:
         return
-    if status == 429:
+    if status == 429 or (status == 403 and _limit_exhausted(response)):
         raise ProviderRateLimited(
             f"{name} asked to slow down (HTTP 429).", retry_after=_retry_after(response)
         )

@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-11-28T20:50:37.099012Z",
+ "adapter": "keybase",
+ "capability": "keybase.profile",
+ "input": "zzomniosintzz",
+ "type": "username",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://keybase.io/_/api/1.0/user/lookup.json?usernames=zzomniosintzz&fields=basics%2Cprofile%2Cproofs_summary",
+   "status": 200,
+   "content_type": "application/json; charset=utf-8",
+   "body_text": "{\"status\":{\"code\":0,\"name\":\"OK\"},\"them\":[null]}"
+  }
+ ]
+}

@@ -1,0 +1,175 @@
+{
+ "recorded_at": "2026-11-28T20:50:30.157589Z",
+ "adapter": "dns",
+ "capability": "dns.email_security",
+ "input": "postmaster@gmail.com",
+ "type": "email",
+ "options": {},
+ "interactions": [
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAUAAAAABWdtYWlsA2NvbQAAEAABwAwAEAABAAABLABEQ3lhaG9vLXZlcmlmaWNhdGlvbi1rZXk9K2Vad0lQU2dSeGtBVXpEdHFUOFFoaytqNEExSkY2Vi93dEdveUdUa0VMWT3ADAAQAAEAAAEsAEFAZ2xvYmFsc2lnbi1zbWltZS1kdj1DRFlYK1hGSFV3MndtbDYvR2I4KzU5QnNIMzFLelVyNmMxbDJCUHZxS1g4PcAMABAAAQAAASwAISBfbjM2NXR4a255eGF4bW15eW43Y3p6dWd6dWlhcDQ3OcAMABAAAQAAASwAREN5YWhvby12ZXJpZmljYXRpb24ta2V5PWRLWXdmVmJheGF0bWNYaVh5NkxEQXhNUmlycXBPcTV0ajk4aUp2OXFXVms9wAwAEAABAAABLAAgH3Y9c3BmMSByZWRpcmVjdD1fc3BmLmdvb2dsZS5jb20="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "gmail.com",
+    "MX"
+   ],
+   "body_base64": "AACBgAABAAUAAAAABWdtYWlsA2NvbQAADwABwAwADwABAAAE9QAgACgEYWx0NA1nbWFpbC1zbXRwLWluAWwGZ29vZ2xlwBLADAAPAAEAAAT1AAkACgRhbHQxwC7ADAAPAAEAAAT1AAkAFARhbHQywC7ADAAPAAEAAAT1AAQABcAuwAwADwABAAAE9QAJAB4EYWx0M8Au"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "_dmarc.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAABl9kbWFyYwVnbWFpbANjb20AABAAAcAMABAAAQAAAlgASEd2PURNQVJDMTsgcD1ub25lOyBzcD1xdWFyYW50aW5lOyBydWE9bWFpbHRvOm1haWxhdXRoLXJlcG9ydHNAZ29vZ2xlLmNvbQ=="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "_mta-sts.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAACF9tdGEtc3RzBWdtYWlsA2NvbQAAEAABwAwAEAABAAABLAAdHHY9U1RTdjE7IGlkPTIwMTkwNDI5VDAxMDEwMTs="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "_smtp._tls.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABAAEAAAAABV9zbXRwBF90bHMFZ21haWwDY29tAAAQAAHADAAQAAEAAAEsAC0sdj1UTFNSUFR2MTtydWE9bWFpbHRvOnN0cy1yZXBvcnRzQGdvb2dsZS5jb20="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "default._domainkey.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAB2RlZmF1bHQKX2RvbWFpbmtleQVnbWFpbANjb20AABAAAcAfAAYAAQAAADwALQNuczEGZ29vZ2xlwCUJZG5zLWFkbWluwD49dsweAAADhAAAA4QAAAcIAAAAPA=="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "google._domainkey.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgwABAAAAAQAABmdvb2dsZQpfZG9tYWlua2V5BWdtYWlsA2NvbQAAEAABwB4ABgABAAAAPAAtA25zMQZnb29nbGXAJAlkbnMtYWRtaW7APT12zB4AAAOEAAADhAAABwgAAAA8"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "dkim._domainkey.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgwABAAAAAQAABGRraW0KX2RvbWFpbmtleQVnbWFpbANjb20AABAAAcAcAAYAAQAAADwALQNuczEGZ29vZ2xlwCIJZG5zLWFkbWluwDs9dsweAAADhAAAA4QAAAcIAAAAPA=="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "selector2._domainkey.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgwABAAAAAQAACXNlbGVjdG9yMgpfZG9tYWlua2V5BWdtYWlsA2NvbQAAEAABwCEABgABAAAAPAAtA25zMQZnb29nbGXAJwlkbnMtYWRtaW7AQD19e+oAAAOEAAADhAAABwgAAAA8"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "selector1._domainkey.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgwABAAAAAQAACXNlbGVjdG9yMQpfZG9tYWlua2V5BWdtYWlsA2NvbQAAEAABwCEABgABAAAAPAAtA25zMQZnb29nbGXAJwlkbnMtYWRtaW7AQD12zB4AAAOEAAADhAAABwgAAAA8"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "s2._domainkey.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAAnMyCl9kb21haW5rZXkFZ21haWwDY29tAAAQAAHAGgAGAAEAAAA8AC0DbnMxBmdvb2dsZcAgCWRucy1hZG1pbsA5PX176gAAA4QAAAOEAAAHCAAAADw="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "k1._domainkey.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAAmsxCl9kb21haW5rZXkFZ21haWwDY29tAAAQAAHAGgAGAAEAAAA8AC0DbnMxBmdvb2dsZcAgCWRucy1hZG1pbsA5PXbMHgAAA4QAAAOEAAAHCAAAADw="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "s1._domainkey.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAAnMxCl9kb21haW5rZXkFZ21haWwDY29tAAAQAAHAGgAGAAEAAAA8AC0DbnMxBmdvb2dsZcAgCWRucy1hZG1pbsA5PXbMHgAAA4QAAAOEAAAHCAAAADw="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "mail._domainkey.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgwABAAAAAQAABG1haWwKX2RvbWFpbmtleQVnbWFpbANjb20AABAAAcAcAAYAAQAAADwALQNuczEGZ29vZ2xlwCIJZG5zLWFkbWluwDs9fXvqAAADhAAAA4QAAAcIAAAAPA=="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "mxvault._domainkey.gmail.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgwABAAAAAQAAB214dmF1bHQKX2RvbWFpbmtleQVnbWFpbANjb20AABAAAcAfAAYAAQAAADwALQNuczEGZ29vZ2xlwCUJZG5zLWFkbWluwD49dsweAAADhAAAA4QAAAcIAAAAPA=="
+  }
+ ]
+}

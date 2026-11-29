@@ -1,0 +1,98 @@
+{
+ "recorded_at": "2026-11-28T20:50:29.796879Z",
+ "adapter": "dns",
+ "capability": "dns.records",
+ "input": "www.github.com",
+ "type": "domain",
+ "options": {},
+ "interactions": [
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "www.github.com",
+    "AAAA"
+   ],
+   "body_base64": "AACBgAABAAEAAQAAA3d3dwZnaXRodWIDY29tAAAcAAHADAAFAAEAAAE+AALAEMAQAAYAAQAAAasANQRkbnMxA3AwOAVuc29uZQNuZXQACmhvc3RtYXN0ZXLAQ2K7sjcAAKjAAAAcIAASdQAAAA4Q"
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "www.github.com",
+    "CNAME"
+   ],
+   "body_base64": "AACBgAABAAEAAAAAA3d3dwZnaXRodWIDY29tAAAFAAHADAAFAAEAAAWmAALAEA=="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "www.github.com",
+    "NS"
+   ],
+   "body_base64": "AACBgAABAAkAAAAAA3d3dwZnaXRodWIDY29tAAACAAHADAAFAAEAAAWmAALAEMAQAAIAAQAADhAAFARkbnMyA3AwOAVuc29uZQNuZXQAwBAAAgABAAAOEAAHBGRuczTAP8AQAAIAAQAADhAAEwZucy01MjAJYXdzZG5zLTAxwEnAEAACAAEAAA4QAAcEZG5zMcA/wBAAAgABAAAOEAAHBGRuczPAP8AQAAIAAQAADhAAFwducy0xMjgzCWF3c2Rucy0zMgNvcmcAwBAAAgABAAAOEAATBm5zLTQyMQlhd3NkbnMtNTLAF8AQAAIAAQAADhAAGQducy0xNzA3CWF3c2Rucy0yMQJjbwJ1awA="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "www.github.com",
+    "MX"
+   ],
+   "body_base64": "AACBgAABAAIAAAAAA3d3dwZnaXRodWIDY29tAAAPAAHADAAFAAEAAAWmAALAEMAQAA8AAQAAASwAJwAACmdpdGh1Yi1jb20EbWFpbApwcm90ZWN0aW9uB291dGxvb2vAFw=="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "www.github.com",
+    "A"
+   ],
+   "body_base64": "AACBgAABAAIAAAAAA3d3dwZnaXRodWIDY29tAAABAAHADAAFAAEAAAylAALAEMAQAAEAAQAAADwABIxScgQ="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "www.github.com",
+    "SOA"
+   ],
+   "body_base64": "AACBgAABAAIAAAAAA3d3dwZnaXRodWIDY29tAAAGAAHADAAFAAEAAAWmAALAEMAQAAYAAQAAA4QASAducy0xNzA3CWF3c2Rucy0yMQJjbwJ1awARYXdzZG5zLWhvc3RtYXN0ZXIGYW1hem9uwBcAAAABAAAcIAAAA4QAEnUAAAFRgA=="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "www.github.com",
+    "CAA"
+   ],
+   "body_base64": "AACBgAABAAgAAAAAA3d3dwZnaXRodWIDY29tAAEBAAHADAAFAAEAAAr9AALAEMAQAQEAAQAADhAAGgAJaXNzdWV3aWxkbGV0c2VuY3J5cHQub3JnwBABAQABAAAOEAAVAAVpc3N1ZWdsb2JhbHNpZ24uY29twBABAQABAAAOEAAWAAVpc3N1ZWxldHNlbmNyeXB0Lm9yZ8AQAQEAAQAADhAAFgAJaXNzdWV3aWxkc2VjdGlnby5jb23AEAEBAAEAAA4QABMABWlzc3VlZGlnaWNlcnQuY29twBABAQABAAAOEAASAAVpc3N1ZXNlY3RpZ28uY29twBABAQABAAAOEAAXAAlpc3N1ZXdpbGRkaWdpY2VydC5jb20="
+  },
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "www.github.com",
+    "TXT"
+   ],
+   "body_base64": "AACBgAABABkAAAAAA3d3dwZnaXRodWIDY29tAAAQAAHADAAFAAEAAAylAALAEMAQABAAAQAAASwAOzprcmlzcC1kb21haW4tdmVyaWZpY2F0aW9uPVpseWlLN1hMaG5hb1VRYjJocGFrMVBMWTdkRmtsMVdFwBAAEAABAAABLAAfHlRBSUxTQ0FMRS14T3pvRHZGVXpacjVZWVZDUUZ1RMAQABAAAQAAASwARURnb29nbGUtc2l0ZS12ZXJpZmljYXRpb249VVRNLTNha01ndWJwNnRRdGdFdUFrWU5ZTHlZQXZwVG5uU3JETVdvRFIzb8AQABAAAQAAASwAPz5hbnRocm9waWMtZG9tYWluLXZlcmlmaWNhdGlvbi00YXo3cW49aWY4WVd1UlJxd0x5Y0dKRG9vdW16SHR4bcAQABAAAQAAASwAOThzaG9waWZ5LXZlcmlmaWNhdGlvbi1jb2RlPXQxWVB3Y212bnhaeUJ5Y2FDcGsxTVB5V29Gczcyb8AQABAAAQAAASwAPDtjdXJzb3ItZG9tYWluLXZlcmlmaWNhdGlvbi1ndGZ3bXQ9MXJmTE90aVRuZ1g1UVN4RDVIdk5LVHZtM8AQABAAAQAAASwALi1kb2N1c2lnbj0wODcwOThlMy0zZDQ2LTQ3YjctOWI0ZS04YTIzMDI4MTU0Y2TAEAAQAAEAAAEsACAfMDBEZDAwMDAwMDBoSEUwPTFUQktnMDAwMDAwVE4ycsAQABAAAQAAASwARURnb29nbGUtc2l0ZS12ZXJpZmljYXRpb249ODJMZTM0RmxndGQxNW9qWWhIbEdGXzZnNzJtdVNqYW1sTVZUaEJPSnBrc8AQABAAAQAAASwALi1qYW1mLXNpdGUtdmVyaWZpY2F0aW9uPVh0YVBOSVlnaEZfZV94UkRJOENqZ1HAEAAQAAEAAAEsAA4NTVM9bXM1ODcwNDQ0McAQABAAAQAAASwAVVRzdHJpcGUtdmVyaWZpY2F0aW9uPWY4OGVmMTczMjE2NjBhMDFiYWIxNjYwNDU0MTkyZTAxNGRlZmEyOWJhN2I4ZGU5NjMzYzY5ZDZiNDkxMjIxN2bAEAAQAAEAAAEsADg3bG9vbS1zaXRlLXZlcmlmaWNhdGlvbj1mMzc4NzE1NGYxMTU0Yjc4ODBlNzIwYTUxMWVhNjY0ZMAQABAAAQAAASwADg1NUz1tczQ0NDUyOTMywBAAEAABAAABLAA7Om1pcm8tdmVyaWZpY2F0aW9uPWQyZTE3NGZkYjAwYzcxZTBiY2Y1OGY4ZTU4YzNkYTJkZDgwZGNmYTnAEAAQAAEAAAEsADw7ZmFjZWJvb2stZG9tYWluLXZlcmlmaWNhdGlvbj0zOXh1NGp6bDdyb2k3eDBuOTNsZGt4amlhYXJ4NTDAEAAQAAEAAAEsACwrTVM9NkJGMDNFNkFGNUNCNjg5RTMxNUZCNjE5OTYwM0JBQkYyQzg4RDgwNcAQABAAAQAAASwANzZvcGVuYWktZG9tYWluLXZlcmlmaWNhdGlvbj1kdi0zbmgzM2VRd2Rrb3RNSUF6THJJRFZabzHAEAAQAAEAAAEsADw7c2VydmFsLWRvbWFpbi12ZXJpZmljYXRpb24teWRyeWhqPXFia2lFYWtwd0VwVHZIaDVmSWlDcXRhdWXAEAAQAAEAAAEsAF1cYWRvYmUtaWRwLXNpdGUtdmVyaWZpY2F0aW9uPWI5MmM5ZTk5OWFlZjgyNWVkYzM2ZTBhM2Q4NDdkMmRiYWQ1YjJmYzBlMDVjNzlkZGQ3YTE2MTM5YjQ4ZWNmNGLAEAAQAAEAAAEsAYH/dj1zcGYxIGlwNDoxOTIuMzAuMjUyLjAvMjIgaXA0OjE3Mi4xNzAuMTAuMjQwLzI4IGlwNDo0MC43OC4xNjIuMTkyLzI4IGlwNDoxNzIuMTcwLjMuNDgvMjggaW5jbHVkZTpzcGYucHJvdGVjdGlvbi5vdXRsb29rLmNvbSBpbmNsdWRlOl9uZXRibG9ja3MuZ29vZ2xlLmNvbSBpbmNsdWRlOl9uZXRibG9ja3MyLmdvb2dsZS5jb20gaW5jbHVkZTptYWlsLnplbmRlc2suY29tIGluY2x1ZGU6X3NwZi5zYWxlc2ZvcmNlLmNvbSBpbmNsdWRlOnNlcnZlcnMugG1jc3YubmV0IGluY2x1ZGU6bWt0b21haWwuY29tIGluY2x1ZGU6c2VuZGdyaWQubmV0IGlwNDo2Mi4yNTMuMjI3LjExNCBpcDQ6MTY2Ljc4LjY5LjE2OSBpcDQ6MTY2Ljc4LjY5LjE3MCBpcDQ6MTY2Ljc4LjcxLjEzMSB+YWxswBAAEAABAAABLABFRGNhbGVuZGx5LXNpdGUtdmVyaWZpY2F0aW9uPWF0MERRQVJpN0ladkp0WFFBV2hNcXBtSXpwdm9CTkY3YWFtNVZLS3hQwBAAEAABAAABLAArKmFwcGxlLWRvbWFpbi12ZXJpZmljYXRpb249UnlRaGR6VGw2WjZ4OFpQNMAQABAAAQAAASwAX15hdGxhc3NpYW4tZG9tYWluLXZlcmlmaWNhdGlvbj1qamd3OThBS3YyYWVvWUZ4aUwvVkZhb3lQa24zdW5kRXNzVFJ1TWc2Qy8zRnAvaXFoa1Y0SFZWN1dqWWxWZUY4"
+  }
+ ]
+}

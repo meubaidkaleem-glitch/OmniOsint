@@ -1,0 +1,24 @@
+{
+ "recorded_at": "2026-11-28T20:50:32.459893Z",
+ "adapter": "wayback",
+ "capability": "wayback.snapshots",
+ "input": "ripe.net",
+ "type": "domain",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://archive.org/wayback/available?url=ripe.net&timestamp=19900101",
+   "status": 200,
+   "content_type": "application/json",
+   "body_text": "{\"url\": \"ripe.net\", \"archived_snapshots\": {\"closest\": {\"status\": \"200\", \"available\": true, \"url\": \"http://web.archive.org/web/19970508135147/http://www.ripe.net:80/\", \"timestamp\": \"19970508135147\"}}, \"timestamp\": \"19900101\"}"
+  },
+  {
+   "method": "GET",
+   "url": "https://archive.org/wayback/available?url=ripe.net",
+   "status": 200,
+   "content_type": "application/json",
+   "body_text": "{\"url\": \"ripe.net\", \"archived_snapshots\": {\"closest\": {\"status\": \"200\", \"available\": true, \"url\": \"http://web.archive.org/web/20261125163932/https://www.ripe.net/\", \"timestamp\": \"20261125163932\"}}}"
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-11-28T20:51:02.562491Z",
+ "adapter": "rdap",
+ "capability": "rdap.domain",
+ "input": "omniosint-nonexistent-4f9c2a.com",
+ "type": "domain",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://rdap.verisign.com/com/v1/domain/omniosint-nonexistent-4f9c2a.com",
+   "status": 404,
+   "content_type": "application/rdap+json",
+   "body_text": ""
+  }
+ ]
+}

@@ -135,6 +135,20 @@ def organisation_of(entity: dict[str, Any]) -> str | None:
     return None
 
 
+def registrant_organisation(document: dict[str, Any]) -> tuple[str | None, dict[str, Any] | None]:
+    """The first registrant that is an organisation, and its entity.
+
+    Registries list maintainer and person objects as registrants too (RIPE does),
+    so the first registrant is not necessarily the holder.
+    """
+    registrants = with_role(document, "registrant")
+    for entity in registrants:
+        name = organisation_of(entity)
+        if name:
+            return name, entity
+    return None, (registrants[0] if registrants else None)
+
+
 def abuse_contact(document: dict[str, Any]) -> dict[str, Any]:
     for entity in with_role(document, "abuse"):
         card = vcard(entity)
@@ -501,8 +515,7 @@ class RdapProvider(IntelligenceProvider):
                 cidrs = [str(net) for net in ipaddress.summarize_address_range(start, end)][:8]
             except (ValueError, TypeError):
                 cidrs = []
-        holder_entity = next(iter(with_role(document, "registrant")), None)
-        holder = organisation_of(holder_entity) if holder_entity else None
+        holder, holder_entity = registrant_organisation(document)
         origins = [
             int(number)
             for number in document.get("arin_originas0_originautnums") or []
@@ -558,8 +571,7 @@ class RdapProvider(IntelligenceProvider):
         )
 
     def _autnum(self, indicator: Indicator, document: dict[str, Any], page: RawPage) -> Observation:
-        holder_entity = next(iter(with_role(document, "registrant")), None)
-        holder = organisation_of(holder_entity) if holder_entity else None
+        holder, holder_entity = registrant_organisation(document)
         events = events_of(document)
         related = (
             (RelatedEntity(type=EntityType.ORGANIZATION, value=holder, relation="as_holder"),)

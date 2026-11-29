@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-11-28T20:51:09.275846Z",
+ "adapter": "bluesky",
+ "capability": "bluesky.profile",
+ "input": "atproto",
+ "type": "username",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=atproto.bsky.social",
+   "status": 200,
+   "content_type": "application/json; charset=utf-8",
+   "body_text": "{\"did\":\"did:plc:hrln33aoqxc5kdnwknaq3aki\",\"handle\":\"atproto.bsky.social\",\"associated\":{\"lists\":0,\"feedgens\":0,\"starterPacks\":0,\"labeler\":false,\"activitySubscription\":{\"allowSubscriptions\":\"followers\"}},\"labels\":[],\"createdAt\":\"2023-04-13T17:43:42.227Z\",\"followersCount\":38,\"followsCount\":0,\"postsCount\":0}"
+  }
+ ]
+}

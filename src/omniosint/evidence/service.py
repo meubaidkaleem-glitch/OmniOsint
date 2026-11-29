@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -30,6 +31,7 @@ from omniosint.core.timeutil import isoformat
 from omniosint.database.models import Evidence, RawObject
 from omniosint.evidence.entities import canonical_value, upsert_entity
 from omniosint.evidence.objectstore import ObjectMissing, ObjectStore, ObjectStoreError
+from omniosint.indicators.types import EntityType
 from omniosint.providers.base import Observation
 
 log = structlog.get_logger(__name__)
@@ -57,6 +59,43 @@ class Provenance:
     collected_at: datetime
     simulated: bool
     investigation_id: uuid.UUID | None = None
+
+
+async def register_entities_in_order(
+    session: AsyncSession,
+    observations: Sequence[tuple[Observation, datetime]],
+    *,
+    simulated: bool,
+) -> None:
+    """Upsert every entity the observations name, sorted by type and key.
+
+    Concurrent jobs persist observations naming overlapping entities (a domain,
+    its addresses, its nameservers). Upserting them one observation at a time
+    takes row locks in a different order in each job and can deadlock; taking
+    them all first, in one global order, cannot. ``record_observation`` then
+    finds the rows already locked by this transaction.
+    """
+    wanted: dict[tuple[str, str], tuple[EntityType, str, datetime]] = {}
+
+    def add(entity_type: EntityType, value: str, display: str | None, when: datetime) -> None:
+        try:
+            key, canonical_display = canonical_value(entity_type, value)
+        except ValueError:
+            return
+        slot = (entity_type.value, key)
+        if slot not in wanted:
+            wanted[slot] = (entity_type, display or canonical_display, when)
+
+    for observation, collected_at in observations:
+        when = observation.observed_at or collected_at
+        add(observation.entity_type, observation.entity_value, observation.entity_display, when)
+        for item in observation.related:
+            add(item.type, item.value, item.display, when)
+    for entity_type_value, key in sorted(wanted):
+        entity_type, display, when = wanted[(entity_type_value, key)]
+        await upsert_entity(
+            session, entity_type, key, display, observed_at=when, simulated=simulated
+        )
 
 
 async def record_observation(

@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-11-28T20:51:08.996940Z",
+ "adapter": "gitlab",
+ "capability": "gitlab.profile",
+ "input": "gitlab",
+ "type": "username",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://gitlab.com/api/v4/users?username=gitlab",
+   "status": 200,
+   "content_type": "application/json",
+   "body_text": "[{\"id\":397121,\"username\":\"gitlab\",\"public_email\":\"\",\"name\":\"GitLab\",\"state\":\"active\",\"locked\":false,\"avatar_url\":\"https://gitlab.com/uploads/-/system/user/avatar/397121/ZGblzbGW_400x400.jpg?v=1795871573\",\"web_url\":\"https://gitlab.com/gitlab\"}]"
+  }
+ ]
+}

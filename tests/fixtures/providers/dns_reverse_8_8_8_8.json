@@ -1,0 +1,21 @@
+{
+ "recorded_at": "2026-11-28T20:50:29.947059Z",
+ "adapter": "dns",
+ "capability": "dns.reverse",
+ "input": "8.8.8.8",
+ "type": "ipv4",
+ "options": {},
+ "interactions": [
+  {
+   "method": "POST",
+   "url": "https://dns.google/dns-query",
+   "status": 200,
+   "content_type": "application/dns-message",
+   "dns_question": [
+    "8.8.8.8.in-addr.arpa",
+    "PTR"
+   ],
+   "body_base64": "AACBgAABAAEAAAAAATgBOAE4ATgHaW4tYWRkcgRhcnBhAAAMAAHADAAMAAEAAAwLAAwDZG5zBmdvb2dsZQA="
+  }
+ ]
+}

@@ -29,6 +29,7 @@ from typing import Any
 import structlog
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omniosint.audit.service import SYSTEM_ACTOR, record
@@ -46,7 +47,11 @@ from omniosint.database.models import (
     RawObject,
 )
 from omniosint.evidence.objectstore import ENCRYPTION, ObjectStore
-from omniosint.evidence.service import Provenance, record_observation
+from omniosint.evidence.service import (
+    Provenance,
+    record_observation,
+    register_entities_in_order,
+)
 from omniosint.indicators.types import EntityType, IndicatorType
 from omniosint.providers.base import Indicator, Operation
 from omniosint.providers.errors import (
@@ -61,6 +66,15 @@ from omniosint.scopes.rules import target_for
 from omniosint.scopes.service import load_view
 
 log = structlog.get_logger(__name__)
+
+# deadlock_detected, serialization_failure: the transaction can simply be run again.
+RETRYABLE_SQLSTATES = frozenset({"40P01", "40001"})
+PERSIST_ATTEMPTS = 3
+
+
+def _sqlstate(error: DBAPIError) -> str | None:
+    original = error.orig
+    return getattr(original, "sqlstate", None) or getattr(original, "pgcode", None)
 
 
 def worker_identity() -> str:
@@ -436,12 +450,23 @@ class Collector:
                 if item.created:
                     created.append(item.sha256)
                 stored.append(item)
-            async with self._db.session() as session:
-                job = await session.get(CollectionJob, job_id)
-                if job is None or job.status != "running" or job.lease_owner != self.owner:
-                    return
-                await self._persist(session, job, result, stored)
-                await session.commit()
+            for attempt in range(1, PERSIST_ATTEMPTS + 1):
+                try:
+                    async with self._db.session() as session:
+                        job = await session.get(CollectionJob, job_id)
+                        if job is None or job.status != "running" or job.lease_owner != self.owner:
+                            return
+                        await self._persist(session, job, result, stored)
+                        await session.commit()
+                    break
+                except DBAPIError as error:
+                    # Locks are taken in one global order, so a deadlock with another
+                    # job should not happen; if the database still reports one (or a
+                    # serialization failure), the whole transaction is safe to retry.
+                    if _sqlstate(error) not in RETRYABLE_SQLSTATES or attempt == PERSIST_ATTEMPTS:
+                        raise
+                    log.warning("collection.persist_retried", job_id=str(job_id), attempt=attempt)
+                    await asyncio.sleep(0.05 * attempt)
         except Exception:
             for sha256 in created:
                 self._store.delete(sha256)
@@ -460,7 +485,13 @@ class Collector:
         valid = result.normalization_error is None
         observations = result.observations or ()
         evidence_count = 0
-        for number, (page, item) in enumerate(zip(result.raw.pages, stored, strict=True), start=1):
+        # Row locks in one global order across jobs: raw responses by hash, then
+        # every entity by type and key (see register_entities_in_order).
+        raw_rows = {
+            item.sha256: (page, item) for page, item in zip(result.raw.pages, stored, strict=True)
+        }
+        for sha256 in sorted(raw_rows):
+            page, item = raw_rows[sha256]
             raw_row = insert(RawObject).values(
                 sha256=item.sha256,
                 size=item.size,
@@ -478,6 +509,16 @@ class Collector:
                     },
                 )
             )
+        if valid:
+            received = {
+                number: page.received_at for number, page in enumerate(result.raw.pages, start=1)
+            }
+            await register_entities_in_order(
+                session,
+                [(obs, received.get(obs.page, now)) for obs in observations],
+                simulated=simulated,
+            )
+        for number, (page, item) in enumerate(zip(result.raw.pages, stored, strict=True), start=1):
             page_observations = [obs for obs in observations if obs.page == number]
             row = CollectionResult(
                 job_id=job.id,
