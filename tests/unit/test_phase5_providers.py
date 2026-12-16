@@ -203,7 +203,8 @@ async def test_shodan_history_marks_older_banners() -> None:
     }
     assert by_version[(22, "8.9p1")].attributes["historical"] is False
     assert by_version[(22, "7.4")].attributes["historical"] is True
-    assert by_version[(8080, None)].attributes["historical"] is False, "its only banner"
+    # Its only banner, but the port is no longer in the host's port list.
+    assert by_version[(8080, None)].attributes["historical"] is True
 
 
 async def test_shodan_errors_and_absence() -> None:

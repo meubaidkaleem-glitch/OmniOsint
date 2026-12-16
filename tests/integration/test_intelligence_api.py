@@ -260,12 +260,29 @@ async def test_modules_report_their_sources(
     online = (await call(client, admin, "GET", "/intelligence/modules")).json()
     assert online["offline_mode"] is False
     modules = {item["key"]: item for item in online["items"]}
-    assert set(modules) == {"domain", "ip", "asn", "email", "phone", "username"}
+    assert set(modules) == {"domain", "ip", "asn", "email", "phone", "username", "exposure"}
     domain_sources = {
         item["capability_id"]: item["status"] for item in modules["domain"]["providers"]
     }
     assert domain_sources["dns.records"] == "available"
     assert not any(item["provider_id"] == "simulated" for item in modules["ip"]["providers"])
+    # Each module draws on its own sources: internet asset providers feed only the
+    # exposure module, which uses nothing else.
+    assert "shodan.host" not in {item["capability_id"] for item in modules["ip"]["providers"]}
+    exposure = {item["provider_id"]: item for item in modules["exposure"]["providers"]}
+    assert set(exposure) == {
+        "shodan_internetdb",
+        "shodan",
+        "censys",
+        "fofa",
+        "zoomeye",
+        "netlas",
+        "onyphe",
+    }
+    assert exposure["shodan_internetdb"]["status"] == "available"
+    assert exposure["shodan_internetdb"]["verified_live"] is True
+    assert exposure["shodan"]["status"] == "not_configured"
+    assert exposure["shodan"]["verified_live"] is False
 
     offline_app = create_app(make_settings(app_paths, clean_database), paths=app_paths)
     async with offline_app.router.lifespan_context(offline_app):

@@ -867,7 +867,7 @@ async def username_sections(
     return [accounts, proofs]
 
 
-BUILDERS = {
+BUILDERS: dict[str, Any] = {
     "domain": domain_sections,
     "ip": ip_sections,
     "asn": asn_sections,
@@ -1021,3 +1021,13 @@ def as_dict(profile: Profile) -> dict[str, Any]:
         "simulated_left_out": profile.simulated_left_out,
         "generated_at": isoformat(profile.generated_at),
     }
+
+
+def _register_exposure() -> None:
+    # Imported last: the exposure builder uses this module's building blocks.
+    from omniosint.intelligence.exposure import exposure_sections
+
+    BUILDERS["exposure"] = exposure_sections
+
+
+_register_exposure()

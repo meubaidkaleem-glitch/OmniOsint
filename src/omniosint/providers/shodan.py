@@ -236,7 +236,9 @@ class ShodanProvider(IntelligenceProvider):
                 original=compact({key: document.get(key) for key in ("org", "isp", "asn", "os")}),
             )
         ]
-        # With history, the newest banner of each port is current; older ones are history.
+        # With history, a banner is current when it is the newest of its port and the
+        # port is still in the host's port list; everything else is history.
+        open_now = {port for port in map(port_of, document.get("ports") or []) if port}
         newest: dict[tuple[int, str | None], Any] = {}
         for banner in banners:
             port = port_of(banner.get("port"))
@@ -270,7 +272,8 @@ class ShodanProvider(IntelligenceProvider):
                     vulnerabilities=banner.get("vulns"),
                     tags=banner.get("tags"),
                     seen_at=banner.get("timestamp"),
-                    historical=history and seen is not None and seen != newest.get(key),
+                    historical=history
+                    and ((seen is not None and seen != newest.get(key)) or port not in open_now),
                     source_url=page.source_url,
                     raw_pointer=f"/pages/0/data/{index}",
                     provider_object_id=text_of(shodan_meta.get("id"), 128),
