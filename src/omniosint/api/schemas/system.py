@@ -181,6 +181,18 @@ class CaseShortcut(BaseModel):
     updated_at: datetime
 
 
+class ProviderQuotaOut(BaseModel):
+    """What a provider said was left at its last health check."""
+
+    provider_id: str
+    name: str
+    plan: str | None
+    remaining: float | None
+    limit: float | None
+    unit: str | None
+    checked_at: datetime | None
+
+
 class DashboardResponse(BaseModel):
     generated_at: datetime
     health: DashboardHealth
@@ -194,6 +206,11 @@ class DashboardResponse(BaseModel):
     )
     activity_scope: Literal["all", "own"] = Field(
         description="`all` for users who may read the audit trail, otherwise only their own."
+    )
+    provider_quotas: list[ProviderQuotaOut] = Field(
+        default_factory=list,
+        description="Each provider's quota as its last health check reported it (with "
+        "`collection:read`). Only providers that report a quota are listed.",
     )
 
 

@@ -81,6 +81,7 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/internet-assets",
     icon: Radar,
     group: "Intelligence",
+    permission: "evidence:read",
   },
   {
     key: "network_topology",

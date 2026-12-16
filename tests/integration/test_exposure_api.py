@@ -205,6 +205,14 @@ async def test_keys_are_set_by_administrators_and_never_shown(
 
     health = (await call(client, admin, "POST", "/providers/shodan/health")).json()
     assert health["status"] == "ok" and health["quota"]["remaining"] == 87
+    dashboard = (await call(client, admin, "GET", "/dashboard")).json()
+    [quota] = dashboard["provider_quotas"]
+    assert (quota["provider_id"], quota["plan"], quota["remaining"], quota["limit"]) == (
+        "shodan",
+        "dev",
+        87,
+        100,
+    )
 
     removed = await call(client, admin, "DELETE", f"/providers/shodan/credentials/{shodan.KEY}")
     assert removed.json()["configured"] is False

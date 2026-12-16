@@ -41,6 +41,7 @@ const BUILT_SECTIONS = new Set([
   "investigations",
   "identity",
   "infrastructure",
+  "internet_assets",
   "integrations",
   "administration",
 ]);
@@ -100,6 +101,8 @@ export const routes: RouteObject[] = [
       { path: "identity/:entityId", element: <ProfilePage section="identity" /> },
       { path: "infrastructure", element: <IntelligencePage section="infrastructure" key="infrastructure" /> },
       { path: "infrastructure/:entityId", element: <ProfilePage section="infrastructure" /> },
+      { path: "internet-assets", element: <IntelligencePage section="internet_assets" key="internet_assets" /> },
+      { path: "internet-assets/:entityId", element: <ProfilePage section="internet_assets" module="exposure" /> },
       {
         path: "search",
         element: <SearchLayout />,

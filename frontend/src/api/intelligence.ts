@@ -5,7 +5,7 @@ import type { EntityList, ModuleList, ProfileOut } from "@/api/types";
 
 export const intelligenceKeys = {
   modules: ["intelligence", "modules"] as const,
-  profile: (entityId: string) => ["intelligence", "profile", entityId] as const,
+  profile: (entityId: string, module?: string) => ["intelligence", "profile", entityId, module ?? ""] as const,
   lookup: (module: string, value: string) => ["intelligence", "lookup", module, value] as const,
   recent: (types: readonly string[]) => ["intelligence", "recent", ...types] as const,
 };
@@ -18,10 +18,12 @@ export function useModules() {
   });
 }
 
-export function useProfile(entityId: string) {
+/** An entity's profile in `module`, or in its main module when none is given. */
+export function useProfile(entityId: string, module?: string) {
   return useQuery({
-    queryKey: intelligenceKeys.profile(entityId),
-    queryFn: ({ signal }) => api.get<ProfileOut>(`/intelligence/profiles/${entityId}`, undefined, signal),
+    queryKey: intelligenceKeys.profile(entityId, module),
+    queryFn: ({ signal }) =>
+      api.get<ProfileOut>(`/intelligence/profiles/${entityId}`, module ? { module } : undefined, signal),
     enabled: Boolean(entityId),
   });
 }

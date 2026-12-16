@@ -13,7 +13,7 @@ import { Badge, PageHeader, Panel, Skeleton } from "@/components/ui/surface";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { JOB_STATUS, REQUEST_STATUS, statusOf } from "@/lib/collection";
 import { formatDateTime } from "@/lib/format";
-import { COVERAGE_STATUS, safeUrl } from "@/lib/intelligence";
+import { COVERAGE_STATUS, SECTION_PATH, safeUrl, sectionProfilePath, type IntelligenceSection } from "@/lib/intelligence";
 
 const TONE: Record<string, "ok" | "warn" | "danger"> = { good: "ok", warn: "warn", bad: "danger" };
 const UNSETTLED = new Set(["queued", "running", "awaiting_approval"]);
@@ -205,12 +205,12 @@ function RequestProgress({ requestId, onSettled }: { requestId: string; onSettle
   );
 }
 
-export function ProfilePage({ section }: { section: "identity" | "infrastructure" }) {
+export function ProfilePage({ section, module }: { section: IntelligenceSection; module?: string }) {
   const { features } = useShell();
   const { entityId = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const requestId = params.get("request");
-  const profile = useProfile(entityId);
+  const profile = useProfile(entityId, module);
   const client = useQueryClient();
 
   if (profile.isPending) return <Skeleton className="h-64" />;
@@ -219,7 +219,7 @@ export function ProfilePage({ section }: { section: "identity" | "infrastructure
   if (data.module.section !== section) {
     return (
       <Notice tone="info" title="This profile belongs to another section">
-        <Link className="text-accent hover:underline" to={`/${data.module.section}/${data.entity.id}`}>
+        <Link className="text-accent hover:underline" to={sectionProfilePath(data.module.section as IntelligenceSection, data.entity.id)}>
           Open it there
         </Link>
       </Notice>
@@ -230,7 +230,7 @@ export function ProfilePage({ section }: { section: "identity" | "infrastructure
     <>
       <PageHeader
         meta={
-          <Link className="hover:underline" to={`/${section}`}>
+          <Link className="hover:underline" to={SECTION_PATH[section]}>
             {features.get(section)?.title ?? section} · {data.entity.label}
           </Link>
         }
@@ -251,7 +251,7 @@ export function ProfilePage({ section }: { section: "identity" | "infrastructure
         <RequestProgress
           requestId={requestId}
           onSettled={() => {
-            void client.invalidateQueries({ queryKey: intelligenceKeys.profile(entityId) });
+            void client.invalidateQueries({ queryKey: intelligenceKeys.profile(entityId, module) });
             void client.invalidateQueries({ queryKey: ["intelligence", "recent"] });
           }}
         />
@@ -309,7 +309,7 @@ export function ProfilePage({ section }: { section: "identity" | "infrastructure
   );
 }
 
-function CollectAgain({ profile, section }: { profile: ProfileOut; section: string }) {
+function CollectAgain({ profile, section }: { profile: ProfileOut; section: IntelligenceSection }) {
   const can = useCan();
   const navigate = useNavigate();
   const modules = useModules();
@@ -336,7 +336,7 @@ function CollectAgain({ profile, section }: { profile: ProfileOut; section: stri
               force_refresh: true,
               providers: runnable.map((provider) => provider.provider_id),
             },
-            { onSuccess: (created) => void navigate(`/${section}/${entity.id}?request=${created.id}`) },
+            { onSuccess: (created) => void navigate(`${sectionProfilePath(section, entity.id)}?request=${created.id}`) },
           )
         }
       >

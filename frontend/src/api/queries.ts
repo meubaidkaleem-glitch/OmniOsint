@@ -14,6 +14,7 @@ import type {
   ClassificationOut,
   EvidenceDetailOut,
   EvidenceList,
+  CredentialOut,
   HealthOut,
   HistoryList,
   InputTypeList,
@@ -525,6 +526,30 @@ export function useAdapters(enabled = true) {
     queryKey: queryKeys.adapters,
     queryFn: ({ signal }) => api.get<AdapterList>("/providers/adapters", undefined, signal),
     enabled,
+  });
+}
+
+export function useSetCredential() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ provider, name, value }: { provider: string; name: string; value: string }) =>
+      api.put<CredentialOut>(`/providers/${provider}/credentials/${name}`, { value }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.adapters });
+      void client.invalidateQueries({ queryKey: ["intelligence"] });
+    },
+  });
+}
+
+export function useRemoveCredential() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ provider, name }: { provider: string; name: string }) =>
+      api.delete<CredentialOut>(`/providers/${provider}/credentials/${name}`),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.adapters });
+      void client.invalidateQueries({ queryKey: ["intelligence"] });
+    },
   });
 }
 

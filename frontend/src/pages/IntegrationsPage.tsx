@@ -1,11 +1,11 @@
 import { ExternalLink } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState, type FormEvent } from "react";
 
-import { useAdapters, useHealthCheck, useProviders } from "@/api/queries";
-import type { AdapterOut, HealthOut, ProviderOut } from "@/api/types";
+import { useAdapters, useHealthCheck, useProviders, useRemoveCredential, useSetCredential } from "@/api/queries";
+import type { AdapterOut, CredentialOut, HealthOut, ProviderOut } from "@/api/types";
 import { useCan } from "@/app/context";
 import { Button } from "@/components/ui/button";
-import { EmptyState, ErrorState, Notice } from "@/components/ui/feedback";
+import { EmptyState, ErrorState, FormError, Notice } from "@/components/ui/feedback";
 import { Input, Select } from "@/components/ui/form";
 import { Badge, PageHeader, Panel, Skeleton } from "@/components/ui/surface";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -42,11 +42,11 @@ export function IntegrationsPage() {
         title="Integrations"
         description="The provider control centre: the data sources and tools OmniOSINT uses or is designed to use, with the real status of each."
       />
-      <Notice tone="info" title="Providers that need no paid account are integrated" className="mb-4">
-        The adapters below are what can collect. Keyed providers arrive from Phase 5, when keys and
-        quotas are managed here; until then optional keys are stored with{" "}
-        <code className="font-mono text-xs">omniosint secrets set</code>. Access terms in the catalogue
-        are as publicly documented and are re-verified when each adapter is built.
+      <Notice tone="info" title="Keys stay on this computer" className="mb-4">
+        The adapters below are what can collect. Administrators store provider keys here; each goes to the protected
+        secret store and is never shown again. A health check reads the remaining quota where the provider documents
+        it. Adapters marked “Not verified live” were built from the provider's documentation and have not yet been run
+        against the live service. Access terms in the catalogue are as publicly documented.
       </Notice>
       {can("collection:read") ? <AdaptersPanel /> : null}
 
@@ -191,6 +191,19 @@ function AdaptersPanel() {
                   <Badge tone="warn" className="mt-1">
                     Simulated test data
                   </Badge>
+                ) : !adapter.verified_live ? (
+                  <span title="Built from the provider's documentation; not yet run against the live service.">
+                    <Badge tone="neutral" className="mt-1">
+                      Not verified live
+                    </Badge>
+                  </span>
+                ) : null}
+                {adapter.credentials.length ? (
+                  <ul className="mt-2 space-y-2">
+                    {adapter.credentials.map((credential) => (
+                      <CredentialRow key={credential.name} adapter={adapter} credential={credential} />
+                    ))}
+                  </ul>
                 ) : null}
               </TD>
               <TD>
@@ -227,16 +240,97 @@ function AdaptersPanel() {
                     Check
                   </Button>
                 ) : null}
-                {results[adapter.id] ? (
-                  <div className="mt-1 text-fg-muted">
-                    {results[adapter.id]?.status}: {results[adapter.id]?.detail}
-                  </div>
-                ) : null}
+                <HealthSummary result={results[adapter.id] ?? lastHealth(adapter)} fresh={Boolean(results[adapter.id])} />
               </TD>
             </TR>
           ))}
         </TBody>
       </Table>
     </Panel>
+  );
+}
+
+function lastHealth(adapter: AdapterOut): HealthOut | undefined {
+  const last = adapter.last_health as Partial<HealthOut> | null | undefined;
+  if (!last?.status) return undefined;
+  return { status: last.status, detail: last.detail ?? "", latency_ms: last.latency_ms ?? null, quota: last.quota ?? null };
+}
+
+/** The last health check, with what the provider says is left. */
+function HealthSummary({ result, fresh }: { result: HealthOut | undefined; fresh: boolean }) {
+  if (!result) return null;
+  const quota = result.quota as { plan?: string | null; remaining?: number | null; limit?: number | null; unit?: string | null } | null;
+  return (
+    <div className="mt-1 space-y-0.5 text-fg-muted">
+      <div>
+        {fresh ? "" : "Last check: "}
+        {result.status}: {result.detail}
+      </div>
+      {quota && (quota.plan || quota.remaining !== null) ? (
+        <div className="tabular">
+          {quota.plan ? `Plan ${quota.plan}. ` : ""}
+          {quota.remaining !== null && quota.remaining !== undefined
+            ? `${quota.remaining}${quota.limit ? ` of ${quota.limit}` : ""} ${quota.unit ?? ""} left.`
+            : ""}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** A credential's state; administrators can store or remove it. The value is
+ *  sent once, to the protected secret store, and never shown again. */
+function CredentialRow({ adapter, credential }: { adapter: AdapterOut; credential: CredentialOut }) {
+  const can = useCan();
+  const setKey = useSetCredential();
+  const removeKey = useRemoveCredential();
+  const [value, setValue] = useState("");
+  const label = `${adapter.name} ${credential.required ? "key" : "optional setting"} (${credential.name})`;
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    if (!value.trim()) return;
+    setKey.mutate(
+      { provider: adapter.id, name: credential.name, value: value.trim() },
+      { onSuccess: () => setValue("") },
+    );
+  }
+
+  return (
+    <li className="space-y-1 text-xs">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <code className="font-mono text-fg">{credential.name}</code>
+        <Badge tone={credential.configured ? "ok" : credential.required ? "warn" : "neutral"}>
+          {credential.configured ? "stored" : credential.required ? "missing" : "not set (optional)"}
+        </Badge>
+      </div>
+      {credential.help ? <div className="text-fg-subtle">{credential.help}</div> : null}
+      {can("system:manage") ? (
+        <form onSubmit={save} className="flex flex-wrap items-center gap-1.5">
+          <Input
+            type="password"
+            autoComplete="off"
+            aria-label={label}
+            placeholder={credential.configured ? "Replace the stored value" : "Paste the value"}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            className="h-8 max-w-56 text-xs"
+          />
+          <Button size="sm" type="submit" loading={setKey.isPending} disabled={!value.trim()}>
+            Save
+          </Button>
+          {credential.configured ? (
+            <Button
+              size="sm"
+              loading={removeKey.isPending}
+              onClick={() => removeKey.mutate({ provider: adapter.id, name: credential.name })}
+            >
+              Remove
+            </Button>
+          ) : null}
+          <FormError error={setKey.error ?? removeKey.error} />
+        </form>
+      ) : null}
+    </li>
   );
 }

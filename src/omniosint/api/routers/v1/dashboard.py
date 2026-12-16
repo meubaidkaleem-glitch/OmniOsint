@@ -23,6 +23,7 @@ from omniosint.api.schemas.system import (
     FeatureCounts,
     Metric,
     ProviderCounts,
+    ProviderQuotaOut,
 )
 from omniosint.audit import service as audit
 from omniosint.auth.permissions import Permission
@@ -38,6 +39,8 @@ from omniosint.database.models import (
     Evidence,
     Finding,
     Investigation,
+    Provider,
+    ProviderUsage,
     User,
     UserSession,
 )
@@ -171,6 +174,7 @@ async def dashboard(
             for case in recent
         ]
 
+    quotas: list[ProviderQuotaOut] = []
     if principal.has(Permission.COLLECTION_READ.value):
         since = now - timedelta(hours=24)
         # Simulated test data is counted apart and never mixed into real figures.
@@ -205,6 +209,41 @@ async def dashboard(
         metrics.append(
             _available("jobs_failed_24h", "Failed collection jobs, last 24 hours", int(failed_24h))
         )
+        # Provider usage (Phase 5): real calls and credits recorded today, test data apart.
+        calls, credits = (
+            await session.execute(
+                select(
+                    func.coalesce(func.sum(ProviderUsage.requests), 0),
+                    func.coalesce(func.sum(ProviderUsage.credits), 0),
+                ).where(ProviderUsage.day == now.date(), ProviderUsage.provider_id != "simulated")
+            )
+        ).one()
+        metrics.append(_available("provider_calls_today", "Provider calls today", int(calls)))
+        metrics.append(
+            _available(
+                "provider_credits_today",
+                "Provider credits used today, by declared cost",
+                round(float(credits)),
+            )
+        )
+        names = {entry.id: entry.name for entry in load_catalogue().providers}
+        for row in (await session.execute(select(Provider).order_by(Provider.id))).scalars():
+            quota = (row.last_health or {}).get("quota")
+            if not isinstance(quota, dict) or not any(
+                quota.get(key) is not None for key in ("plan", "remaining", "limit")
+            ):
+                continue
+            quotas.append(
+                ProviderQuotaOut(
+                    provider_id=row.id,
+                    name=names.get(row.id, row.id),
+                    plan=quota.get("plan"),
+                    remaining=quota.get("remaining"),
+                    limit=quota.get("limit"),
+                    unit=quota.get("unit"),
+                    checked_at=row.last_health_at,
+                )
+            )
     if principal.has(Permission.EVIDENCE_READ.value):
         real_evidence = (
             await session.execute(
@@ -296,4 +335,5 @@ async def dashboard(
         ],
         activity_scope="all" if can_read_audit else "own",
         recent_investigations=shortcuts,
+        provider_quotas=quotas,
     )

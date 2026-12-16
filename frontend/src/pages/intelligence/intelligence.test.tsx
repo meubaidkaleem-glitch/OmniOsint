@@ -11,7 +11,12 @@ const ENTITY_ID = "00000000-0000-7000-8000-0000000000d1";
 const EVIDENCE_ID = "00000000-0000-7000-8000-0000000000e1";
 
 function modules(offline = false): ModuleList {
-  const provider = (provider_id: string, capability_id: string, status = "available") => ({
+  const provider = (
+    provider_id: string,
+    capability_id: string,
+    status = "available",
+    extra: { verified_live?: boolean; cost?: Record<string, unknown> } = {},
+  ) => ({
     provider_id,
     provider_name: provider_id.toUpperCase(),
     capability_id,
@@ -20,6 +25,8 @@ function modules(offline = false): ModuleList {
     status,
     message: status === "available" ? "Available." : "Disabled: offline mode is on.",
     uses_network: provider_id !== "libphonenumber",
+    verified_live: extra.verified_live ?? true,
+    cost: extra.cost ?? { kind: "free", credits_per_call: null, note: null },
   });
   return {
     offline_mode: offline,
@@ -56,6 +63,26 @@ function modules(offline = false): ModuleList {
         indicator_types: ["username"],
         caveats: ["Matching usernames are candidate associations."],
         providers: [provider("gitlab", "gitlab.profile", offline ? "disabled" : "available")],
+      },
+      {
+        key: "exposure",
+        title: "Internet exposure",
+        section: "internet_assets",
+        summary: "Ports and services providers recorded.",
+        entity_types: ["ip_address", "domain", "subdomain"],
+        indicator_types: ["ipv4", "ipv6", "domain"],
+        caveats: ["Software versions and vulnerability identifiers are not verified."],
+        providers: [
+          provider("shodan_internetdb", "internetdb.host", offline ? "disabled" : "available"),
+          provider("censys", "censys.host", offline ? "disabled" : "available", {
+            verified_live: false,
+            cost: { kind: "credits", credits_per_call: 1, note: null },
+          }),
+          provider("shodan", "shodan.host", "not_configured", {
+            verified_live: false,
+            cost: { kind: "unknown", credits_per_call: null, note: null },
+          }),
+        ],
       },
     ],
   };
@@ -173,7 +200,56 @@ const CLASSIFY_DOMAIN = {
   hints: [],
 };
 
+const CLASSIFY_IP = {
+  ...CLASSIFY_DOMAIN,
+  input: "192.0.2.10",
+  message: "Recognised as an IPv4 address.",
+  candidates: [
+    {
+      ...CLASSIFY_DOMAIN.candidates[0],
+      type: "ipv4",
+      label: "IPv4 address",
+      value: "192.0.2.10",
+      display: "192.0.2.10",
+      entity_type: "ip_address",
+      modules: ["ip"],
+    },
+  ],
+};
+
 describe("intelligence sections", () => {
+  it("internet assets: labels unverified and costly sources and opens the exposure profile", async () => {
+    const exposure = profile({ module: { key: "exposure", title: "Internet exposure", section: "internet_assets" } });
+    const { calls } = mockApi({
+      ...shellHandlers(),
+      "GET /intelligence/modules": { body: modules() },
+      "GET /entities": { body: { items: [], next_cursor: null } },
+      "POST /search/classify": { body: CLASSIFY_IP },
+      "GET /intelligence/profiles": { status: 404, body: { error: { code: "not_found", message: "Nothing is known." } } },
+      "POST /collection/requests": { status: 201, body: { id: "req-2", entity_id: ENTITY_ID } },
+      [`GET /intelligence/profiles/${ENTITY_ID}`]: { body: exposure },
+      "GET /collection/requests/req-2": { body: { request: { status: "completed" }, jobs: [] } },
+    });
+    const { router } = renderApp("/internet-assets");
+    expect(await screen.findByRole("heading", { name: "Internet exposure" })).toBeInTheDocument();
+    expect(screen.getAllByText("Not verified live")).toHaveLength(2);
+    expect(screen.getByText("· 1 credit per call")).toBeInTheDocument();
+    expect(screen.getByText("· cost not stated by the provider")).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Indicator to look up"), "192.0.2.10");
+    await userEvent.click(screen.getByRole("button", { name: "Look up" }));
+    // Shodan has no key: two of the three sources can run, and the paid one waits.
+    const collect = await screen.findByRole("button", { name: /Collect from 2 sources/ });
+    expect(screen.getByText(/1 lookup uses credits or has an unstated cost and waits for approval/)).toBeInTheDocument();
+    await userEvent.click(collect);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/internet-assets/${ENTITY_ID}`));
+    const submitted = calls.find((call) => call.method === "POST" && call.path === "/collection/requests");
+    expect(submitted?.body).toMatchObject({ input: "192.0.2.10", type: "ipv4", providers: ["shodan_internetdb", "censys"] });
+    await waitFor(() =>
+      expect(calls.some((call) => call.path === `/intelligence/profiles/${ENTITY_ID}` && call.url.searchParams.get("module") === "exposure")).toBe(true),
+    );
+  });
+
   it("collects with the module's own sources and opens the profile", async () => {
     const { calls } = mockApi({
       ...shellHandlers(),

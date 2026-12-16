@@ -353,6 +353,38 @@ Requires a signed-in user.
 
 Responses: `200` `ProviderOut`, `401` `ErrorResponse`, `404` `ErrorResponse`
 
+### `PUT /api/v1/providers/{provider_id}/credentials/{name}`
+
+**Store a provider credential**
+
+Stores a key or token in the protected secret store (Windows DPAPI on Windows). The value is never returned, logged or written to the audit trail; the audit event records who set which credential. Collection and health checks use it at once.
+
+Requires permission: `system:manage`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `provider_id` | path | yes |  |
+| `name` | path | yes |  |
+
+Request body: `CredentialSet`
+
+Responses: `200` `CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `DELETE /api/v1/providers/{provider_id}/credentials/{name}`
+
+**Remove a provider credential**
+
+Deletes the stored value. The provider then reads as not configured.
+
+Requires permission: `system:manage`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `provider_id` | path | yes |  |
+| `name` | path | yes |  |
+
+Responses: `200` `CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
 ## intelligence
 
 The intelligence modules (domain, IP, autonomous system, email, phone, username) and entity profiles built from the evidence you may see.
@@ -371,13 +403,14 @@ Responses: `200` `ModuleList`, `401` `ErrorResponse`, `403` `ErrorResponse`
 
 **The profile of an entity**
 
-What the evidence you may see says about one entity, section by section. Every statement cites its evidence; statements worked out from the evidence say how. Simulated evidence is left out and counted.
+What the evidence you may see says about one entity, section by section. Every statement cites its evidence; statements worked out from the evidence say how. Simulated evidence is left out and counted. `module` chooses among the modules that cover the entity (an IP address's main profile, or its internet exposure); the main one by default.
 
 Requires permission: `evidence:read`
 
 | Parameter | In | Required | Description |
 |---|---|---|---|
 | `entity_id` | path | yes |  |
+| `module` | query | no |  |
 
 Responses: `200` `ProfileOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 

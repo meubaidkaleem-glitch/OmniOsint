@@ -1,3 +1,26 @@
+export type IntelligenceSection = "identity" | "infrastructure" | "internet_assets";
+
+/** Where each intelligence section lives in the interface. */
+export const SECTION_PATH: Record<IntelligenceSection, string> = {
+  identity: "/identity",
+  infrastructure: "/infrastructure",
+  internet_assets: "/internet-assets",
+};
+
+/** The profile page of an entity in a section other than its main one. */
+export function sectionProfilePath(section: IntelligenceSection, entityId: string): string {
+  return `${SECTION_PATH[section]}/${entityId}`;
+}
+
+/** What a capability costs per call, in words. */
+export function costLabel(cost: Record<string, unknown> | undefined): string | null {
+  if (!cost || cost.kind === "free") return null;
+  if (cost.kind === "credits" && typeof cost.credits_per_call === "number") {
+    return `${cost.credits_per_call} credit${cost.credits_per_call === 1 ? "" : "s"} per call`;
+  }
+  return cost.kind === "paid" ? "paid" : "cost not stated by the provider";
+}
+
 /** Which interface section shows an entity's profile, by entity type. */
 export const PROFILE_SECTION: Record<string, "infrastructure" | "identity"> = {
   domain: "infrastructure",

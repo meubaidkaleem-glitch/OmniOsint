@@ -85,7 +85,7 @@ EMAIL = Module(
     caveats=(
         "Whether the mailbox exists is not checked: OmniOSINT never contacts mail servers "
         "or attempts to sign in.",
-        "Breach exposure and reputation need keyed services (Phase 5 onward).",
+        "Breach exposure and reputation need keyed services (Phase 6).",
     ),
 )
 PHONE = Module(

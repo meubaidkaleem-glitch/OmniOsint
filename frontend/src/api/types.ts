@@ -68,6 +68,7 @@ export type ScopeDecisionOut = Schemas["ScopeDecisionOut"];
 export type AdapterList = Schemas["AdapterList"];
 export type AdapterOut = Schemas["AdapterOut"];
 export type HealthOut = Schemas["HealthOut"];
+export type CredentialOut = Schemas["CredentialOut"];
 export type IndicatorType = CandidateOut["type"];
 export type ReviewOut = Schemas["ReviewOut"];
 export type ReviewIn = Schemas["ReviewIn"];

@@ -10,7 +10,7 @@ import { Badge, PageHeader, Panel, Skeleton, StatusBadge, StatusDot } from "@/co
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { CASE_STATUS } from "@/lib/cases";
 import { statusOf } from "@/lib/collection";
-import { formatRelative, humanizeAction } from "@/lib/format";
+import { formatDateTime, formatRelative, humanizeAction } from "@/lib/format";
 
 function MetricTile({ metric }: { metric: Metric }) {
   return (
@@ -197,6 +197,19 @@ function PlatformPanel({ data }: { data: DashboardResponse }) {
               ? "No provider integration is implemented yet."
               : `${providers.available} integrations available.`}
           </p>
+          {data.provider_quotas?.length ? (
+            <ul className="mt-2 space-y-1 text-xs" aria-label="Provider quotas">
+              {data.provider_quotas.map((quota) => (
+                <li key={quota.provider_id} className="flex items-baseline justify-between gap-2">
+                  <span className="text-fg">{quota.name}</span>
+                  <span className="tabular text-fg-muted">
+                    {quota.remaining !== null ? `${quota.remaining}${quota.limit !== null ? ` of ${quota.limit}` : ""} ${quota.unit ?? ""} left` : quota.plan}
+                    {quota.checked_at ? ` · checked ${formatDateTime(quota.checked_at)}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <Link to="/integrations" className="mt-2 inline-flex items-center gap-1 text-xs text-accent hover:underline">
             Provider catalogue <ArrowRight className="size-3" />
           </Link>

@@ -606,7 +606,7 @@ export interface paths {
         };
         /**
          * The profile of an entity
-         * @description What the evidence you may see says about one entity, section by section. Every statement cites its evidence; statements worked out from the evidence say how. Simulated evidence is left out and counted.
+         * @description What the evidence you may see says about one entity, section by section. Every statement cites its evidence; statements worked out from the evidence say how. Simulated evidence is left out and counted. `module` chooses among the modules that cover the entity (an IP address's main profile, or its internet exposure); the main one by default.
          */
         get: operations["get_profile_api_v1_intelligence_profiles__entity_id__get"];
         put?: never;
@@ -1257,6 +1257,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/providers/{provider_id}/credentials/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Store a provider credential
+         * @description Stores a key or token in the protected secret store (Windows DPAPI on Windows). The value is never returned, logged or written to the audit trail; the audit event records who set which credential. Collection and health checks use it at once.
+         */
+        put: operations["set_credential_api_v1_providers__provider_id__credentials__name__put"];
+        post?: never;
+        /**
+         * Remove a provider credential
+         * @description Deletes the stored value. The provider then reads as not configured.
+         */
+        delete: operations["remove_credential_api_v1_providers__provider_id__credentials__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/providers/{provider_id}/health": {
         parameters: {
             query?: never;
@@ -1664,10 +1688,18 @@ export interface components {
             category: string;
             /** Circuit */
             circuit: string;
+            /** Credentials */
+            credentials: components["schemas"]["CredentialOut"][];
             /** Description */
             description: string;
             /** Id */
             id: string;
+            /** Last Health */
+            last_health: {
+                [key: string]: unknown;
+            } | null;
+            /** Last Health At */
+            last_health_at: string | null;
             /** Message */
             message: string;
             /** Missing Credentials */
@@ -2207,6 +2239,28 @@ export interface components {
              */
             status: "collected" | "not_collected" | "unavailable";
         };
+        /**
+         * CredentialOut
+         * @description A credential an adapter uses. The value is never returned.
+         */
+        CredentialOut: {
+            /** Configured */
+            configured: boolean;
+            /** Help */
+            help?: string | null;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+        };
+        /** CredentialSet */
+        CredentialSet: {
+            /**
+             * Value
+             * @description The key or token. Stored in the protected secret store; never returned.
+             */
+            value: string;
+        };
         /** DashboardComponent */
         DashboardComponent: {
             /**
@@ -2258,6 +2312,11 @@ export interface components {
             /** Metrics */
             metrics: components["schemas"]["Metric"][];
             modules: components["schemas"]["FeatureCounts"];
+            /**
+             * Provider Quotas
+             * @description Each provider's quota as its last health check reported it (with `collection:read`). Only providers that report a quota are listed.
+             */
+            provider_quotas?: components["schemas"]["ProviderQuotaOut"][];
             providers: components["schemas"]["ProviderCounts"];
             /** Recent Activity */
             recent_activity: components["schemas"]["ActivityItem"][];
@@ -2954,6 +3013,13 @@ export interface components {
             capability_id: string;
             /** Capability Name */
             capability_name: string;
+            /**
+             * Cost
+             * @description Declared cost per call: kind, credits, note.
+             */
+            cost: {
+                [key: string]: unknown;
+            };
             /** Description */
             description: string;
             /** Message */
@@ -2966,6 +3032,11 @@ export interface components {
             status: string;
             /** Uses Network */
             uses_network: boolean;
+            /**
+             * Verified Live
+             * @description Whether the adapter was run against the live service; adapters built from documentation alone say false.
+             */
+            verified_live: boolean;
         };
         /** NoteIn */
         NoteIn: {
@@ -3269,6 +3340,26 @@ export interface components {
             status: "planned" | "available" | "excluded";
             /** Status Message */
             status_message: string;
+        };
+        /**
+         * ProviderQuotaOut
+         * @description What a provider said was left at its last health check.
+         */
+        ProviderQuotaOut: {
+            /** Checked At */
+            checked_at: string | null;
+            /** Limit */
+            limit: number | null;
+            /** Name */
+            name: string;
+            /** Plan */
+            plan: string | null;
+            /** Provider Id */
+            provider_id: string;
+            /** Remaining */
+            remaining: number | null;
+            /** Unit */
+            unit: string | null;
         };
         /** RawOut */
         RawOut: {
@@ -6077,7 +6168,9 @@ export interface operations {
     };
     get_profile_api_v1_intelligence_profiles__entity_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                module?: string | null;
+            };
             header?: never;
             path: {
                 entity_id: string;
@@ -8776,6 +8869,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_credential_api_v1_providers__provider_id__credentials__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_credential_api_v1_providers__provider_id__credentials__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

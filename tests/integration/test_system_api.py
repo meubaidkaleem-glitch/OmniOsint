@@ -62,16 +62,17 @@ async def test_info_is_public(client: httpx.AsyncClient):
 async def test_feature_registry(client: httpx.AsyncClient, admin: ApiUser):
     assert (await client.get("/api/v1/system/features")).status_code == 401
     body = (await client.get("/api/v1/system/features", headers=admin.headers)).json()
-    assert body["current_phase"] == 4
+    assert body["current_phase"] == 5
     assert len(body["features"]) == 20
-    assert body["counts"] == {"available": 1, "partial": 6, "planned": 13}
+    assert body["counts"] == {"available": 1, "partial": 7, "planned": 12}
     search = next(f for f in body["features"] if f["key"] == "universal_search")
     assert search["status"] == "partial" and search["phase"] == 2 and search["limitations"]
     cases = next(f for f in body["features"] if f["key"] == "investigations")
     assert cases["status"] == "partial" and cases["phase"] == 3 and cases["limitations"]
-    for key in ("identity", "infrastructure"):
+    for key, phase in (("identity", 4), ("infrastructure", 4), ("internet_assets", 5)):
         module = next(f for f in body["features"] if f["key"] == key)
-        assert module["status"] == "partial" and module["phase"] == 4 and module["limitations"]
+        assert module["status"] == "partial" and module["phase"] == phase
+        assert module["limitations"]
 
 
 async def test_dashboard_numbers_are_records_or_explicitly_unavailable(
@@ -86,12 +87,16 @@ async def test_dashboard_numbers_are_records_or_explicitly_unavailable(
     assert metrics["investigations_total"]["value"] == 0, "a real count, zero cases"
     assert metrics["findings_recent"]["available"] is True
     assert body["recent_investigations"] == []
-    for key in ("findings_verified", "alerts_recent", "monitored_assets", "provider_quota"):
+    for key in ("findings_verified", "alerts_recent", "monitored_assets"):
         metric = metrics[key]
         assert metric["available"] is False
         assert metric["value"] is None, "an unavailable metric must never be reported as 0"
         assert metric["planned_phase"] > 1
     assert body["providers"]["available"] == len(REAL_ADAPTERS)
+    # Provider usage is a real count (nothing collected yet), quotas only once checked.
+    assert metrics["provider_calls_today"] == {**metrics["provider_calls_today"], "value": 0}
+    assert metrics["provider_calls_today"]["available"] is True
+    assert body["provider_quotas"] == []
     assert body["activity_scope"] == "all"
     assert any(item["action"] == "auth.setup.completed" for item in body["recent_activity"])
     assert all(component["detail"] for component in body["health"]["components"])

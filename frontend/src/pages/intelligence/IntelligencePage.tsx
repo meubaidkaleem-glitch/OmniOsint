@@ -10,13 +10,14 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, FormError, Notice } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/form";
 import { Badge, PageHeader, Panel, Skeleton } from "@/components/ui/surface";
-import { PROVIDER_STATUS, profilePath } from "@/lib/intelligence";
+import { PROVIDER_STATUS, costLabel, sectionProfilePath, type IntelligenceSection } from "@/lib/intelligence";
 
-type Section = "identity" | "infrastructure";
+type Section = IntelligenceSection;
 
 const EXAMPLES: Record<Section, string> = {
   infrastructure: "example.com, 192.0.2.10, AS64500...",
   identity: "name@example.com, +44 20 7946 0000, a username...",
+  internet_assets: "192.0.2.10, example.com...",
 };
 
 /** The module that collects for a classifier reading in this section, if any. */
@@ -41,8 +42,8 @@ export function IntelligencePage({ section }: { section: Section }) {
       />
       {modules.data?.offline_mode ? (
         <Notice tone="warn" className="mb-4" title="Offline mode is on">
-          Nothing is sent to network services, so only local sources (libphonenumber) can collect. An administrator can
-          turn offline mode off (collection.offline_mode).
+          Nothing is sent to network services, so only sources that run on this computer can collect. An administrator
+          can turn offline mode off (collection.offline_mode).
         </Notice>
       ) : null}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -67,7 +68,7 @@ export function IntelligencePage({ section }: { section: Section }) {
                 {recent.data.map((entity) => (
                   <li key={entity.id} className="flex items-baseline gap-2">
                     <span className="w-24 shrink-0 text-xs text-fg-subtle">{entity.label}</span>
-                    <Link className="min-w-0 break-all text-accent hover:underline" to={profilePath(entity) ?? "#"}>
+                    <Link className="min-w-0 break-all text-accent hover:underline" to={sectionProfilePath(section, entity.id)}>
                       {entity.display_name}
                     </Link>
                     {entity.is_simulated ? <Badge tone="warn">Simulated</Badge> : null}
@@ -118,7 +119,9 @@ function Lookup({ section, modules }: { section: Section; modules: ModuleOut[] }
     };
     submit.mutate(request, {
       onSuccess: (created) => {
-        const path = created.entity_id ? `/${section}/${created.entity_id}?request=${created.id}` : `/search/requests/${created.id}`;
+        const path = created.entity_id
+          ? `${sectionProfilePath(section, created.entity_id)}?request=${created.id}`
+          : `/search/requests/${created.id}`;
         void navigate(path);
       },
     });
@@ -163,7 +166,7 @@ function Lookup({ section, modules }: { section: Section; modules: ModuleOut[] }
           {existing.data ? (
             <p className="text-sm text-fg-muted">
               Already collected.{" "}
-              <Link className="text-accent hover:underline" to={`/${section}/${existing.data.entity.id}`}>
+              <Link className="text-accent hover:underline" to={sectionProfilePath(section, existing.data.entity.id)}>
                 Open the profile <ArrowRight className="inline size-3.5" />
               </Link>
             </p>
@@ -195,7 +198,11 @@ function disclosure(label: string, providers: ModuleOut["providers"]): string {
   const what = label.toLowerCase();
   if (!remote.length) return `Runs on this computer (${local.join(", ")}): the ${what} is not sent anywhere.`;
   const sent = `Sends the ${what} to: ${remote.join(", ")}.`;
-  return local.length ? `${sent} ${local.join(", ")} runs on this computer.` : sent;
+  const costly = providers.filter((provider) => costLabel(provider.cost)).length;
+  const approval = costly
+    ? ` ${costly} lookup${costly === 1 ? " uses" : "s use"} credits or has an unstated cost and waits for approval.`
+    : "";
+  return (local.length ? `${sent} ${local.join(", ")} runs on this computer.` : sent) + approval;
 }
 
 function ModuleCard({ module }: { module: ModuleOut }) {
@@ -210,6 +217,12 @@ function ModuleCard({ module }: { module: ModuleOut }) {
                 <Badge tone={status.tone}>{status.label}</Badge>
                 <span className="text-fg">{provider.capability_name}</span>
                 <span className="text-xs text-fg-subtle">{provider.provider_name}</span>
+                {costLabel(provider.cost) ? <span className="text-xs text-fg-subtle">· {costLabel(provider.cost)}</span> : null}
+                {!provider.verified_live ? (
+                  <span title="Built from the provider's documentation; not yet run against the live service.">
+                    <Badge tone="neutral">Not verified live</Badge>
+                  </span>
+                ) : null}
               </li>
             );
           })}

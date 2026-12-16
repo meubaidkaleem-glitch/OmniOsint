@@ -205,19 +205,19 @@ when the file was written; each entry is re-verified against official
 documentation when its adapter is built.
 
 <!-- BEGIN GENERATED: provider-catalogue -->
-84 entries: 14 available, 66 planned, 4 excluded.
+84 entries: 21 available, 59 planned, 4 excluded.
 
 ### Internet asset intelligence
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| [Shodan](https://developer.shodan.io/api) | Limited free tier | api key | 5 | Planned | Free accounts have little or no search quota; search filters and bulk access need a paid plan. Plan and remaining credits are read from the account information endpoint. |
-| [Shodan InternetDB](https://internetdb.shodan.io/) | Free | none | 5 | Planned | Keyless per-IP summary (ports, hostnames, product identifiers, vulnerability identifiers). Intended for non-commercial use. Preferred free-first source before spending Shodan credits. |
-| [Censys](https://docs.censys.com/) | Limited free tier | token | 5 | Planned | Two API generations exist (legacy Search and the Censys Platform) with different authentication. The adapter must detect which one the account can use instead of assuming either. |
-| [FOFA](https://en.fofa.info/api) | Paid | api key | 5 | Planned | Result fields and volumes depend on membership level and points. Free accounts have very limited API access. |
-| [ZoomEye](https://www.zoomeye.ai/) | Limited free tier | api key | 5 | Planned | Credit-based quota. API host and version have changed over time. |
-| [Netlas](https://docs.netlas.io/) | Limited free tier | api key | 5 | Planned | Community tier has a small daily request allowance. |
-| [ONYPHE](https://search.onyphe.io/docs/) | Limited free tier | api key | 5 | Planned | Available data categories depend on the subscription. |
+| [Shodan](https://developer.shodan.io/api) | Limited free tier | api key | 5 | Available | Host lookups (with history) and the domain DNS lookup (1 query credit per page). Plan and remaining credits are read from /api-info by the health check. Built from the documentation; not verified against the live service. |
+| [Shodan InternetDB](https://internetdb.shodan.io/) | Free | none | 5 | Available | Keyless per-IP summary (ports, hostnames, CPE identifiers, tags, vulnerability identifiers), updated weekly. Free for non-commercial use. Shodan's own data, so it never confirms Shodan. Verified against the live service. |
+| [Censys](https://docs.censys.com/) | Limited free tier | token | 5 | Available | Censys Platform API (personal access token; organisation ID for paid organisations). The legacy Search API v2 is not used. Host lookups cost 1 credit; Free accounts get 100 a month. Built from the documentation; not verified against the live service. |
+| [FOFA](https://en.fofa.info/api) | Paid | api key | 5 | Available | Search by ip= and domain= through /search/all; result fields and volumes depend on membership and points. Built from FOFA's official clients and API page (its documentation pages need a browser); not verified against the live service. |
+| [ZoomEye](https://www.zoomeye.ai/doc) | Limited free tier | api key | 5 | Available | ZoomEye API v2 (api.zoomeye.ai, API-KEY header); queries use points. Built from the v2 reference; not verified against the live service. |
+| [Netlas](https://docs.netlas.io/) | Limited free tier | api key | 5 | Available | Host summaries for IPv4 addresses (1 Search Coin each). Daily request allowance depends on the plan. Built from the documentation; not verified against the live service. |
+| [ONYPHE](https://search.onyphe.io/docs/) | Limited free tier | api key | 5 | Available | 30-day summaries of an address or a domain; categories and result counts depend on the licence. Built from the documentation; not verified against the live service. |
 
 ### Threat intelligence
 
@@ -243,22 +243,22 @@ documentation when its adapter is built.
 | [RDAP and WHOIS](https://about.rdap.org/) | Free | none | 4 | Available | Registries rate-limit and many redact registrant data. Results are whatever the registry publishes. |
 | [crt.sh](https://crt.sh/) | Free | none | 4 | Available | Community service with no availability guarantee; often slow. Queried sparingly and cached. |
 | [Cert Spotter](https://sslmate.com/help/reference/ct_search_api_v1) | Limited free tier | api key | 4 | Available | Limited unauthenticated use; an optional key (secret certspotter.api_key) raises limits. Searches of very large domains can time out upstream. |
-| [SecurityTrails](https://docs.securitytrails.com/) | Limited free tier | api key | 5 | Planned | Small monthly free allowance; historical DNS depends on the plan. |
-| [DNSDumpster](https://dnsdumpster.com/developer/) | Limited free tier | api key | 5 | Planned | Official API with a key; the free tier is rate-limited. |
-| [ViewDNS.info](https://viewdns.info/api/) | Limited free tier | api key | 5 | Planned | Small free allowance. |
-| [WhoisXML API](https://www.whoisxmlapi.com/) | Limited free tier | api key | 5 | Planned | Trial credits, then paid. |
-| [RapidDNS](https://rapiddns.io/) | No official API | none | 5 | Excluded | No documented official API. Excluded unless official programmatic access is offered; the website is not scraped. |
-| [DNSlytics](https://dnslytics.com/) | Paid | api key | 5 | Planned | Paid API. |
+| [SecurityTrails](https://docs.securitytrails.com/) | Limited free tier | api key | 11 | Planned | Small monthly free allowance; historical DNS depends on the plan. |
+| [DNSDumpster](https://dnsdumpster.com/developer/) | Limited free tier | api key | 8 | Planned | Official API with a key; the free tier is rate-limited. |
+| [ViewDNS.info](https://viewdns.info/api/) | Limited free tier | api key | 8 | Planned | Small free allowance. |
+| [WhoisXML API](https://www.whoisxmlapi.com/) | Limited free tier | api key | 11 | Planned | Trial credits, then paid. |
+| [RapidDNS](https://rapiddns.io/) | No official API | none | 8 | Excluded | No documented official API. Excluded unless official programmatic access is offered; the website is not scraped. |
+| [DNSlytics](https://dnslytics.com/) | Paid | api key | 8 | Planned | Paid API. |
 
 ### Web intelligence
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| [urlscan.io](https://urlscan.io/docs/api/) | Limited free tier | api key | 5 | Planned | Searching existing scans is passive. Submitting a URL is an active operation that discloses the target to a third party and needs approval. |
+| [urlscan.io](https://urlscan.io/docs/api/) | Limited free tier | api key | 6 | Planned | Searching existing scans is passive. Submitting a URL is an active operation that discloses the target to a third party and needs approval. |
 | [Wayback Machine](https://archive.org/help/wayback_api.php) | Free | none | 4 | Available | Availability API: the earliest and the latest capture of a site. Full capture history (CDX) belongs to historical intelligence (Phase 11). |
 | [Common Crawl](https://commoncrawl.org/) | Free | none | 9 | Planned | Index server is heavily rate-limited. |
-| [BuiltWith](https://api.builtwith.com/) | Limited free tier | api key | 5 | Planned | The free API returns only summary counts; detail is paid. |
-| [Wappalyzer](https://www.wappalyzer.com/api/) | Paid | api key | 5 | Planned | Paid API. |
+| [BuiltWith](https://api.builtwith.com/) | Limited free tier | api key | 8 | Planned | The free API returns only summary counts; detail is paid. |
+| [Wappalyzer](https://www.wappalyzer.com/api/) | Paid | api key | 8 | Planned | Paid API. |
 | [PublicWWW](https://publicwww.com/) | Paid | api key | 9 | Planned | Paid API. |
 
 ### Public code
@@ -290,8 +290,8 @@ documentation when its adapter is built.
 |---|---|---|---|---|---|
 | [RIPEstat](https://stat.ripe.net/docs/data-api/ripestat-data-api) | Free | none | 4 | Available | Routing, prefix and ASN data, and approximate network location from MaxMind GeoLite2 as published by RIPEstat (an estimate, often only the country). |
 | BGPView | Free | none | 4 | Excluded | The public service did not respond when this catalogue was written and appears to have been discontinued. RIPEstat covers the same routing data. Re-checked if the service returns. |
-| [IPinfo](https://ipinfo.io/developers) | Limited free tier | token | 5 | Planned | Free tier is country and ASN level; finer data is paid. |
-| [MaxMind GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/) | Free, key required | account | 5 | Planned | Local database downloaded with a free account. Licence requires keeping it current. Locations are estimates, never addresses. |
+| [IPinfo](https://ipinfo.io/developers) | Limited free tier | token | 9 | Planned | Free tier is country and ASN level; finer data is paid. |
+| [MaxMind GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/) | Free, key required | account | 9 | Planned | Local database downloaded with a free account. Licence requires keeping it current. Locations are estimates, never addresses. |
 
 ### Geospatial
 
@@ -322,14 +322,14 @@ documentation when its adapter is built.
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
 | [libphonenumber](https://github.com/google/libphonenumber) | Built in (offline) | none | 4 | Available | Offline validation, region and number type. Carrier data reflects the original allocation of a number range, not the current operator, and never identifies a subscriber. |
-| [Authorised carrier lookup](https://www.twilio.com/docs/lookup) | Paid | api key | 5 | Planned | Line type and current carrier from a commercial lookup service (Twilio Lookup is the reference adapter). Paid per query. No subscriber identity. |
+| [Authorised carrier lookup](https://www.twilio.com/docs/lookup) | Paid | api key | 9 | Planned | Line type and current carrier from a commercial lookup service (Twilio Lookup is the reference adapter). Paid per query. No subscriber identity. |
 
 ### Email
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| [Have I Been Pwned](https://haveibeenpwned.com/API/v3) | Paid | api key | 5 | Planned | Breached-account search needs a paid key. Domain search needs verified control of the domain. Passwords are never handled. |
-| [EmailRep](https://emailrep.io/) | Free, key required | api key | 5 | Planned | Keys are issued on request; availability to be confirmed. |
+| [Have I Been Pwned](https://haveibeenpwned.com/API/v3) | Paid | api key | 6 | Planned | Breached-account search needs a paid key. Domain search needs verified control of the domain. Passwords are never handled. |
+| [EmailRep](https://emailrep.io/) | Free, key required | api key | 6 | Planned | Keys are issued on request; availability to be confirmed. |
 
 ### Username
 

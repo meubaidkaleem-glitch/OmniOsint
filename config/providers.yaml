@@ -322,7 +322,7 @@ providers:
     access: freemium
     auth: api_key
     docs_url: https://docs.securitytrails.com/
-    phase: 5
+    phase: 11
     status: planned
     modules: [domain, historical]
     notes: Small monthly free allowance; historical DNS depends on the plan.
@@ -333,7 +333,7 @@ providers:
     access: freemium
     auth: api_key
     docs_url: https://dnsdumpster.com/developer/
-    phase: 5
+    phase: 8
     status: planned
     modules: [domain]
     notes: Official API with a key; the free tier is rate-limited.
@@ -344,7 +344,7 @@ providers:
     access: freemium
     auth: api_key
     docs_url: https://viewdns.info/api/
-    phase: 5
+    phase: 8
     status: planned
     modules: [domain, ip]
     notes: Small free allowance.
@@ -355,7 +355,7 @@ providers:
     access: freemium
     auth: api_key
     docs_url: https://www.whoisxmlapi.com/
-    phase: 5
+    phase: 11
     status: planned
     modules: [domain, ip, historical]
     notes: Trial credits, then paid.
@@ -366,7 +366,7 @@ providers:
     access: none
     auth: none
     docs_url: https://rapiddns.io/
-    phase: 5
+    phase: 8
     status: excluded
     modules: [domain]
     notes: >-
@@ -379,7 +379,7 @@ providers:
     access: paid
     auth: api_key
     docs_url: https://dnslytics.com/
-    phase: 5
+    phase: 8
     status: planned
     modules: [domain, ip]
     notes: Paid API.
@@ -391,7 +391,7 @@ providers:
     access: freemium
     auth: api_key
     docs_url: https://urlscan.io/docs/api/
-    phase: 5
+    phase: 6
     status: planned
     modules: [domain, threat, brand_protection]
     notes: >-
@@ -428,7 +428,7 @@ providers:
     access: freemium
     auth: api_key
     docs_url: https://api.builtwith.com/
-    phase: 5
+    phase: 8
     status: planned
     modules: [domain]
     notes: The free API returns only summary counts; detail is paid.
@@ -439,7 +439,7 @@ providers:
     access: paid
     auth: api_key
     docs_url: https://www.wappalyzer.com/api/
-    phase: 5
+    phase: 8
     status: planned
     modules: [domain]
     notes: Paid API.
@@ -634,7 +634,7 @@ providers:
     access: freemium
     auth: token
     docs_url: https://ipinfo.io/developers
-    phase: 5
+    phase: 9
     status: planned
     modules: [ip, geospatial]
     notes: Free tier is country and ASN level; finer data is paid.
@@ -645,7 +645,7 @@ providers:
     access: free_key
     auth: account
     docs_url: https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/
-    phase: 5
+    phase: 9
     status: planned
     modules: [ip, geospatial]
     notes: >-
@@ -778,7 +778,7 @@ providers:
     access: paid
     auth: api_key
     docs_url: https://www.twilio.com/docs/lookup
-    phase: 5
+    phase: 9
     status: planned
     modules: [phone]
     notes: >-
@@ -791,7 +791,7 @@ providers:
     access: paid
     auth: api_key
     docs_url: https://haveibeenpwned.com/API/v3
-    phase: 5
+    phase: 6
     status: planned
     modules: [email]
     notes: >-
@@ -804,7 +804,7 @@ providers:
     access: free_key
     auth: api_key
     docs_url: https://emailrep.io/
-    phase: 5
+    phase: 6
     status: planned
     modules: [email]
     notes: Keys are issued on request; availability to be confirmed.

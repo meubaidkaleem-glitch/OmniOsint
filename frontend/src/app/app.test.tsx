@@ -83,7 +83,7 @@ describe("planned sections", () => {
     renderApp("/threat");
     const nav = await screen.findByRole("navigation", { name: "Main navigation" });
     await waitFor(() =>
-      expect(within(nav).getByRole("link", { name: /Internet Asset Intelligence/ })).toHaveAttribute(
+      expect(within(nav).getByRole("link", { name: /Threat Intelligence/ })).toHaveAttribute(
         "data-feature-status",
         "planned",
       ),
@@ -101,7 +101,7 @@ describe("integrations", () => {
     });
     renderApp("/integrations");
     expect(await screen.findByText("Shodan")).toBeInTheDocument();
-    expect(screen.getByText("Providers that need no paid account are integrated")).toBeInTheDocument();
+    expect(screen.getByText("Keys stay on this computer")).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText("Status"), "excluded");
     expect(screen.queryByText("Shodan")).toBeNull();
     expect(screen.getByText("Cisco Talos")).toBeInTheDocument();

@@ -36,7 +36,7 @@ PHASES: dict[int, str] = {
     14: "Hardening and release",
 }
 
-CURRENT_PHASE = 4
+CURRENT_PHASE = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,7 +134,8 @@ FEATURES: tuple[Feature, ...] = (
         ),
         limitations=(
             "Breach exposure, email reputation and a number's current carrier need keyed or "
-            "paid services (Phase 5 onward). Usernames are checked on seven platforms with "
+            "paid services (Phase 6 for breach and reputation, Phase 9 for carriers). Usernames "
+            "are checked on seven platforms with "
             "official APIs; a matching name is a candidate, never proof of identity."
         ),
     ),
@@ -154,10 +155,11 @@ FEATURES: tuple[Feature, ...] = (
             "Web archive captures (Wayback Machine)",
         ),
         limitations=(
-            "Website response metadata and technology fingerprinting contact the site itself, "
-            "so they arrive with the asset providers and scopes (Phase 5). Lookalike and "
-            "typosquatting detection comes with brand protection (Phase 11). Location is an "
-            "estimate, often only the country."
+            "What internet asset providers recorded about a domain's hosts (titles, servers, "
+            "certificates) is in Internet Asset Intelligence. Fetching the site itself is "
+            "active and comes with scoped discovery (Phase 8), with technology fingerprinting "
+            "services; passive DNS and registration history come in Phase 11, with lookalike "
+            "and typosquatting detection. Location is an estimate, often only the country."
         ),
     ),
     Feature(
@@ -165,13 +167,23 @@ FEATURES: tuple[Feature, ...] = (
         title="Internet Asset Intelligence",
         group="Intelligence",
         phase=5,
-        status=_P,
+        status=FeatureStatus.PARTIAL,
         summary="Internet-exposed hosts and services from asset intelligence providers.",
         capabilities=(
-            "Shodan, Censys, FOFA, ZoomEye, Netlas and ONYPHE through official APIs",
-            "Ports, banners, certificates and software fingerprints",
-            "Provider comparison and duplicate observation detection",
-            "Exposure prioritisation with the evidence shown",
+            "Shodan (host, history, domain DNS), Shodan InternetDB (keyless), Censys "
+            "(host, event history), FOFA, ZoomEye, Netlas and ONYPHE through official APIs",
+            "Ports, services, software, titles and certificates in one shape for every provider",
+            "Port-by-port comparison of providers, counting independent sources only",
+            "Names, certificates and provider-reported vulnerability identifiers, as candidates",
+            "History where providers keep it, and the hosts found under a domain",
+            "Provider keys stored from the interface; quota from each provider's account",
+        ),
+        limitations=(
+            "The six keyed providers were built from their documentation and are not yet "
+            "verified against the live services; Shodan InternetDB is. Lookups are by address "
+            "and domain, not free-form searches. Ranking exposures by risk needs vulnerability "
+            "intelligence (Phase 6); vulnerability identifiers shown are the providers' "
+            "unverified inferences."
         ),
     ),
     Feature(
@@ -353,12 +365,13 @@ FEATURES: tuple[Feature, ...] = (
             "Catalogue of data sources and tools, with access terms and phase",
             "Installed adapters with status, circuit breaker state and daily usage",
             "Adapter health checks",
-            "Credential configuration and quota per provider (Phase 5)",
+            "Provider keys stored and removed by administrators, never shown again",
+            "Quota from each provider's account endpoint, where the provider documents one",
         ),
         limitations=(
-            "14 providers that need no paid account are integrated (Phase 4); keyed providers "
-            "arrive from Phase 5. Optional keys are stored with `omniosint secrets set`; "
-            "entering keys and seeing quotas here arrive in Phase 5."
+            "Quota is read where the provider documents it (Shodan, Censys, ZoomEye); FOFA, "
+            "Netlas and ONYPHE report only whether the key works. The rest of the catalogue "
+            "arrives with Phases 6 to 9 and 11."
         ),
     ),
     Feature(
@@ -408,5 +421,4 @@ PLANNED_DASHBOARD_METRICS: tuple[PlannedMetric, ...] = (
     PlannedMetric("reviews_pending", "Pending reviews", 7),
     PlannedMetric("monitored_assets", "Monitored assets", 11),
     PlannedMetric("alerts_recent", "Recent alerts", 11),
-    PlannedMetric("provider_quota", "Provider usage and quota", 5),
 )

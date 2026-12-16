@@ -68,6 +68,7 @@ const BUILT = new Map<string, FeatureOut["status"]>([
   ["investigations", "partial"],
   ["identity", "partial"],
   ["infrastructure", "partial"],
+  ["internet_assets", "partial"],
   ["integrations", "partial"],
   ["administration", "available"],
 ]);
@@ -85,14 +86,15 @@ export function featureList(): FeatureList {
     limitations: null,
   }));
   return {
-    current_phase: 4,
+    current_phase: 5,
     phases: [
       { number: 1, title: "Project foundation" },
       { number: 2, title: "Core intelligence foundation" },
       { number: 3, title: "Investigation management" },
       { number: 4, title: "First intelligence modules" },
+      { number: 5, title: "Internet asset providers" },
     ],
-    counts: { available: 1, partial: 6, planned: 13 },
+    counts: { available: 1, partial: 7, planned: 12 },
     features,
   };
 }

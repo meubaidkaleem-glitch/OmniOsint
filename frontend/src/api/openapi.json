@@ -186,6 +186,13 @@
             "title": "Circuit",
             "type": "string"
           },
+          "credentials": {
+            "items": {
+              "$ref": "#/components/schemas/CredentialOut"
+            },
+            "title": "Credentials",
+            "type": "array"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -193,6 +200,30 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "last_health": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Health"
+          },
+          "last_health_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Health At"
           },
           "message": {
             "title": "Message",
@@ -257,6 +288,9 @@
           "verified_live",
           "requires_credentials",
           "missing_credentials",
+          "credentials",
+          "last_health",
+          "last_health_at",
           "circuit",
           "rate_limit",
           "capabilities",
@@ -1745,6 +1779,58 @@
         "title": "CoverageOut",
         "type": "object"
       },
+      "CredentialOut": {
+        "description": "A credential an adapter uses. The value is never returned.",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "help": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Help"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "required",
+          "configured"
+        ],
+        "title": "CredentialOut",
+        "type": "object"
+      },
+      "CredentialSet": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "description": "The key or token. Stored in the protected secret store; never returned.",
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "CredentialSet",
+        "type": "object"
+      },
       "DashboardComponent": {
         "properties": {
           "detail": {
@@ -1853,6 +1939,14 @@
           },
           "modules": {
             "$ref": "#/components/schemas/FeatureCounts"
+          },
+          "provider_quotas": {
+            "description": "Each provider's quota as its last health check reported it (with `collection:read`). Only providers that report a quota are listed.",
+            "items": {
+              "$ref": "#/components/schemas/ProviderQuotaOut"
+            },
+            "title": "Provider Quotas",
+            "type": "array"
           },
           "providers": {
             "$ref": "#/components/schemas/ProviderCounts"
@@ -3872,6 +3966,12 @@
             "title": "Capability Name",
             "type": "string"
           },
+          "cost": {
+            "additionalProperties": true,
+            "description": "Declared cost per call: kind, credits, note.",
+            "title": "Cost",
+            "type": "object"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -3895,6 +3995,11 @@
           "uses_network": {
             "title": "Uses Network",
             "type": "boolean"
+          },
+          "verified_live": {
+            "description": "Whether the adapter was run against the live service; adapters built from documentation alone say false.",
+            "title": "Verified Live",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3905,7 +4010,9 @@
           "description",
           "status",
           "message",
-          "uses_network"
+          "uses_network",
+          "verified_live",
+          "cost"
         ],
         "title": "ModuleProviderOut",
         "type": "object"
@@ -4747,6 +4854,86 @@
           "notes"
         ],
         "title": "ProviderOut",
+        "type": "object"
+      },
+      "ProviderQuotaOut": {
+        "description": "What a provider said was left at its last health check.",
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "provider_id",
+          "name",
+          "plan",
+          "remaining",
+          "limit",
+          "unit",
+          "checked_at"
+        ],
+        "title": "ProviderQuotaOut",
         "type": "object"
       },
       "RawOut": {
@@ -9829,7 +10016,7 @@
     },
     "/api/v1/intelligence/profiles/{entity_id}": {
       "get": {
-        "description": "What the evidence you may see says about one entity, section by section. Every statement cites its evidence; statements worked out from the evidence say how. Simulated evidence is left out and counted.",
+        "description": "What the evidence you may see says about one entity, section by section. Every statement cites its evidence; statements worked out from the evidence say how. Simulated evidence is left out and counted. `module` chooses among the modules that cover the entity (an IP address's main profile, or its internet exposure); the main one by default.",
         "operationId": "get_profile_api_v1_intelligence_profiles__entity_id__get",
         "parameters": [
           {
@@ -9840,6 +10027,23 @@
               "format": "uuid",
               "title": "Entity Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Module"
             }
           }
         ],
@@ -13857,6 +14061,180 @@
         "tags": [
           "providers"
         ]
+      }
+    },
+    "/api/v1/providers/{provider_id}/credentials/{name}": {
+      "delete": {
+        "description": "Deletes the stored value. The provider then reads as not configured.",
+        "operationId": "remove_credential_api_v1_providers__provider_id__credentials__name__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider_id",
+            "required": true,
+            "schema": {
+              "title": "Provider Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request contains invalid values."
+          }
+        },
+        "summary": "Remove a provider credential",
+        "tags": [
+          "providers"
+        ],
+        "x-permission": "system:manage"
+      },
+      "put": {
+        "description": "Stores a key or token in the protected secret store (Windows DPAPI on Windows). The value is never returned, logged or written to the audit trail; the audit event records who set which credential. Collection and health checks use it at once.",
+        "operationId": "set_credential_api_v1_providers__provider_id__credentials__name__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider_id",
+            "required": true,
+            "schema": {
+              "title": "Provider Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request contains invalid values."
+          }
+        },
+        "summary": "Store a provider credential",
+        "tags": [
+          "providers"
+        ],
+        "x-permission": "system:manage"
       }
     },
     "/api/v1/providers/{provider_id}/health": {

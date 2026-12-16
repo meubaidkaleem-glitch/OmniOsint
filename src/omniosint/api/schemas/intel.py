@@ -548,9 +548,9 @@ class AdapterOut(BaseModel):
     verified_live: bool
     requires_credentials: bool
     missing_credentials: list[str]
-    credentials: list[CredentialOut] = Field(default_factory=list)
-    last_health: dict[str, Any] | None = None
-    last_health_at: datetime | None = None
+    credentials: list[CredentialOut]
+    last_health: dict[str, Any] | None
+    last_health_at: datetime | None
     circuit: str
     rate_limit: dict[str, Any]
     capabilities: list[CapabilityOut]
