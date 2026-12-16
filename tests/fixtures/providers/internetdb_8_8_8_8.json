@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-12-16T19:07:03.581389Z",
+ "adapter": "shodan_internetdb",
+ "capability": "internetdb.host",
+ "input": "8.8.8.8",
+ "type": "ipv4",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://internetdb.shodan.io/8.8.8.8",
+   "status": 200,
+   "content_type": "application/json",
+   "body_text": "{\"cpes\":[],\"hostnames\":[\"testrecord2.firstteam.com\",\"dns.google\"],\"ip\":\"8.8.8.8\",\"ports\":[53,443],\"tags\":[\"pqc\"],\"vulns\":[]}"
+  }
+ ]
+}

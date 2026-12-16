@@ -34,7 +34,15 @@ from tests.replay import FIXTURES, indicator, question_of  # noqa: E402
 from omniosint.core.timeutil import isoformat, utcnow  # noqa: E402
 from omniosint.indicators.types import IndicatorType  # noqa: E402
 from omniosint.net.http import DestinationPolicy, GuardedTransport, SafeHttpClient  # noqa: E402
-from omniosint.providers import ct, dns, profiles, rdap, ripestat, wayback  # noqa: E402
+from omniosint.providers import (  # noqa: E402
+    ct,
+    dns,
+    internetdb,
+    profiles,
+    rdap,
+    ripestat,
+    wayback,
+)
 from omniosint.providers.base import CollectionContext, IntelligenceProvider  # noqa: E402
 
 DOH = "https://dns.google/dns-query"
@@ -126,6 +134,9 @@ CASSETTES: dict[
     "bluesky_found": (profiles.BlueskyProfiles(), None, "atproto", T.USERNAME, {}),
     "bluesky_absent": (profiles.BlueskyProfiles(), None, "zzomniosintzz", T.USERNAME, {}),
     "mastodon_found": (profiles.MastodonSocialProfiles(), None, "mastodon", T.USERNAME, {}),
+    "internetdb_8_8_8_8": (internetdb.InternetDbProvider(), None, "8.8.8.8", None, {}),
+    # A documentation address: InternetDB answers 404 "No information available".
+    "internetdb_nothing": (internetdb.InternetDbProvider(), None, "192.0.2.1", None, {}),
 }
 
 

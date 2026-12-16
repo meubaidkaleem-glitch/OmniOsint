@@ -903,6 +903,8 @@ def coverage_for(
             state, capability = option.provider, option.capability
             if state.simulated or (state.id, capability.id) in seen:
                 continue
+            if state.metadata is not None and not module.uses(state.metadata.category):
+                continue
             seen.add((state.id, capability.id))
             if capability.id in last:
                 status, message = "collected", "Collected."
@@ -930,10 +932,12 @@ async def build_profile(
     *,
     visibility: Visibility,
     registry: ProviderRegistry | None = None,
+    module: Module | None = None,
 ) -> Profile | None:
-    """The profile of ``entity``, or ``None`` when no module covers its type."""
-    module = module_for(EntityType(entity.type))
-    if module is None:
+    """The profile of ``entity`` in ``module`` (its main module by default), or
+    ``None`` when the module does not cover its type."""
+    module = module or module_for(EntityType(entity.type))
+    if module is None or EntityType(entity.type) not in module.entity_types:
         return None
     loaded, simulated = await load(session, [entity.id], visibility)
     sections = await BUILDERS[module.key](session, entity, loaded, visibility)

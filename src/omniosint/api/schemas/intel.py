@@ -517,6 +517,25 @@ class CapabilityOut(BaseModel):
     max_pages: int
 
 
+class CredentialOut(BaseModel):
+    """A credential an adapter uses. The value is never returned."""
+
+    name: str
+    required: bool
+    configured: bool
+    help: str | None = None
+
+
+class CredentialSet(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    value: str = Field(
+        min_length=1,
+        max_length=4096,
+        description="The key or token. Stored in the protected secret store; never returned.",
+    )
+
+
 class AdapterOut(BaseModel):
     id: str
     name: str
@@ -529,6 +548,9 @@ class AdapterOut(BaseModel):
     verified_live: bool
     requires_credentials: bool
     missing_credentials: list[str]
+    credentials: list[CredentialOut] = Field(default_factory=list)
+    last_health: dict[str, Any] | None = None
+    last_health_at: datetime | None = None
     circuit: str
     rate_limit: dict[str, Any]
     capabilities: list[CapabilityOut]

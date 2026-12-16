@@ -1,8 +1,9 @@
 """Providers: the catalogue, the installed adapters and their health.
 
-The catalogue lists everything planned. Adapters are the code that can collect;
-in Phase 2 the only one is the simulated provider, used for testing. Real
-integrations start in Phase 4. Credential management arrives in Phase 5.
+The catalogue lists everything planned. Adapters are the code that can collect,
+with their real state. Credentials (Phase 5) are set and removed here by an
+administrator; their values go to the protected secret store and are never
+returned, logged or audited.
 """
 
 from __future__ import annotations
@@ -21,20 +22,45 @@ from omniosint.api.deps import (
     require,
 )
 from omniosint.api.schemas.common import ERROR_RESPONSES, ErrorResponse
-from omniosint.api.schemas.intel import AdapterList, AdapterOut, CapabilityOut, HealthOut
+from omniosint.api.schemas.intel import (
+    AdapterList,
+    AdapterOut,
+    CapabilityOut,
+    CredentialOut,
+    CredentialSet,
+    HealthOut,
+)
 from omniosint.api.schemas.system import CategoryOut, ProviderCounts, ProviderList, ProviderOut
 from omniosint.audit.service import record
 from omniosint.auth.permissions import Permission
 from omniosint.auth.service import Principal
-from omniosint.core.errors import NotFound
+from omniosint.collection.runtime import IntelRuntime
+from omniosint.core.errors import NotFound, ValidationFailed
+from omniosint.core.secrets import SecretStoreError
 from omniosint.core.timeutil import utcnow
 from omniosint.database.models import Provider, ProviderUsage
+from omniosint.providers.base import ProviderMetadata
 from omniosint.providers.catalog import CATEGORY_LABELS, load_catalogue
 
 router = APIRouter(prefix="/providers", tags=["providers"])
 
 CanReadCollection = Annotated[Principal, Depends(require(Permission.COLLECTION_READ))]
 CanRunCollection = Annotated[Principal, Depends(require(Permission.COLLECTION_RUN))]
+CanManageSystem = Annotated[Principal, Depends(require(Permission.SYSTEM_MANAGE))]
+
+
+def credentials_of(metadata: ProviderMetadata, configured: set[str]) -> list[CredentialOut]:
+    help_text = dict(metadata.credential_help)
+    return [
+        CredentialOut(
+            name=name, required=required, configured=name in configured, help=help_text.get(name)
+        )
+        for names, required in (
+            (metadata.credential_names, True),
+            (metadata.optional_credential_names, False),
+        )
+        for name in names
+    ]
 
 
 @router.get(
@@ -122,11 +148,17 @@ async def list_adapters(
         }
         for row in usage_rows
     }
+    try:
+        configured = set(intel.secrets.names())
+    except SecretStoreError:  # an unreadable store reads as nothing configured
+        configured = set()
+    rows = {row.id: row for row in (await session.execute(select(Provider))).scalars()}
     items = []
     for state in intel.registry.states():
         metadata = state.metadata
         if metadata is None:
             continue
+        row = rows.get(state.id)
         items.append(
             AdapterOut(
                 id=state.id,
@@ -140,6 +172,9 @@ async def list_adapters(
                 verified_live=metadata.verified_live,
                 requires_credentials=metadata.requires_credentials,
                 missing_credentials=list(state.missing_credentials),
+                credentials=credentials_of(metadata, configured),
+                last_health=row.last_health if row is not None else None,
+                last_health_at=row.last_health_at if row is not None else None,
                 circuit=intel.manager.circuit.state(state.id),
                 rate_limit={
                     "requests": metadata.rate_limit.requests,
@@ -225,3 +260,97 @@ async def get_provider(provider_id: str, _principal: ActivePrincipalDep) -> Prov
     if entry is None:
         raise NotFound("No such provider in the catalogue.")
     return ProviderOut.from_entry(entry)
+
+
+def _declared(intel: IntelRuntime, provider_id: str, name: str) -> ProviderMetadata:
+    state = intel.registry.state(provider_id)
+    if state is None or state.metadata is None:
+        raise NotFound("No adapter with this identifier; planned providers take no keys yet.")
+    metadata: ProviderMetadata = state.metadata
+    if name not in (*metadata.credential_names, *metadata.optional_credential_names):
+        raise ValidationFailed(
+            f"{metadata.name} uses no credential named {name!r}.",
+            details=[{"field": "name", "message": "Not a credential of this provider."}],
+        )
+    return metadata
+
+
+def _clean(value: str) -> str:
+    value = value.strip()
+    if not value or any(ord(char) <= 32 or ord(char) == 127 for char in value):
+        raise ValidationFailed(
+            "A key cannot be empty or contain spaces or control characters.",
+            details=[{"field": "value", "message": "Spaces or control characters."}],
+        )
+    return value
+
+
+@router.put(
+    "/{provider_id}/credentials/{name}",
+    response_model=CredentialOut,
+    summary="Store a provider credential",
+    description=(
+        "Stores a key or token in the protected secret store (Windows DPAPI on Windows). "
+        "The value is never returned, logged or written to the audit trail; the audit "
+        "event records who set which credential. Collection and health checks use it at "
+        "once."
+    ),
+    openapi_extra=permission_doc(Permission.SYSTEM_MANAGE),
+    responses={**{code: ERROR_RESPONSES[code] for code in (401, 403, 404, 422)}},
+)
+async def set_credential(
+    provider_id: str,
+    name: str,
+    body: CredentialSet,
+    principal: CanManageSystem,
+    intel: IntelDep,
+    session: SessionDep,
+    info: RequestInfoDep,
+) -> CredentialOut:
+    metadata = _declared(intel, provider_id, name)
+    value = _clean(body.value)
+    intel.secrets.set(name, value)
+    intel.manager.circuit.reset(provider_id)
+    record(
+        session,
+        action="provider.credential.set",
+        actor=principal.actor,
+        target_type="provider",
+        target_id=provider_id,
+        request=info,
+        details={"credential": name},
+    )
+    await session.commit()
+    return next(item for item in credentials_of(metadata, {name}) if item.name == name)
+
+
+@router.delete(
+    "/{provider_id}/credentials/{name}",
+    response_model=CredentialOut,
+    summary="Remove a provider credential",
+    description="Deletes the stored value. The provider then reads as not configured.",
+    openapi_extra=permission_doc(Permission.SYSTEM_MANAGE),
+    responses={**{code: ERROR_RESPONSES[code] for code in (401, 403, 404, 422)}},
+)
+async def remove_credential(
+    provider_id: str,
+    name: str,
+    principal: CanManageSystem,
+    intel: IntelDep,
+    session: SessionDep,
+    info: RequestInfoDep,
+) -> CredentialOut:
+    metadata = _declared(intel, provider_id, name)
+    removed = intel.secrets.delete(name)
+    intel.manager.circuit.reset(provider_id)
+    record(
+        session,
+        action="provider.credential.removed",
+        actor=principal.actor,
+        target_type="provider",
+        target_id=provider_id,
+        request=info,
+        details={"credential": name, "was_stored": removed},
+    )
+    await session.commit()
+    return next(item for item in credentials_of(metadata, set()) if item.name == name)

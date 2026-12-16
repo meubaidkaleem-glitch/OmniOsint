@@ -31,7 +31,7 @@ from omniosint.core.errors import NotFound, ValidationFailed
 from omniosint.database.models import Entity
 from omniosint.evidence import entities as entity_registry
 from omniosint.indicators.types import EntityType
-from omniosint.intelligence.modules import MODULES, module_named
+from omniosint.intelligence.modules import MODULES, Module, module_named
 from omniosint.intelligence.profile import Profile, build_profile, entity_by_key
 from omniosint.providers.registry import ProviderRegistry
 
@@ -42,13 +42,15 @@ _ERRORS: dict[int | str, dict[str, Any]] = {401: ERROR_RESPONSES[401], 403: ERRO
 _ONE: dict[int | str, dict[str, Any]] = {**_ERRORS, 404: ERROR_RESPONSES[404]}
 
 
-def _providers(registry: ProviderRegistry, indicator_types: Any) -> list[ModuleProviderOut]:
+def _providers(registry: ProviderRegistry, module: Module) -> list[ModuleProviderOut]:
     result: list[ModuleProviderOut] = []
     seen: set[str] = set()
-    for indicator_type in indicator_types:
+    for indicator_type in module.indicator_types:
         for option in registry.options_for(indicator_type):
             state, capability = option.provider, option.capability
             if state.simulated or capability.id in seen or state.metadata is None:
+                continue
+            if not module.uses(state.metadata.category):
                 continue
             seen.add(capability.id)
             result.append(
@@ -61,6 +63,8 @@ def _providers(registry: ProviderRegistry, indicator_types: Any) -> list[ModuleP
                     status=state.status,
                     message=state.message,
                     uses_network=state.metadata.uses_network,
+                    verified_live=state.metadata.verified_live,
+                    cost=capability.cost.as_dict(),
                 )
             )
     return result
@@ -88,7 +92,7 @@ async def list_modules(_principal: CanRead, intel: IntelDep) -> ModuleList:
                 entity_types=[item.value for item in module.entity_types],
                 indicator_types=[item.value for item in module.indicator_types],
                 caveats=list(module.caveats),
-                providers=_providers(intel.registry, module.indicator_types),
+                providers=_providers(intel.registry, module),
             )
             for module in MODULES
         ],
@@ -150,9 +154,25 @@ def profile_out(profile: Profile) -> ProfileOut:
     )
 
 
-async def _profile(entity: Entity, principal: Principal, session: Any, intel: Any) -> ProfileOut:
+def _module(key: str | None) -> Module | None:
+    if key is None:
+        return None
+    chosen = module_named(key)
+    if chosen is None:
+        raise ValidationFailed(
+            f"Unknown module {key!r}.",
+            details=[{"field": "module", "message": "Unknown module."}],
+        )
+    return chosen
+
+
+async def _profile(
+    entity: Entity, principal: Principal, session: Any, intel: Any, module: Module | None = None
+) -> ProfileOut:
     visibility = await visibility_for(session, caller_of(principal))
-    profile = await build_profile(session, entity, visibility=visibility, registry=intel.registry)
+    profile = await build_profile(
+        session, entity, visibility=visibility, registry=intel.registry, module=module
+    )
     if profile is None:
         raise NotFound("No intelligence module covers this kind of entity yet.")
     return profile_out(profile)
@@ -165,17 +185,24 @@ async def _profile(entity: Entity, principal: Principal, session: Any, intel: An
     description=(
         "What the evidence you may see says about one entity, section by section. Every "
         "statement cites its evidence; statements worked out from the evidence say how. "
-        "Simulated evidence is left out and counted."
+        "Simulated evidence is left out and counted. `module` chooses among the modules "
+        "that cover the entity (an IP address's main profile, or its internet exposure); "
+        "the main one by default."
     ),
     openapi_extra=permission_doc(Permission.EVIDENCE_READ),
     responses=_ONE,
 )
 async def get_profile(
-    entity_id: uuid.UUID, principal: CanRead, session: SessionDep, intel: IntelDep
+    entity_id: uuid.UUID,
+    principal: CanRead,
+    session: SessionDep,
+    intel: IntelDep,
+    module: Annotated[str | None, Query(max_length=32)] = None,
 ) -> ProfileOut:
+    chosen = _module(module)
     visibility = await visibility_for(session, caller_of(principal))
     entity = await entity_registry.get_entity(session, entity_id, visibility=visibility)
-    return await _profile(entity, principal, session, intel)
+    return await _profile(entity, principal, session, intel, chosen)
 
 
 @router.get(
@@ -196,12 +223,8 @@ async def find_profile(
     module: Annotated[str, Query(max_length=32)],
     value: Annotated[str, Query(min_length=1, max_length=2048)],
 ) -> ProfileOut:
-    chosen = module_named(module)
-    if chosen is None:
-        raise ValidationFailed(
-            f"Unknown module {module!r}.",
-            details=[{"field": "module", "message": "Unknown module."}],
-        )
+    chosen = _module(module)
+    assert chosen is not None
     visibility = await visibility_for(session, caller_of(principal))
     for entity_type in chosen.entity_types:
         entity = await entity_by_key(session, EntityType(entity_type), value)
@@ -213,5 +236,5 @@ async def find_profile(
             )
         ).scalar_one_or_none()
         if visible is not None:
-            return await _profile(entity, principal, session, intel)
+            return await _profile(entity, principal, session, intel, chosen)
     raise NotFound("Nothing is known about this yet: collect it first.")

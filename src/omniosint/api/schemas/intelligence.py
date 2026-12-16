@@ -20,6 +20,11 @@ class ModuleProviderOut(BaseModel):
     status: str
     message: str
     uses_network: bool
+    verified_live: bool = Field(
+        description="Whether the adapter was run against the live service; adapters built "
+        "from documentation alone say false."
+    )
+    cost: dict[str, Any] = Field(description="Declared cost per call: kind, credits, note.")
 
 
 class ModuleOut(BaseModel):

@@ -81,9 +81,9 @@ def test_simulated_provider_is_disabled_unless_enabled() -> None:
 
 def test_catalogue_entries_without_adapters_are_planned_or_excluded() -> None:
     states = {state.id: state for state in registry().states()}
-    shodan = states["shodan"]
-    assert shodan.status == "planned" and shodan.message == PLANNED_MESSAGE
-    assert shodan.adapter is None and not shodan.runnable
+    virustotal = states["virustotal"]
+    assert virustotal.status == "planned" and virustotal.message == PLANNED_MESSAGE
+    assert virustotal.adapter is None and not virustotal.runnable
     excluded = [state for state in states.values() if state.status == "excluded"]
     assert excluded and all(state.adapter is None for state in excluded)
     # Whatever is available is so because an adapter exists.
@@ -155,6 +155,10 @@ def test_options_for_an_indicator_type() -> None:
         "crtsh.search",
         "certspotter.issuances",
         "wayback.snapshots",
+        "shodan.domain",
+        "fofa.domain",
+        "zoomeye.domain",
+        "onyphe.domain",
     }
     assert {option.capability.id for option in registry().options_for(IndicatorType.USERNAME)} >= {
         "github.profile",
@@ -169,8 +173,8 @@ def test_options_for_an_indicator_type() -> None:
 
 
 def test_planned_providers_by_module() -> None:
-    planned = {state.id for state in registry().planned_for(["internet_assets"])}
-    assert {"shodan", "censys"} <= planned
+    planned = {state.id for state in registry().planned_for(["threat"])}
+    assert {"virustotal", "abuseipdb"} <= planned
 
 
 # --------------------------------------------------------------------------- simulated
@@ -403,7 +407,7 @@ async def test_identical_calls_in_flight_are_joined() -> None:
 async def test_health_check() -> None:
     health = await manager().health("simulated")
     assert health.status == "ok"
-    assert (await manager().health("shodan")).detail == PLANNED_MESSAGE
+    assert (await manager().health("virustotal")).detail == PLANNED_MESSAGE
 
 
 # --------------------------------------------------------------------------- rate limiter

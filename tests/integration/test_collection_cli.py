@@ -138,5 +138,7 @@ def test_providers_test_checks_adapters(tmp_path: Path) -> None:
     assert enabled.returncode == 0
     (result,) = as_json(enabled)["results"]  # type: ignore[misc]
     assert result["tested"] and result["status"] == "ok"
-    planned = run_cli("providers", "test", "shodan", "--json", env=cli_env(tmp_path, **SIMULATED))
+    planned = run_cli(
+        "providers", "test", "virustotal", "--json", env=cli_env(tmp_path, **SIMULATED)
+    )
     assert planned.returncode == 2

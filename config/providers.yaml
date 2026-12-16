@@ -37,12 +37,13 @@ providers:
     auth: api_key
     docs_url: https://developer.shodan.io/api
     phase: 5
-    status: planned
+    status: available
     modules: [ip, internet_assets, network_topology]
     notes: >-
-      Free accounts have little or no search quota; search filters and bulk
-      access need a paid plan. Plan and remaining credits are read from the
-      account information endpoint.
+      Host lookups (with history) and the domain DNS lookup (1 query credit per
+      page). Plan and remaining credits are read from /api-info by the health
+      check. Built from the documentation; not verified against the live
+      service.
 
   - id: shodan_internetdb
     name: Shodan InternetDB
@@ -51,13 +52,14 @@ providers:
     auth: none
     docs_url: https://internetdb.shodan.io/
     phase: 5
-    status: planned
+    status: available
     modules: [ip, internet_assets]
     upstream: [shodan]
     notes: >-
-      Keyless per-IP summary (ports, hostnames, product identifiers,
-      vulnerability identifiers). Intended for non-commercial use. Preferred
-      free-first source before spending Shodan credits.
+      Keyless per-IP summary (ports, hostnames, CPE identifiers, tags,
+      vulnerability identifiers), updated weekly. Free for non-commercial use.
+      Shodan's own data, so it never confirms Shodan. Verified against the live
+      service.
 
   - id: censys
     name: Censys
@@ -66,12 +68,13 @@ providers:
     auth: token
     docs_url: https://docs.censys.com/
     phase: 5
-    status: planned
+    status: available
     modules: [ip, domain, internet_assets, network_topology]
     notes: >-
-      Two API generations exist (legacy Search and the Censys Platform) with
-      different authentication. The adapter must detect which one the account
-      can use instead of assuming either.
+      Censys Platform API (personal access token; organisation ID for paid
+      organisations). The legacy Search API v2 is not used. Host lookups cost 1
+      credit; Free accounts get 100 a month. Built from the documentation; not
+      verified against the live service.
 
   - id: fofa
     name: FOFA
@@ -80,22 +83,26 @@ providers:
     auth: api_key
     docs_url: https://en.fofa.info/api
     phase: 5
-    status: planned
+    status: available
     modules: [ip, domain, internet_assets]
     notes: >-
-      Result fields and volumes depend on membership level and points. Free
-      accounts have very limited API access.
+      Search by ip= and domain= through /search/all; result fields and volumes
+      depend on membership and points. Built from FOFA's official clients and
+      API page (its documentation pages need a browser); not verified against
+      the live service.
 
   - id: zoomeye
     name: ZoomEye
     category: internet_assets
     access: freemium
     auth: api_key
-    docs_url: https://www.zoomeye.ai/
+    docs_url: https://www.zoomeye.ai/doc
     phase: 5
-    status: planned
+    status: available
     modules: [ip, domain, internet_assets]
-    notes: Credit-based quota. API host and version have changed over time.
+    notes: >-
+      ZoomEye API v2 (api.zoomeye.ai, API-KEY header); queries use points. Built
+      from the v2 reference; not verified against the live service.
 
   - id: netlas
     name: Netlas
@@ -104,9 +111,12 @@ providers:
     auth: api_key
     docs_url: https://docs.netlas.io/
     phase: 5
-    status: planned
-    modules: [ip, domain, internet_assets]
-    notes: Community tier has a small daily request allowance.
+    status: available
+    modules: [ip, internet_assets]
+    notes: >-
+      Host summaries for IPv4 addresses (1 Search Coin each). Daily request
+      allowance depends on the plan. Built from the documentation; not verified
+      against the live service.
 
   - id: onyphe
     name: ONYPHE
@@ -115,9 +125,12 @@ providers:
     auth: api_key
     docs_url: https://search.onyphe.io/docs/
     phase: 5
-    status: planned
+    status: available
     modules: [ip, domain, internet_assets]
-    notes: Available data categories depend on the subscription.
+    notes: >-
+      30-day summaries of an address or a domain; categories and result counts
+      depend on the licence. Built from the documentation; not verified against
+      the live service.
 
   # ---------------------------------------------------------------- threat intelligence
   - id: virustotal

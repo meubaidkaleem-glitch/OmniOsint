@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from omniosint.indicators.types import EntityType, IndicatorType
 
@@ -17,7 +17,21 @@ class Module:
     indicator_types: tuple[IndicatorType, ...]
     summary: str
     caveats: tuple[str, ...] = ()
+    # Which providers feed the module, by catalogue category. Two modules can
+    # serve the same entity type (an IP address's registration, and its exposure
+    # as internet asset providers saw it); each draws on its own sources.
+    provider_categories: frozenset[str] | None = None
+    excluded_categories: frozenset[str] = field(default_factory=frozenset)
 
+    def uses(self, category: str) -> bool:
+        """Whether a provider of ``category`` is one of this module's sources."""
+        if category in self.excluded_categories:
+            return False
+        return self.provider_categories is None or category in self.provider_categories
+
+
+# Catalogue category of the internet asset providers (Shodan, Censys, ...).
+INTERNET_ASSETS = "internet_assets"
 
 DOMAIN = Module(
     key="domain",
@@ -34,6 +48,7 @@ DOMAIN = Module(
         "host exists or answers today.",
         "Hosting and mail providers are inferred from public records and labelled as such.",
     ),
+    excluded_categories=frozenset({INTERNET_ASSETS}),
 )
 IP = Module(
     key="ip",
@@ -47,6 +62,7 @@ IP = Module(
         "It is never the location of a person or a device.",
         "Only public addresses are looked up; private and reserved ones are not sent anywhere.",
     ),
+    excluded_categories=frozenset({INTERNET_ASSETS}),
 )
 ASN = Module(
     key="asn",
@@ -100,11 +116,40 @@ USERNAME = Module(
     ),
 )
 
-MODULES: tuple[Module, ...] = (DOMAIN, IP, ASN, EMAIL, PHONE, USERNAME)
+EXPOSURE = Module(
+    key="exposure",
+    title="Internet exposure",
+    section="internet_assets",
+    entity_types=(EntityType.IP_ADDRESS, EntityType.DOMAIN, EntityType.SUBDOMAIN),
+    indicator_types=(IndicatorType.IPV4, IndicatorType.IPV6, IndicatorType.DOMAIN),
+    summary=(
+        "Open ports, services, software and certificates that internet asset providers "
+        "have recorded for a host or under a domain, compared provider by provider."
+    ),
+    caveats=(
+        "These are the providers' own scan records, each from the time shown. Nothing is "
+        "sent to the host itself, and a service may have closed or changed since.",
+        "Software versions and vulnerability identifiers are what a provider inferred from "
+        "what it saw. They are not verified: a version string does not prove a "
+        "vulnerability.",
+        "Providers that share a source (Shodan and Shodan InternetDB) do not confirm each other.",
+    ),
+    provider_categories=frozenset({INTERNET_ASSETS}),
+)
+
+# The first module serving an entity type is its main one; EXPOSURE comes after
+# DOMAIN and IP so their profiles stay the default.
+MODULES: tuple[Module, ...] = (DOMAIN, IP, ASN, EMAIL, PHONE, USERNAME, EXPOSURE)
 
 
 def module_for(entity_type: EntityType) -> Module | None:
+    """The main module of an entity type (the first that serves it)."""
     return next((module for module in MODULES if entity_type in module.entity_types), None)
+
+
+def modules_for(entity_type: EntityType) -> list[Module]:
+    """Every module that serves an entity type, the main one first."""
+    return [module for module in MODULES if entity_type in module.entity_types]
 
 
 def module_named(key: str) -> Module | None:

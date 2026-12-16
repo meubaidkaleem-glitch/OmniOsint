@@ -80,7 +80,7 @@ def test_provider_commands_never_pretend(tmp_path: Path):
     assert available == REAL_ADAPTERS
     assert body["counts"]["available"] == len(REAL_ADAPTERS)
     # A planned provider cannot be tested, and testing nothing is not a success.
-    tested = run_cli("providers", "test", "shodan", "--json", env=env)
+    tested = run_cli("providers", "test", "virustotal", "--json", env=env)
     assert tested.returncode == 2
     assert json.loads(tested.stdout)["tested"] == 0
 

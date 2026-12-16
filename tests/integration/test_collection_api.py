@@ -384,7 +384,7 @@ async def test_adapters_and_health(client: httpx.AsyncClient, admin: ApiUser) ->
     }
     health = (await post(client, admin, "/providers/simulated/health")).json()
     assert health["status"] == "ok"
-    planned = (await post(client, admin, "/providers/shodan/health")).json()
+    planned = (await post(client, admin, "/providers/virustotal/health")).json()
     assert planned["detail"] == PLANNED
-    catalogue = (await get(client, admin, "/providers/shodan")).json()
+    catalogue = (await get(client, admin, "/providers/virustotal")).json()
     assert catalogue["status"] == "planned"

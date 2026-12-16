@@ -133,13 +133,13 @@ async def test_provider_catalogue_is_read_only_and_honest(
         await client.get("/api/v1/providers", headers=admin.headers, params={"status": "excluded"})
     ).json()
     assert all(item["notes"] for item in excluded["items"])
-    shodan = (await client.get("/api/v1/providers/shodan", headers=admin.headers)).json()
-    assert shodan["status_message"] == PLANNED_MESSAGE
+    planned = (await client.get("/api/v1/providers/virustotal", headers=admin.headers)).json()
+    assert planned["status_message"] == PLANNED_MESSAGE
     missing = await client.get("/api/v1/providers/no-such-thing", headers=admin.headers)
     assert missing.status_code == 404
     # There is no endpoint to configure or test a provider yet.
     assert (
-        await client.post("/api/v1/providers/shodan/test", headers=admin.headers)
+        await client.post("/api/v1/providers/virustotal/test", headers=admin.headers)
     ).status_code in (404, 405)
 
 

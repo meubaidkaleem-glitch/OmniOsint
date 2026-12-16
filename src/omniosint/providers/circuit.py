@@ -68,6 +68,10 @@ class CircuitBreaker:
     def record_success(self, provider_id: str) -> None:
         self._states[provider_id] = _State()
 
+    def reset(self, provider_id: str) -> None:
+        """Forget past failures (new credentials make them irrelevant)."""
+        self._states.pop(provider_id, None)
+
     def record_failure(self, provider_id: str, error: BaseException) -> None:
         state = self._state(provider_id)
         state.trial_running = False

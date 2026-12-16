@@ -109,6 +109,8 @@ class ProviderMetadata:
     credential_names: tuple[str, ...] = ()
     # Used when stored (a key that raises limits), never required.
     optional_credential_names: tuple[str, ...] = ()
+    # What each credential is and where the account holder finds it, by name.
+    credential_help: tuple[tuple[str, str], ...] = ()
     source_kind: str = "api"
     upstream_sources: tuple[str, ...] = ()
     simulated: bool = False

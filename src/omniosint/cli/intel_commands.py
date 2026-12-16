@@ -80,6 +80,14 @@ def print_profile(profile: Profile) -> None:
 def profile_command(
     input_value: Annotated[str, typer.Argument(metavar="INPUT", help="What to show.")],
     indicator_type: TypeOption = None,
+    module_key: Annotated[
+        str | None,
+        typer.Option(
+            "--module",
+            help="Module to show when several cover the input, e.g. exposure for an IP "
+            "address's internet exposure. Default: the main one.",
+        ),
+    ] = None,
     json_output: JsonOption = False,
 ) -> None:
     """What the collected evidence says about an indicator, module by module.
@@ -91,7 +99,14 @@ def profile_command(
     indicator, _result = resolve(
         input_value, indicator_type, default_region=runtime.settings.collection.default_phone_region
     )
-    module = next((item for item in MODULES if indicator.type in item.indicator_types), None)
+    available = [item for item in MODULES if indicator.type in item.indicator_types]
+    candidates = available
+    if module_key is not None:
+        candidates = [item for item in available if item.key == module_key]
+        if not candidates:
+            known = ", ".join(item.key for item in available) or "none"
+            fail(f"No module {module_key!r} for this input. Modules: {known}.")
+    module = candidates[0] if candidates else None
     if module is None:
         fail(f"No intelligence module covers {indicator.type.value.replace('_', ' ')} yet.")
 
@@ -101,7 +116,11 @@ def profile_command(
                 entity = await entity_by_key(session, EntityType(entity_type), indicator.value)
                 if entity is not None:
                     return await build_profile(
-                        session, entity, visibility=EVERYTHING, registry=intel.registry
+                        session,
+                        entity,
+                        visibility=EVERYTHING,
+                        registry=intel.registry,
+                        module=module,
                     )
         return None
 
