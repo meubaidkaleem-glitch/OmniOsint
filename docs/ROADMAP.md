@@ -141,8 +141,8 @@ management, case export.
 | 5 | Case permissions are enforced | `test_case_permissions_are_enforced`: outsiders get "not found" for the case and see none of its requests, jobs, evidence or entities through the global endpoints; viewer, editor and owner rights; auditors read every case; the last owner cannot leave; deleting needs `cases:delete` and can be undone until the purge. The browser journey: a viewer member reads but cannot change, and does not see other cases |
 
 **Status.** Every criterion is met. Two of the ten workspace tabs, Graph and
-Reports, are marked planned (Phases 7 and 13); finding confidence assessment
-and verified-finding metrics arrive with the graph engine in Phase 7. Details
+Reports, were marked planned (Phases 7 and 13); the Graph tab arrived in
+Phase 7, with confidence assessment of relationships. Details
 in the Phase 3 report in [CHANGELOG](../CHANGELOG.md).
 
 ## Phase 4 — First intelligence modules
@@ -227,6 +227,20 @@ deduplication, entity resolution, filters, evidence-linked edges, exports.
 **Acceptance.** Email, phone, IP, domain and organisation entities coexist in one
 graph; every relationship has provenance; candidate and confirmed relationships
 look different.
+
+| # | Criterion | How it is verified |
+|---|---|---|
+| 1 | Email, phone, IP, domain and organisation entities coexist in one graph | `tests/integration/test_graph_api.py::test_email_phone_ip_domain_and_organisations_share_one_graph`: one investigation collects a domain (DNS and RDAP on recorded answers), an address (RDAP), an email address and a phone number (libphonenumber) through the real pipeline, and its graph holds all five types, joined by reported edges (resolves to, name server, registrar, network holder, number range holder) and derived ones (an address at its domain). `tests/unit/test_graph_engine.py::test_mixed_entity_types_share_one_graph_with_provenance`; the browser journey draws a case's phone number and its range holder with Cytoscape.js |
+| 2 | Every relationship has provenance | Every reported edge lists its evidence ids, sources, independent sources and first and last seen; analyst edges their assertion and note; derived edges say they follow from the identifiers (`test_relationships_are_recorded_with_their_evidence`, `test_exports_keep_status_and_provenance`: JSON, GraphML and both CSVs keep it; the migration backfills edges from stored evidence, `tests/integration/test_graph_migration.py`). The relationship panel opens each piece of evidence and its review; decisions, assertions, merges and exports are audited |
+| 3 | Candidate and confirmed relationships look different | Status is derived from the evidence the reader may see (ADR-038): inferences and assertions are candidates, two independent sources make an edge supported, and only an analyst's decision citing evidence reviewed as verified makes it verified and `confirmed` (`test_a_relationship_is_verified_only_on_verified_evidence`, `test_an_assertion_is_a_candidate_visible_only_in_its_case`). Every status has its own line style as well as colour (candidate dashed amber, verified solid green and thickest, derived dotted, needs review double), in the canvas, the legend, the table view, PNG and SVG (`frontend/src/pages/graph/graph.test.tsx`); the browser journey shows the range holder as "Candidate", "Inference" and "Not confirmed" |
+| — | Entity resolution and deduplication | Identifier rules and analyst proposals; a merge needs `entities:resolve`, a rationale and evidence (verified evidence for people and organisations), never a name alone; merges are pointers, drawn as the survivor with aliases, and undone without loss (`test_entity_resolution_merges_only_on_review`) |
+| — | Queries, filters, confidence, snapshots, exports | Depth, scope (the case's evidence or everything visible), status, type and time filters; shortest paths (`test_neighbourhood_paths_filters_and_scope`, unit tests for the bidirectional search); confidence in six dimensions with reasons and no blended score, and source reliability set by an administrator with a reason (`test_source_reliability_is_assessed_with_a_reason`); snapshots with layout (`test_snapshots_keep_the_graph_and_layout`); `omniosint graph show/export/path` (`test_the_graph_from_the_command_line`) |
+| — | Neo4j gate (ADR-005) | Measured with `scripts/dev/graph_benchmark.py` at 10,000 and 50,000 entities: under 0.6 s for every query, so no graph database (ADR-037) |
+
+**Status.** Every criterion is met. Relationships come from what the providers
+of Phases 4 to 6 report and the analysts assert; later modules add theirs.
+Layouts are automatic and kept only in snapshots; graphs are drawn up to 1,000
+entities. Details in the Phase 7 report in [CHANGELOG](../CHANGELOG.md).
 
 ## Phase 8 — Network topology and cloud infrastructure
 

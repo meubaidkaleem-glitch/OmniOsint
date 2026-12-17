@@ -29,7 +29,7 @@ export function EntitiesTab() {
   return (
     <Panel
       title="Entities"
-      description="Every entity the indicators and the evidence refer to. Relationships between them arrive with the graph engine (Phase 7)."
+      description="Every entity the indicators and the evidence refer to. The Graph tab draws the relationships between them."
       bodyClassName="p-0"
     >
       <div className="overflow-x-auto">

@@ -249,7 +249,17 @@ export function ProfilePage({ section, module }: { section: IntelligenceSection;
           </span>
         }
         description={`Built ${formatDateTime(data.generated_at)} from the evidence you may see.`}
-        actions={<CollectAgain profile={data} section={section} />}
+        actions={
+          <>
+            <Link
+              className="inline-flex h-9 items-center rounded-md px-3 text-sm text-accent hover:bg-surface-3"
+              to={`/graph?entity=${data.entity.id}`}
+            >
+              Relationship graph
+            </Link>
+            <CollectAgain profile={data} section={section} />
+          </>
+        }
       />
       {requestId ? (
         <RequestProgress

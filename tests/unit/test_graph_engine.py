@@ -221,7 +221,7 @@ async def test_the_node_cap_truncates() -> None:
     assert len(graph.nodes) == 5 and graph.truncated
 
 
-def test_combining_rows_keeps_every_source_and_the_strongest_decision() -> None:
+def test_combining_an_assertion_with_a_report_keeps_the_evidence() -> None:
     store = MemoryStore()
     a, b = store.node("domain", "a.example"), store.node("ip", "192.0.2.1")
     reported = store.edge(a, b, sources=("dns",))

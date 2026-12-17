@@ -237,7 +237,7 @@ type; they do not own storage, HTTP, rate limiting or graph logic.
 | Case manager | Investigations with members and roles, scopes, indicators, attached evidence, findings, notes, activity, timeline and export; decides what of the shared collection data each user may see (`cases/`) | 3, **implemented** |
 | Entity registry | One canonical entity per normalised identifier, shared by all modules | 2 (**registry implemented**), 7 (resolution) |
 | Intelligence modules | What each module accepts, which capabilities serve it, its caveats, and its profile: sections of facts computed on request from the evidence the caller may read, each fact citing its evidence and derived statements labelled (`intelligence/`) | 4 and 5, **implemented** for domain, IP, ASN, email, phone, username, internet exposure |
-| Relationship engine | Typed, evidence-linked edges with status (observed, candidate, supported, verified, conflicting, rejected) | 7 |
+| Relationship engine | Typed, evidence-linked edges; status derived from visible evidence (derived, candidate, observed, supported, needs review) or an analyst decision (verified, conflicting, rejected) | 7 (built) |
 | Entity resolution | Candidate matching with analyst review; never merges on name, username, avatar or location alone | 7 |
 | Confidence engine | Six separate dimensions, each with a stored rationale; no single blended score | 7 |
 | Temporal engine | First seen, last seen, change detection, snapshots | 11 |
@@ -272,7 +272,7 @@ Design rules fixed now because changing them later is expensive:
 | Rate-limit state | Redis when configured (one Lua script per check), in-process fallback otherwise | **Implemented** |
 | Result cache | Fresh results reused from PostgreSQL (`collection_results`), keyed by provider, capability, indicator and options | **Implemented** |
 | Pub/sub | Redis when configured | Design, Phase 11 |
-| Graph | PostgreSQL is the system of record; `GraphStore` interface with a PostgreSQL implementation and an optional Neo4j projection | Design, Phase 7 (ADR-005) |
+| Graph | PostgreSQL is the system of record and answers graph queries through `GraphStore`; measured in Phase 7, no graph database is needed | Phase 7 (ADR-005, ADR-037) |
 | Search | PostgreSQL full-text and trigram indexes first; OpenSearch optional at scale | Design, Phase 12 (ADR-012) |
 | Object storage | Local content-addressed store under the data directory, encrypted at rest; S3-compatible later | **Implemented** for raw responses (ADR-013) |
 | Secrets | AES-256-GCM envelope, master key protected by Windows DPAPI | **Implemented** (ADR-011) |
@@ -833,6 +833,57 @@ leaves the kind as the analyst set it, with a warning on the finding.
 *Reason.* The acceptance criterion: a version in an affected range, a banner or
 an SBOM line shows a product was observed; only an analyst's review of the
 evidence shows the vulnerability is real.
+
+### ADR-037 No graph database: PostgreSQL answers the graph (the ADR-005 gate)
+*Decision.* The Phase 7 gate is decided against Neo4j. The relationship graph
+is read through `GraphStore` from PostgreSQL only: neighbourhoods are expanded
+one layer per query with the evidence aggregated per edge, and shortest paths
+are found by a bidirectional breadth-first search over the same queries.
+*Measurements.* `scripts/dev/graph_benchmark.py` on PostgreSQL 16 in the
+development container, with synthetic entities wired at random (out-degree 4,
+one evidence row per relationship):
+
+| Entities | Relationships | 10 seeds, depth 1 | 10 seeds, depth 2 (cap 1,000) | Shortest paths, up to 6 steps |
+|---|---|---|---|---|
+| 10,000 | 39,990 | 69 ms median (181 ms max) | 460 ms (548 ms) | 77 ms (84 ms), 506 entities explored |
+| 50,000 | 199,991 | 88 ms (156 ms) | 530 ms (564 ms) | 174 ms (204 ms), 905 explored |
+
+A case's graph is typically tens to a few hundred entities; the drawn graph is
+capped at 1,000. Growing the store five times added about 25% to each query.
+*Alternatives.* A Neo4j projection kept in step with the relational tables.
+*Reason.* The numbers are well inside interactive limits at sizes far beyond a
+desktop installation's, and a second database would have to repeat every
+permission and retention rule that the relational queries apply directly.
+The interface stays; the gate is re-run if a measured installation exceeds
+these sizes (RISK_REGISTER T-09).
+
+### ADR-038 A relationship's status is derived from the evidence the reader may see
+*Decision.* Relationships store their type, endpoints, origin (reported by
+evidence, or asserted by an analyst in one case) and an analyst decision, but
+no status. Status is derived per request: derived (from the identifiers),
+candidate (inferred by a provider, or an assertion with no evidence), observed
+(one source, or sources sharing an upstream), supported (two or more
+independent sources), needs review (disputed evidence), or the analyst's
+decision. Verified needs cited evidence reviewed as verified. Inferred
+relations (reported vulnerabilities, candidate accounts, number range holders)
+stay candidates until an analyst verifies them.
+*Alternatives.* A stored status updated by triggers.
+*Reason.* Readers see different evidence (case scopes, simulated data,
+retention purges); a stored status would show one reader's view to another and
+go stale when evidence is purged. "Candidate and confirmed relationships look
+different" can only hold if confirmed means an analyst's verified decision.
+
+### ADR-039 Entity resolution merges by pointer and can always be undone
+*Decision.* Merge candidates come from identifier rules (a name and its
+`www.` form; an IPv4-mapped IPv6 address and the IPv4 address) or from an
+analyst's proposal. Only an analyst with `entities:resolve` merges, with a
+rationale and cited evidence (not needed when an identifier rule found the
+pair; people and organisations need verified evidence). A merge sets
+`merged_into_id` on the absorbed entity; nothing is moved or deleted, the
+graph draws the survivor with its aliases, and an unmerge clears the pointer.
+*Alternatives.* Rewriting foreign keys to the survivor.
+*Reason.* The brief: resolution never merges on a name, username, avatar or
+location alone, and every analyst decision must be reversible and audited.
 
 ## 16. Runtime dependencies
 

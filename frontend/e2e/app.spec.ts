@@ -23,6 +23,10 @@ import { expect, test, type Page } from "@playwright/test";
  * page says so) and its components and dependency map are shown; the
  * vulnerability section says offline mode stops its sources; a finding records
  * a product observed for a vulnerability.
+ * Phase 7: the relationship graph. A phone number collected offline into an
+ * investigation (one reserved for fiction) is drawn with its range holder, as a dashed candidate (an
+ * inference, never confirmed); the table view lists the same relationships, a
+ * snapshot is kept, and the graph is exported with its provenance.
  */
 
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
@@ -70,8 +74,10 @@ test.describe.serial("Phase 1 interface", () => {
     await signIn(page, ADMIN.username, ADMIN.password);
     await expect(page.getByText("Active user accounts")).toBeVisible();
     const notYet = page.locator("section", { has: page.getByRole("heading", { name: "Not yet available" }) });
-    await expect(notYet.getByText("Verified findings")).toBeVisible();
-    await expect(notYet.getByText("Phase 7").first()).toBeVisible();
+    await expect(notYet.getByText("Recent alerts")).toBeVisible();
+    await expect(notYet.getByText("Phase 11").first()).toBeVisible();
+    // Since Phase 7 a verified finding is a real count: one citing verified evidence.
+    await expect(page.getByText("Findings citing verified evidence")).toBeVisible();
     // Real adapters only: 14 from Phase 4, 7 from Phase 5 and 12 from Phase 6.
     await expect(page.getByText("33 integrations available.")).toBeVisible();
   });
@@ -521,5 +527,62 @@ test.describe.serial("Phase 6 threat, vulnerability and software", () => {
     await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /Threat Intelligence/ }).click();
     await expect(page.getByText("Offline mode is on")).toBeVisible();
     await expect(page.getByText("Not verified live").first()).toBeVisible();
+  });
+});
+
+test.describe.serial("Phase 7 relationship graph", () => {
+  const CASE_TITLE = "Number range";
+
+  test("an investigation's graph shows provenance and keeps candidates apart", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.goto("/investigations");
+    await page.getByRole("button", { name: /New investigation/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Title").fill(CASE_TITLE);
+    await dialog.getByRole("button", { name: "Create investigation" }).click();
+    await expect(page.getByRole("heading", { name: new RegExp(CASE_TITLE) })).toBeVisible();
+    const tabs = page.getByRole("navigation", { name: "Investigation" });
+
+    // A mobile number ACMA reserves for fiction: valid, with a range holder, and nobody's.
+    await page.getByLabel("New indicator").fill("+61 491 570 156");
+    await page.getByRole("button", { name: "Add indicator" }).click();
+    await panel(page, "Indicators").getByRole("link", { name: "Collect" }).click();
+    await page.waitForURL(/\/search\?/);
+    await panel(page, "Collection plan").getByRole("button", { name: /^Run \d+ steps?$/ }).click();
+    await page.waitForURL(/\/search\/requests\//);
+    await expect(page.getByRole("row", { name: /libphonenumber|phone/i }).getByText("Succeeded").first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.getByRole("link", { name: "investigation", exact: true }).click();
+
+    await tabs.getByRole("link", { name: "Graph" }).click();
+    await expect(page.getByTestId("graph-canvas")).toBeVisible();
+    await expect(page.locator("canvas").first()).toBeVisible();
+    await expect(page.getByText(/^Candidate: \d+$/)).toBeVisible();
+    await expect(page.getByText("Legend")).toBeVisible();
+    await capture(page, "30-case-graph");
+
+    await page.getByRole("button", { name: "Table view" }).click();
+    const table = page.getByRole("table");
+    await table.getByRole("button", { name: "is in a number range allocated to" }).click();
+    await expect(page.getByText("Not confirmed")).toBeVisible();
+    await expect(page.getByText("Inference", { exact: true })).toBeVisible();
+    await expect(page.getByText(/A provider's inference, not an observation/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /phone/ }).first()).toBeVisible();
+    await capture(page, "31-graph-edge-provenance");
+
+    await page.getByLabel("Snapshot label").fill("After the first collection");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("After the first collection")).toBeVisible();
+
+    await page.getByRole("button", { name: "Export graph" }).click();
+    const download = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Relationships (CSV)" }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/\.edges\.csv$|edges\.csv$/);
+
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /Relationship Graph/ }).click();
+    await page.getByRole("link", { name: new RegExp(CASE_TITLE) }).click();
+    await expect(page.getByTestId("graph-canvas")).toBeVisible();
   });
 });

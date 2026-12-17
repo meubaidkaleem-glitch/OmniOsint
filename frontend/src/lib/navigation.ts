@@ -141,6 +141,7 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/graph",
     icon: Share2,
     group: "Analysis",
+    permission: "evidence:read",
   },
   {
     key: "historical",

@@ -209,6 +209,21 @@ async def test_a_relationship_is_verified_only_on_verified_evidence(
     shown = await graph_of(client, admin, case, include_rejected="true")
     assert any(item["id"] == edge["id"] and item["status"] == "rejected" for item in shown["edges"])
 
+    # The dashboard counts what is marked for review and findings on verified evidence.
+    await call(client, admin, "POST", reviews, {"decision": "needs_review", "rationale": "Check"})
+    finding = await call(
+        client,
+        admin,
+        "POST",
+        f"/investigations/{case}/findings",
+        {"title": "Google network", "summary": "Per RDAP.", "evidence_ids": [evidence_id]},
+    )
+    assert finding.status_code == 201, finding.text
+    dashboard = (await call(client, admin, "GET", "/dashboard")).json()
+    metrics = {item["key"]: item["value"] for item in dashboard["metrics"]}
+    assert metrics["reviews_pending"] == 1
+    assert metrics["findings_verified"] == 1
+
 
 async def test_an_assertion_is_a_candidate_visible_only_in_its_case(
     app: FastAPI, client: httpx.AsyncClient, admin: ApiUser
@@ -423,6 +438,8 @@ async def test_entity_resolution_merges_only_on_review(
     assert body["can_resolve"]
     assert [item["rule"] for item in body["items"]] == ["same_name_domain_and_subdomain"]
     pair = body["items"][0]
+    dashboard = (await call(client, admin, "GET", "/dashboard")).json()
+    assert {item["key"]: item["value"] for item in dashboard["metrics"]}["merges_pending"] == 1
     survivor = next(side for side in (pair["a"], pair["b"]) if side["type"] == "domain")
     merged = await call(
         client,

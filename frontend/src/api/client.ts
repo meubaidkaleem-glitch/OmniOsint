@@ -75,7 +75,8 @@ export interface RequestOptions {
   body?: unknown;
   /** A file's bytes, sent as they are (an SBOM): `body` is then ignored. */
   file?: Blob;
-  query?: Record<string, string | number | boolean | null | undefined>;
+  /** Query values; an array repeats the parameter once per item. */
+  query?: Record<string, string | number | boolean | readonly string[] | null | undefined>;
   signal?: AbortSignal;
 }
 
@@ -84,7 +85,11 @@ function buildUrl(path: string, query?: RequestOptions["query"]): string {
   if (!query) return url;
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined && value !== null && value !== "") params.set(key, String(value));
+    if (Array.isArray(value)) {
+      for (const item of value as readonly string[]) params.append(key, item);
+    } else if (value !== undefined && value !== null && value !== "") {
+      params.set(key, String(value));
+    }
   }
   const encoded = params.toString();
   return encoded ? `${url}?${encoded}` : url;

@@ -8,9 +8,10 @@ reported as zero.
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Any
 
 from fastapi import APIRouter
-from sqlalchemy import func, select
+from sqlalchemy import and_, exists, func, or_, select, true
 
 from omniosint.api.deps import ActivePrincipalDep, ContextDep, SessionDep, caller_of
 from omniosint.api.schemas.common import ERROR_RESPONSES
@@ -36,11 +37,16 @@ from omniosint.database.models import (
     CollectionJob,
     CollectionRequest,
     Entity,
+    EntityCandidate,
     Evidence,
+    EvidenceReview,
     Finding,
+    FindingEvidence,
     Investigation,
     Provider,
     ProviderUsage,
+    Relationship,
+    RelationshipEvidence,
     User,
     UserSession,
 )
@@ -50,6 +56,18 @@ from omniosint.system.health import collect_health
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 _ACTIVITY_LIMIT = 12
+
+
+def _latest_review_is(status: str) -> Any:
+    """Evidence whose most recent analyst review has ``status``."""
+    latest = (
+        select(EvidenceReview.status)
+        .where(EvidenceReview.evidence_id == Evidence.id)
+        .order_by(EvidenceReview.reviewed_at.desc(), EvidenceReview.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    return latest == status
 
 
 def _available(key: str, label: str, value: int) -> Metric:
@@ -155,6 +173,33 @@ async def dashboard(
             _available("investigations_active", "Active investigations", int(active_cases))
         )
         metrics.append(_available("findings_recent", "Findings, last 7 days", int(recent_findings)))
+        # A finding counts as verified when it cites evidence an analyst reviewed
+        # as verified; a finding's own status never says so on its own.
+        verified_findings = (
+            await session.execute(
+                select(func.count())
+                .select_from(Finding)
+                .join(Investigation, Investigation.id == Finding.investigation_id)
+                .where(
+                    *readable,
+                    Finding.deleted_at.is_(None),
+                    Finding.status != "rejected",
+                    exists()
+                    .where(
+                        FindingEvidence.finding_id == Finding.id,
+                        Evidence.id == FindingEvidence.evidence_id,
+                        Evidence.is_simulated.is_(False),
+                        _latest_review_is("verified"),
+                    )
+                    .correlate(Finding),
+                )
+            )
+        ).scalar_one()
+        metrics.append(
+            _available(
+                "findings_verified", "Findings citing verified evidence", int(verified_findings)
+            )
+        )
         recent = (
             await session.execute(
                 select(Investigation)
@@ -271,6 +316,51 @@ async def dashboard(
             )
         ).scalar_one()
         metrics.append(_available("evidence_total", "Evidence records", int(real_evidence)))
+        # Relationships an analyst marked for review, as far as the reader can see them.
+        reported = exists().where(
+            RelationshipEvidence.relationship_id == Relationship.id,
+            Evidence.id == RelationshipEvidence.evidence_id,
+            visibility.evidence(),
+        )
+        asserted = and_(
+            Relationship.origin == "analyst",
+            Relationship.investigation_id.is_not(None),
+            true()
+            if visibility.all_cases
+            else Relationship.investigation_id.in_(list(visibility.case_ids)),
+        )
+        to_review = (
+            await session.execute(
+                select(func.count())
+                .select_from(Relationship)
+                .where(
+                    Relationship.decision == "needs_review",
+                    or_(and_(Relationship.origin == "evidence", reported), asserted),
+                )
+            )
+        ).scalar_one()
+        metrics.append(
+            _available("reviews_pending", "Relationships marked for review", int(to_review))
+        )
+        if principal.has(Permission.ENTITIES_RESOLVE.value):
+            pending = (
+                await session.execute(
+                    select(func.count())
+                    .select_from(EntityCandidate)
+                    .where(
+                        EntityCandidate.status == "pending",
+                        exists().where(
+                            Entity.id == EntityCandidate.entity_a_id, visibility.entities()
+                        ),
+                        exists().where(
+                            Entity.id == EntityCandidate.entity_b_id, visibility.entities()
+                        ),
+                    )
+                )
+            ).scalar_one()
+            metrics.append(
+                _available("merges_pending", "Merge candidates awaiting a decision", int(pending))
+            )
         metrics.append(_available("entities_total", "Entities", int(entities)))
         if simulated_evidence:
             metrics.append(

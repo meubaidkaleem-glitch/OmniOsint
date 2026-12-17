@@ -122,3 +122,25 @@ export type SbomImportOut = Schemas["SbomImportOut"];
 export type SbomOut = Schemas["SbomOut"];
 export type SbomList = Schemas["SbomList"];
 export type FindingKind = Schemas["FindingOut"]["kind"];
+
+// Phase 7: relationship graph.
+export type GraphOut = Schemas["GraphOut"];
+export type GraphNodeOut = Schemas["GraphNodeOut"];
+export type GraphEdgeOut = Schemas["GraphEdgeOut"];
+export type PathOut = Schemas["PathOut"];
+export type RelationTypeList = Schemas["RelationTypeList"];
+export type RelationTypeOut = Schemas["RelationTypeOut"];
+export type RelationshipDetailOut = Schemas["RelationshipDetailOut"];
+export type RelationshipReviewIn = Schemas["RelationshipReviewIn"];
+export type AssertIn = Schemas["AssertIn"];
+export type AssertOut = Schemas["AssertOut"];
+export type AssessIn = Schemas["AssessIn"];
+export type AssessmentOut = Schemas["AssessmentOut"];
+export type MergeCandidateOut = Schemas["MergeCandidateOut"];
+export type MergeCandidateList = Schemas["MergeCandidateList"];
+export type DecideIn = Schemas["DecideIn"];
+export type ProposeIn = Schemas["ProposeIn"];
+export type SnapshotIn = Schemas["SnapshotIn"];
+export type SnapshotOut = Schemas["SnapshotOut"];
+export type SnapshotList = Schemas["SnapshotList"];
+export type SnapshotDetailOut = Schemas["SnapshotDetailOut"];

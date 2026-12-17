@@ -1,3 +1,4 @@
+import { Suspense, lazy, type ReactNode } from "react";
 import { Navigate, createBrowserRouter, type RouteObject } from "react-router";
 
 import { useShell } from "@/app/context";
@@ -32,7 +33,19 @@ import { RequestsPage } from "@/pages/search/RequestsPage";
 import { SearchLayout } from "@/pages/search/SearchLayout";
 import { SearchRoute } from "@/pages/search/SearchPage";
 
+import { Skeleton } from "@/components/ui/surface";
+
 import { RequireAuth } from "./RequireAuth";
+
+// The graph pages carry Cytoscape.js; they load when first opened.
+const GraphPage = lazy(() => import("@/pages/graph/GraphPage").then((module) => ({ default: module.GraphPage })));
+const CaseGraphTab = lazy(() =>
+  import("@/pages/graph/GraphPage").then((module) => ({ default: module.CaseGraphTab })),
+);
+
+function Lazy({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<Skeleton className="h-64" />}>{children}</Suspense>;
+}
 
 /** Sections with their own page; every other section shows the planned page. */
 const BUILT_SECTIONS = new Set([
@@ -45,6 +58,7 @@ const BUILT_SECTIONS = new Set([
   "threat",
   "vulnerability",
   "software_supply_chain",
+  "relationship_graph",
   "integrations",
   "administration",
 ]);
@@ -63,6 +77,14 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <DashboardPage /> },
       { path: "integrations", element: <IntegrationsPage /> },
+      {
+        path: "graph",
+        element: (
+          <Lazy>
+            <GraphPage />
+          </Lazy>
+        ),
+      },
       { path: "investigations", element: <CasesPage /> },
       { path: "investigations/compare", element: <ComparePage /> },
       {
@@ -75,11 +97,9 @@ export const routes: RouteObject[] = [
           {
             path: "graph",
             element: (
-              <PlannedTab
-                title="Graph"
-                phase={7}
-                text="The relationship graph of this investigation arrives with the graph engine. Its entities are listed in the Entities tab."
-              />
+              <Lazy>
+                <CaseGraphTab />
+              </Lazy>
             ),
           },
           { path: "timeline", element: <TimelineTab /> },

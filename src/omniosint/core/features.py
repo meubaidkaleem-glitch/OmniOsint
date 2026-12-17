@@ -36,7 +36,7 @@ PHASES: dict[int, str] = {
     14: "Hardening and release",
 }
 
-CURRENT_PHASE = 6
+CURRENT_PHASE = 7
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,10 +110,8 @@ FEATURES: tuple[Feature, ...] = (
             "Findings citing evidence, notes, activity log, timeline, entities and results",
         ),
         limitations=(
-            "The graph tab arrives with the graph engine (Phase 7) and the reports tab with "
-            "reporting (Phase 13). Results have table and card views; map views arrive in "
-            "Phase 9. Until real providers are integrated (Phases 4 to 6) collection inside a "
-            "case can only use the simulated provider."
+            "The reports tab arrives with reporting (Phase 13). Results have table, card and "
+            "graph views; map views arrive in Phase 9."
         ),
     ),
     Feature(
@@ -308,13 +306,24 @@ FEATURES: tuple[Feature, ...] = (
         title="Relationship Graph",
         group="Analysis",
         phase=7,
-        status=_P,
+        status=FeatureStatus.PARTIAL,
         summary="One entity and relationship graph shared by every module.",
         capabilities=(
-            "Evidence-linked edges with distinct styles per verification status",
-            "Filters by entity type, source, confidence and time",
-            "Path analysis, annotations and snapshots",
-            "Export to PNG, SVG, JSON, GraphML and CSV",
+            "Email, phone, IP, domain, organisation and every other entity type in one graph",
+            "Every relationship linked to its evidence and sources; candidates, observed, "
+            "supported and verified relationships drawn differently",
+            "Status derived from the evidence you may see, counting independent sources only",
+            "Analyst assertions, decisions (verified, conflicting, rejected, needs review) and "
+            "confidence in six dimensions, each with its reason and no blended score",
+            "Entity resolution: candidates from identifier rules and analysts, merged only by "
+            "an analyst with evidence, and undone without loss",
+            "Filters, shortest paths, snapshots, a table view, and exports to PNG, SVG, JSON, "
+            "GraphML and CSV",
+        ),
+        limitations=(
+            "Relationships come from what providers report; providers added in later phases "
+            "add theirs. Layouts are automatic and not kept except in snapshots. Graphs are "
+            "drawn up to 1,000 entities at a time."
         ),
     ),
     Feature(
@@ -436,8 +445,6 @@ class PlannedMetric:
 # Dashboard metrics named in the brief (section 13.3) that have no data source
 # until their module is built. They are reported as unavailable, never as zero.
 PLANNED_DASHBOARD_METRICS: tuple[PlannedMetric, ...] = (
-    PlannedMetric("findings_verified", "Verified findings", 7),
-    PlannedMetric("reviews_pending", "Pending reviews", 7),
     PlannedMetric("monitored_assets", "Monitored assets", 11),
     PlannedMetric("alerts_recent", "Recent alerts", 11),
 )
