@@ -11,8 +11,9 @@ allowlist notes, e.g. a well-known domain) and ``false_positive`` reports.
 
 A pulse is a user-contributed collection of indicators; benign infrastructure
 appears in many pulses (example.com was in 50 when checked), so a pulse count
-is context, not a verdict. Only an indicator with pulses and no validation note
-is marked ``flagged``.
+is context, not a verdict. An indicator on OTX's allowlist is marked ``benign``;
+one with other validation notes (a popularity rank) is not flagged; only one
+with pulses and no validation note is marked ``flagged``.
 """
 
 from __future__ import annotations
@@ -178,9 +179,15 @@ class OtxProvider(IntelligenceProvider):
             text_of(mapping(v).get("report") or mapping(v).get("assessment"), 200)
             for v in document.get("false_positive") or []
         ]
+        # OTX's allowlist ("Whitelisted domain ...") marks an indicator benign; other
+        # validation notes (a popularity rank) are context and stop it being flagged.
+        allowlisted = [note for note in validation if "whitelist" in note.lower()]
         status: Status
-        if validation:
+        if allowlisted:
             status = "benign"
+            summary = f"On OTX's allowlist: {allowlisted[0]} ({count} pulses mention it)"
+        elif validation:
+            status = "not_flagged"
             summary = f"OTX notes: {validation[0]} ({count} pulses mention it)"
         elif count:
             status = "flagged"

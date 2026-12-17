@@ -1407,3 +1407,35 @@ Requires permission: `collection:read`
 | `saved_id` | path | yes |  |
 
 Responses: `204`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+## software
+
+### `POST /api/v1/software/sboms`
+
+**Import an SBOM**
+
+The request body is the SBOM file itself: CycloneDX (1.2 to 1.6) or SPDX (2.2, 2.3) in JSON. It is stored encrypted as evidence with its components and dependencies, and, unless `check` is false, its components with package URLs and versions are queued for an OSV check. Nothing in the file is executed or fetched.
+
+Requires permission: `collection:run`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `file_name` | query | no |  |
+| `check` | query | no |  |
+| `investigation_id` | query | no |  |
+
+Request body: `object`
+
+Responses: `201` `SbomImportOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`, `413`
+
+### `GET /api/v1/software/sboms`
+
+**List imported SBOMs**
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `limit` | query | no |  |
+
+Responses: `200` `SbomList`, `401` `ErrorResponse`, `403` `ErrorResponse`

@@ -32,6 +32,8 @@ server:
   cors_origins: []
   serve_frontend: true
   max_request_body_bytes: 1048576
+  # Uploaded files (SBOMs) only; every other request keeps the limit above.
+  max_upload_bytes: 20971520
 
 database:
   host: 127.0.0.1

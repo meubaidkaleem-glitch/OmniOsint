@@ -23,9 +23,10 @@ from omniosint.cli.common import (
 from omniosint.collection.inputs import resolve
 from omniosint.collection.runtime import IntelRuntime
 from omniosint.database.engine import Database
-from omniosint.indicators.types import EntityType
+from omniosint.indicators.types import EntityType, IndicatorType
 from omniosint.intelligence.modules import MODULES
 from omniosint.intelligence.profile import Profile, as_dict, build_profile, entity_by_key
+from omniosint.providers.base import Indicator
 
 MAX_ROWS = 40
 
@@ -96,9 +97,23 @@ def profile_command(
     """
     use_json(json_output)
     runtime = load_runtime()
-    indicator, _result = resolve(
-        input_value, indicator_type, default_region=runtime.settings.collection.default_phone_region
-    )
+    if indicator_type is IndicatorType.DOCUMENT:
+        # Documents are not typed in: an imported one (an SBOM) is named by its SHA-256.
+        digest = input_value.strip().lower()
+        if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+            fail("Give the SHA-256 of an imported document, as `omniosint sbom import` shows.")
+        indicator = Indicator(
+            type=IndicatorType.DOCUMENT,
+            value=digest,
+            display=digest,
+            entity_type=EntityType.DOCUMENT,
+        )
+    else:
+        indicator, _result = resolve(
+            input_value,
+            indicator_type,
+            default_region=runtime.settings.collection.default_phone_region,
+        )
     available = [item for item in MODULES if indicator.type in item.indicator_types]
     candidates = available
     if module_key is not None:

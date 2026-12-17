@@ -19,6 +19,7 @@ from omniosint.providers.base import IntelligenceProvider
 from omniosint.providers.catalog import ProviderCatalogue, ProviderEntry
 
 ANALYST_INPUT = "omniosint.input"
+SBOM_IMPORT = "omniosint.sbom"
 
 _KIND_BY_ACCESS = {
     "free": "api",
@@ -80,6 +81,19 @@ BUILTIN_SOURCES = (
         homepage_url=None,
         upstream=(),
         terms_note="Indicators entered by users. An input is not an observation about the world.",
+        simulated=False,
+    ),
+    SourceRow(
+        id=SBOM_IMPORT,
+        name="SBOM import",
+        kind="upload",
+        provider_id=None,
+        homepage_url=None,
+        upstream=(),
+        terms_note=(
+            "Software bills of materials supplied by users: the author's statement of what a "
+            "product contains, which may be incomplete or out of date."
+        ),
         simulated=False,
     ),
 )

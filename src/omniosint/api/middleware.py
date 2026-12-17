@@ -192,22 +192,34 @@ class _BodyTooLarge(StarletteHTTPException):
 
 
 class BodySizeLimitMiddleware:
-    """Caps request bodies, whether or not ``Content-Length`` was sent."""
+    """Caps request bodies, whether or not ``Content-Length`` was sent. Upload
+    endpoints (``upload_paths``) have their own, larger cap."""
 
-    def __init__(self, app: ASGIApp, *, max_bytes: int) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        max_bytes: int,
+        upload_max_bytes: int | None = None,
+        upload_paths: tuple[str, ...] = (),
+    ) -> None:
         self.app = app
-        self._max = max_bytes
+        self._default = max_bytes
+        self._upload = upload_max_bytes or max_bytes
+        self._upload_paths = upload_paths
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        upload = scope.get("method") == "POST" and scope.get("path") in self._upload_paths
+        limit = self._upload if upload else self._default
 
         request_id = scope.get("state", {}).get("request_id")
         declared = Headers(scope=scope).get("content-length")
         if declared is not None:
             try:
-                too_large = int(declared) > self._max
+                too_large = int(declared) > limit
             except ValueError:
                 too_large = True
             if too_large:
@@ -228,7 +240,7 @@ class BodySizeLimitMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self._max:
+                if received > limit:
                     raise _BodyTooLarge()
             return message
 

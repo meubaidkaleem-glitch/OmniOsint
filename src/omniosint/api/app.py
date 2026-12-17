@@ -29,6 +29,7 @@ from omniosint.api.routers.v1 import (
     providers,
     scopes,
     search,
+    software,
     system,
 )
 from omniosint.api.static import mount_frontend
@@ -192,6 +193,7 @@ def create_app(
     v1.include_router(scopes.router)
     v1.include_router(investigations.router)
     v1.include_router(intelligence.router)
+    v1.include_router(software.router)
     app.include_router(v1)
 
     if resolved_settings.server.serve_frontend:
@@ -210,7 +212,12 @@ def create_app(
             allow_headers=["Content-Type", "Authorization", "X-CSRF-Token"],
             expose_headers=["X-Request-ID"],
         )
-    app.add_middleware(BodySizeLimitMiddleware, max_bytes=server.max_request_body_bytes)
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        max_bytes=server.max_request_body_bytes,
+        upload_max_bytes=server.max_upload_bytes,
+        upload_paths=software.UPLOAD_PATHS,
+    )
     app.add_middleware(
         SecurityHeadersMiddleware,
         csp_exempt_prefixes=(DOCS_PATH,) if docs_enabled else (),

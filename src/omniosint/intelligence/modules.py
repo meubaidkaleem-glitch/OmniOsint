@@ -30,8 +30,10 @@ class Module:
         return self.provider_categories is None or category in self.provider_categories
 
 
-# Catalogue category of the internet asset providers (Shodan, Censys, ...).
-INTERNET_ASSETS = "internet_assets"
+# Catalogue categories that have their own modules.
+INTERNET_ASSETS = "internet_assets"  # Shodan, Censys, ...
+THREAT_SOURCES = "threat"  # VirusTotal, AbuseIPDB, ...
+VULNERABILITY_SOURCES = "vulnerability"  # NVD, OSV, ...
 
 DOMAIN = Module(
     key="domain",
@@ -48,7 +50,7 @@ DOMAIN = Module(
         "host exists or answers today.",
         "Hosting and mail providers are inferred from public records and labelled as such.",
     ),
-    excluded_categories=frozenset({INTERNET_ASSETS}),
+    excluded_categories=frozenset({INTERNET_ASSETS, THREAT_SOURCES}),
 )
 IP = Module(
     key="ip",
@@ -62,7 +64,7 @@ IP = Module(
         "It is never the location of a person or a device.",
         "Only public addresses are looked up; private and reserved ones are not sent anywhere.",
     ),
-    excluded_categories=frozenset({INTERNET_ASSETS}),
+    excluded_categories=frozenset({INTERNET_ASSETS, THREAT_SOURCES}),
 )
 ASN = Module(
     key="asn",
@@ -85,7 +87,7 @@ EMAIL = Module(
     caveats=(
         "Whether the mailbox exists is not checked: OmniOSINT never contacts mail servers "
         "or attempts to sign in.",
-        "Breach exposure and reputation need keyed services (Phase 6).",
+        "Breach exposure and email reputation need keyed services (Phase 11).",
     ),
 )
 PHONE = Module(
@@ -137,9 +139,89 @@ EXPOSURE = Module(
     provider_categories=frozenset({INTERNET_ASSETS}),
 )
 
-# The first module serving an entity type is its main one; EXPOSURE comes after
-# DOMAIN and IP so their profiles stay the default.
-MODULES: tuple[Module, ...] = (DOMAIN, IP, ASN, EMAIL, PHONE, USERNAME, EXPOSURE)
+THREAT = Module(
+    key="threat",
+    title="Threat intelligence",
+    section="threat",
+    entity_types=(
+        EntityType.IP_ADDRESS,
+        EntityType.DOMAIN,
+        EntityType.SUBDOMAIN,
+        EntityType.URL,
+        EntityType.FILE_HASH,
+    ),
+    indicator_types=(
+        IndicatorType.IPV4,
+        IndicatorType.IPV6,
+        IndicatorType.DOMAIN,
+        IndicatorType.URL,
+        IndicatorType.FILE_HASH,
+    ),
+    summary=(
+        "What threat intelligence services say about an address, domain, URL or file hash: "
+        "each service's verdict in its own terms, with the reports behind it."
+    ),
+    caveats=(
+        "Each verdict is that service's opinion from its own data. Services disagree, lists "
+        "contain false positives, and shared hosting puts innocent sites on listed addresses.",
+        "Absence from a list is not evidence that an indicator is safe; it may simply not "
+        "have been reported.",
+        "Community pulses and reports include benign infrastructure; a mention is context, "
+        "not a verdict. Nothing is submitted, uploaded, downloaded or executed.",
+    ),
+    provider_categories=frozenset({THREAT_SOURCES}),
+)
+VULNERABILITY = Module(
+    key="vulnerability",
+    title="Vulnerability",
+    section="vulnerability",
+    entity_types=(EntityType.VULNERABILITY,),
+    indicator_types=(IndicatorType.CVE,),
+    summary=(
+        "A CVE's description, scores by source, weaknesses, exploitation status, affected "
+        "products and packages, and where it appears in collected evidence."
+    ),
+    caveats=(
+        "Scores are given with the organisation that assigned them; NVD and the vendor may "
+        "differ. EPSS is a model's probability estimate, not a severity.",
+        "A product or package listed as affected is what the database records. A host or "
+        "SBOM component that matches is a product observed, not a vulnerability verified: "
+        "only an analyst's reviewed finding can record that.",
+    ),
+    provider_categories=frozenset({VULNERABILITY_SOURCES}),
+)
+SOFTWARE = Module(
+    key="software",
+    title="Software and supply chain",
+    section="software_supply_chain",
+    entity_types=(EntityType.PACKAGE, EntityType.DOCUMENT),
+    indicator_types=(IndicatorType.PACKAGE, IndicatorType.DOCUMENT),
+    summary=(
+        "Packages and imported SBOMs: components, dependencies, and the open source "
+        "vulnerabilities OSV records for their versions."
+    ),
+    caveats=(
+        "An SBOM is what its author listed; it may be incomplete or out of date.",
+        "A component whose version is in an affected range is affected according to OSV. "
+        "Whether the vulnerable code is present or reachable is not verified.",
+    ),
+    provider_categories=frozenset({VULNERABILITY_SOURCES}),
+)
+
+# The first module serving an entity type is its main one; EXPOSURE and THREAT
+# come after DOMAIN and IP so their profiles stay the default.
+MODULES: tuple[Module, ...] = (
+    DOMAIN,
+    IP,
+    ASN,
+    EMAIL,
+    PHONE,
+    USERNAME,
+    EXPOSURE,
+    THREAT,
+    VULNERABILITY,
+    SOFTWARE,
+)
 
 
 def module_for(entity_type: EntityType) -> Module | None:

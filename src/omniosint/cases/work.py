@@ -4,10 +4,20 @@ A finding states a conclusion and cites evidence attached to the case. In
 this phase an analyst sets its status by hand; confidence assessment and
 verification arrive with the confidence engine (Phase 7). A finding marked
 supported must cite evidence, and one that cites simulated evidence says so.
+
+A finding about a vulnerability says which of two things it states (Phase 6):
+
+* ``product_observed``: a product, version or package that a vulnerability
+  affects was seen (a provider's banner, an SBOM component). It must cite real
+  evidence of the observation. It does not claim the vulnerability is present.
+* ``vulnerability_verified``: the vulnerability was confirmed. It must cite
+  real evidence that an analyst has reviewed as verified; a version match alone
+  is never enough. If that review is later superseded, the finding says so.
 """
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -31,7 +41,13 @@ from omniosint.database.models import (
     Investigation,
     InvestigationEvidence,
 )
-from omniosint.database.models.case import FINDING_SEVERITIES, FINDING_STATUSES, NOTE_TARGETS
+from omniosint.database.models.case import (
+    FINDING_KINDS,
+    FINDING_SEVERITIES,
+    FINDING_STATUSES,
+    NOTE_TARGETS,
+)
+from omniosint.evidence.reviews import current_verification
 
 FINDING_STATUS_LABELS = {
     "candidate": "Candidate",
@@ -39,6 +55,12 @@ FINDING_STATUS_LABELS = {
     "supported": "Supported",
     "rejected": "Rejected",
 }
+FINDING_KIND_LABELS = {
+    "general": "General",
+    "product_observed": "Product observed",
+    "vulnerability_verified": "Vulnerability verified",
+}
+VULNERABILITY_ID = re.compile(r"^[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9._:-]{1,62}$")
 
 
 # --------------------------------------------------------------------------- findings
@@ -50,6 +72,8 @@ class FindingInput:
     severity: str = "info"
     status: str = "candidate"
     evidence_ids: Sequence[uuid.UUID] = ()
+    kind: str = "general"
+    vulnerability: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +83,8 @@ class FindingChanges:
     category: str | None = None
     severity: str | None = None
     status: str | None = None
+    kind: str | None = None
+    vulnerability: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +92,18 @@ class FindingView:
     finding: Finding
     evidence_ids: list[uuid.UUID]
     cites_simulated: bool
+    # Cited evidence whose latest review is "verified".
+    verified_evidence_ids: list[uuid.UUID]
+
+    @property
+    def kind_warning(self) -> str | None:
+        """Why a finding's kind is not (or no longer) supported by what it cites."""
+        if self.finding.kind == "vulnerability_verified" and not self.verified_evidence_ids:
+            return (
+                "No cited evidence is currently reviewed as verified, so the vulnerability is "
+                "no longer shown to be verified."
+            )
+        return None
 
 
 def _check_choice(value: str, choices: tuple[str, ...], name: str) -> str:
@@ -83,6 +121,25 @@ async def _evidence_ids(session: AsyncSession, finding_id: uuid.UUID) -> list[uu
     return list(rows.scalars())
 
 
+async def _verified(session: AsyncSession, evidence_ids: Sequence[uuid.UUID]) -> list[uuid.UUID]:
+    """The real evidence among ``evidence_ids`` whose latest review is "verified"."""
+    if not evidence_ids:
+        return []
+    items = (
+        (
+            await session.execute(
+                select(Evidence).where(
+                    Evidence.id.in_(list(evidence_ids)), Evidence.is_simulated.is_(False)
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    reviews = await current_verification(session, items)
+    return [item.id for item in items if reviews[item.id].status == "verified"]
+
+
 async def _view(session: AsyncSession, finding: Finding) -> FindingView:
     ids = await _evidence_ids(session, finding.id)
     simulated = bool(ids) and bool(
@@ -94,7 +151,49 @@ async def _view(session: AsyncSession, finding: Finding) -> FindingView:
             )
         ).scalar_one()
     )
-    return FindingView(finding, ids, simulated)
+    verified = await _verified(session, ids) if finding.kind != "general" else []
+    return FindingView(finding, ids, simulated, verified)
+
+
+def _vulnerability(value: str | None) -> str | None:
+    text = (value or "").strip()
+    if not text:
+        return None
+    normalized = text.upper() if text.upper().startswith("CVE-") else text
+    if not VULNERABILITY_ID.match(normalized):
+        raise _field("vulnerability", "Give a vulnerability identifier such as CVE-2021-44228.")
+    return normalized
+
+
+async def _check_kind(
+    session: AsyncSession, kind: str, vulnerability: str | None, evidence_ids: Sequence[uuid.UUID]
+) -> None:
+    """Refuse a kind the finding's evidence does not support (see the module notes)."""
+    if kind == "general":
+        return
+    if vulnerability is None:
+        raise _field("vulnerability", "Say which vulnerability the finding is about.")
+    if kind == "product_observed":
+        real = (
+            await session.execute(
+                select(func.count())
+                .select_from(Evidence)
+                .where(Evidence.id.in_(list(evidence_ids)), Evidence.is_simulated.is_(False))
+            )
+        ).scalar_one()
+        if not real:
+            raise _field(
+                "kind",
+                "A product observed finding must cite real evidence of the observation.",
+            )
+        return
+    if not await _verified(session, evidence_ids):
+        raise _field(
+            "kind",
+            "A vulnerability verified finding must cite evidence an analyst has reviewed as "
+            "verified. A product or version match shows a product observed, not a verified "
+            "vulnerability.",
+        )
 
 
 async def list_findings(
@@ -148,6 +247,9 @@ async def create_finding(
     status = _check_choice(data.status, FINDING_STATUSES, "status")
     if status == "supported" and not evidence_ids:
         raise _field("status", "A supported finding must cite at least one piece of evidence.")
+    kind = _check_choice(data.kind, FINDING_KINDS, "kind")
+    vulnerability = _vulnerability(data.vulnerability)
+    await _check_kind(session, kind, vulnerability, evidence_ids)
     finding = Finding(
         investigation_id=case.id,
         title=title,
@@ -155,6 +257,8 @@ async def create_finding(
         category=_clean(data.category, "category", 64),
         severity=_check_choice(data.severity, FINDING_SEVERITIES, "severity"),
         status=status,
+        kind=kind,
+        vulnerability=vulnerability,
         created_by=caller.user_id,
     )
     session.add(finding)
@@ -174,6 +278,8 @@ async def create_finding(
         title=finding.title,
         severity=finding.severity,
         status=finding.status,
+        kind=finding.kind,
+        vulnerability=finding.vulnerability,
         evidence=len(evidence_ids),
     )
     await session.commit()
@@ -213,6 +319,23 @@ async def update_finding(
             changed["status"] = status
             changed["previous_status"] = finding.status
             finding.status = status
+    if changes.kind is not None or changes.vulnerability is not None:
+        kind = _check_choice(changes.kind or finding.kind, FINDING_KINDS, "kind")
+        vulnerability = (
+            _vulnerability(changes.vulnerability)
+            if changes.vulnerability is not None
+            else finding.vulnerability
+        )
+        if kind == "general" and changes.vulnerability is None:
+            vulnerability = None
+        if (kind, vulnerability) != (finding.kind, finding.vulnerability):
+            await _check_kind(
+                session, kind, vulnerability, await _evidence_ids(session, finding.id)
+            )
+            changed["kind"] = kind
+            changed["previous_kind"] = finding.kind
+            changed["vulnerability"] = vulnerability
+            finding.kind, finding.vulnerability = kind, vulnerability
     if changed:
         _audit(
             session,
@@ -303,6 +426,21 @@ async def uncite_evidence(
         raise Conflict(
             "A supported finding must cite evidence; change its status before removing the last "
             "piece."
+        )
+    remaining = [item for item in cited if item != evidence_id]
+    if finding.kind == "product_observed" and not remaining:
+        raise Conflict(
+            "A product observed finding must cite evidence; change its kind before removing the "
+            "last piece."
+        )
+    if (
+        finding.kind == "vulnerability_verified"
+        and evidence_id in await _verified(session, cited)
+        and not await _verified(session, remaining)
+    ):
+        raise Conflict(
+            "This is the only verified evidence of a vulnerability verified finding; change its "
+            "kind before removing it."
         )
     await session.execute(
         delete(FindingEvidence).where(

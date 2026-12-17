@@ -2681,6 +2681,17 @@
             "title": "Evidence Ids",
             "type": "array"
           },
+          "kind": {
+            "default": "general",
+            "description": "product_observed: a product or version a vulnerability affects was seen (cite the observation); vulnerability_verified: the vulnerability was confirmed (cite evidence reviewed as verified).",
+            "enum": [
+              "general",
+              "product_observed",
+              "vulnerability_verified"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "severity": {
             "default": "info",
             "enum": [
@@ -2715,6 +2726,19 @@
             "minLength": 1,
             "title": "Title",
             "type": "string"
+          },
+          "vulnerability": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The vulnerability identifier (CVE-...).",
+            "title": "Vulnerability"
           }
         },
         "required": [
@@ -2787,6 +2811,26 @@
             "title": "Id",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "general",
+              "product_observed",
+              "vulnerability_verified"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind Warning"
+          },
           "severity": {
             "enum": [
               "info",
@@ -2820,6 +2864,25 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "verified_evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Verified Evidence Ids",
+            "type": "array"
+          },
+          "vulnerability": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vulnerability"
           }
         },
         "required": [
@@ -2831,6 +2894,10 @@
           "status",
           "evidence_ids",
           "cites_simulated",
+          "kind",
+          "vulnerability",
+          "verified_evidence_ids",
+          "kind_warning",
           "created_by",
           "created_at",
           "updated_at"
@@ -2895,6 +2962,22 @@
             ],
             "title": "Category"
           },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "general",
+                  "product_observed",
+                  "vulnerability_verified"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
           "severity": {
             "anyOf": [
               {
@@ -2955,6 +3038,18 @@
               }
             ],
             "title": "Title"
+          },
+          "vulnerability": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vulnerability"
           }
         },
         "title": "FindingUpdateIn",
@@ -5713,6 +5808,215 @@
           "created_at"
         ],
         "title": "SavedSearchOut",
+        "type": "object"
+      },
+      "SbomImportOut": {
+        "properties": {
+          "check_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Message"
+          },
+          "check_request_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Request Id"
+          },
+          "checkable": {
+            "title": "Checkable",
+            "type": "integer"
+          },
+          "components": {
+            "title": "Components",
+            "type": "integer"
+          },
+          "document_entity_id": {
+            "format": "uuid",
+            "title": "Document Entity Id",
+            "type": "string"
+          },
+          "evidence_count": {
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "spec_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec Version"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "with_purl": {
+            "title": "With Purl",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sha256",
+          "document_entity_id",
+          "evidence_count",
+          "format",
+          "spec_version",
+          "name",
+          "components",
+          "with_purl",
+          "checkable",
+          "warnings",
+          "check_request_id",
+          "check_message"
+        ],
+        "title": "SbomImportOut",
+        "type": "object"
+      },
+      "SbomList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SbomOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SbomList",
+        "type": "object"
+      },
+      "SbomOut": {
+        "properties": {
+          "components": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Components"
+          },
+          "document_entity_id": {
+            "format": "uuid",
+            "title": "Document Entity Id",
+            "type": "string"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "imported_at": {
+            "format": "date-time",
+            "title": "Imported At",
+            "type": "string"
+          },
+          "investigation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Investigation Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "document_entity_id",
+          "sha256",
+          "name",
+          "file_name",
+          "format",
+          "components",
+          "investigation_id",
+          "imported_at"
+        ],
+        "title": "SbomOut",
         "type": "object"
       },
       "ScopeCheckIn": {
@@ -15257,6 +15561,202 @@
           "search"
         ],
         "x-permission": "collection:read"
+      }
+    },
+    "/api/v1/software/sboms": {
+      "get": {
+        "operationId": "list_sboms_api_v1_software_sboms_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SbomList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List imported SBOMs",
+        "tags": [
+          "software"
+        ],
+        "x-permission": "evidence:read"
+      },
+      "post": {
+        "description": "The request body is the SBOM file itself: CycloneDX (1.2 to 1.6) or SPDX (2.2, 2.3) in JSON. It is stored encrypted as evidence with its components and dependencies, and, unless `check` is false, its components with package URLs and versions are queued for an OSV check. Nothing in the file is executed or fetched.",
+        "operationId": "import_sbom_file_api_v1_software_sboms_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "file_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "File Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "check",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Check",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "investigation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SbomImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The change conflicts with the current state."
+          },
+          "413": {
+            "description": "The file is larger than server.max_upload_bytes."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request contains invalid values."
+          }
+        },
+        "summary": "Import an SBOM",
+        "tags": [
+          "software"
+        ],
+        "x-permission": "collection:run"
       }
     },
     "/api/v1/sources": {

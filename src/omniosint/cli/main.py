@@ -25,6 +25,7 @@ from omniosint.cli import (
     db_commands,
     intel_commands,
     providers_commands,
+    software_commands,
 )
 from omniosint.cli.admin_commands import (
     admin_app,
@@ -71,6 +72,7 @@ app.add_typer(providers_commands.app, name="providers")
 collection_commands.register(app)
 case_commands.register(app)
 intel_commands.register(app)
+software_commands.register(app)
 
 
 def _version_callback(value: bool) -> None:

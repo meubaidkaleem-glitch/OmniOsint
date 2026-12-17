@@ -28,6 +28,7 @@ CaseStatus = Literal[
 ]
 CaseRole = Literal["owner", "editor", "viewer"]
 FindingStatus = Literal["candidate", "needs_review", "supported", "rejected"]
+FindingKind = Literal["general", "product_observed", "vulnerability_verified"]
 Severity = Literal["info", "low", "medium", "high", "critical"]
 NoteTarget = Literal["investigation", "indicator", "evidence", "finding", "entity"]
 
@@ -236,6 +237,17 @@ class FindingIn(_In):
     severity: Severity = "info"
     status: FindingStatus = "candidate"
     evidence_ids: list[uuid.UUID] = Field(default_factory=list, max_length=200)
+    kind: FindingKind = Field(
+        default="general",
+        description=(
+            "product_observed: a product or version a vulnerability affects was seen (cite "
+            "the observation); vulnerability_verified: the vulnerability was confirmed (cite "
+            "evidence reviewed as verified)."
+        ),
+    )
+    vulnerability: str | None = Field(
+        default=None, max_length=80, description="The vulnerability identifier (CVE-...)."
+    )
 
 
 class FindingUpdateIn(_In):
@@ -244,6 +256,8 @@ class FindingUpdateIn(_In):
     category: str | None = Field(default=None, max_length=64)
     severity: Severity | None = None
     status: FindingStatus | None = None
+    kind: FindingKind | None = None
+    vulnerability: str | None = Field(default=None, max_length=80)
 
 
 class FindingOut(BaseModel):
@@ -255,6 +269,10 @@ class FindingOut(BaseModel):
     status: FindingStatus
     evidence_ids: list[uuid.UUID]
     cites_simulated: bool
+    kind: FindingKind
+    vulnerability: str | None
+    verified_evidence_ids: list[uuid.UUID]
+    kind_warning: str | None
     created_by: uuid.UUID | None
     created_at: datetime
     updated_at: datetime

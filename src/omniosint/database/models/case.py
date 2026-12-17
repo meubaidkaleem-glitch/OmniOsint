@@ -44,6 +44,11 @@ CASE_STATUSES = (
 CASE_ROLES = ("owner", "editor", "viewer")
 FINDING_STATUSES = ("candidate", "needs_review", "supported", "rejected")
 FINDING_SEVERITIES = ("info", "low", "medium", "high", "critical")
+# What a finding states: a general conclusion; that a product or version
+# affected by a vulnerability was observed (the vulnerability itself is not
+# confirmed); or that the vulnerability was verified (evidence reviewed as
+# verified shows it).
+FINDING_KINDS = ("general", "product_observed", "vulnerability_verified")
 NOTE_TARGETS = ("investigation", "indicator", "evidence", "finding", "entity")
 REVIEW_STATUSES = ("unverified", "corroborated", "verified", "disputed")
 ATTACHMENT_REASONS = ("collected", "reused", "attached")
@@ -233,6 +238,10 @@ class Finding(Base):
     category: Mapped[str | None] = mapped_column(String(64), nullable=True)
     severity: Mapped[str] = mapped_column(String(16), nullable=False, server_default="info")
     status: Mapped[str] = mapped_column(String(16), nullable=False, server_default="candidate")
+    kind: Mapped[str] = mapped_column(String(32), nullable=False, server_default="general")
+    # The vulnerability identifier a product_observed or vulnerability_verified
+    # finding is about (CVE-..., GHSA-...).
+    vulnerability: Mapped[str | None] = mapped_column(String(80), nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -247,9 +256,14 @@ class Finding(Base):
     __table_args__ = (
         CheckConstraint(_in("status", FINDING_STATUSES), name="status_valid"),
         CheckConstraint(_in("severity", FINDING_SEVERITIES), name="severity_valid"),
+        CheckConstraint(_in("kind", FINDING_KINDS), name="kind_valid"),
+        CheckConstraint(
+            "kind = 'general' OR vulnerability IS NOT NULL", name="vulnerability_named"
+        ),
         CheckConstraint("length(trim(title)) > 0", name="title_given"),
         Index("ix_findings_investigation_id_created_at", "investigation_id", "created_at"),
         Index("ix_findings_created_at", "created_at"),
+        Index("ix_findings_vulnerability", "vulnerability"),
     )
 
 

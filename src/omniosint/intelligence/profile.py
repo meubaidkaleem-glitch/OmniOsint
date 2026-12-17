@@ -1023,11 +1023,17 @@ def as_dict(profile: Profile) -> dict[str, Any]:
     }
 
 
-def _register_exposure() -> None:
-    # Imported last: the exposure builder uses this module's building blocks.
+def _register_builders() -> None:
+    # Imported last: these builders use this module's building blocks.
     from omniosint.intelligence.exposure import exposure_sections
+    from omniosint.intelligence.software import software_sections
+    from omniosint.intelligence.threat import threat_sections
+    from omniosint.intelligence.vulnerability import vulnerability_sections
 
     BUILDERS["exposure"] = exposure_sections
+    BUILDERS["threat"] = threat_sections
+    BUILDERS["vulnerability"] = vulnerability_sections
+    BUILDERS["software"] = software_sections
 
 
-_register_exposure()
+_register_builders()

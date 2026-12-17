@@ -18,6 +18,7 @@ according to OSV*; whether the vulnerable code is used is not known.
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from typing import Any
 
 from omniosint.core.timeutil import utcnow
@@ -49,6 +50,9 @@ BATCH = 200
 MAX_DETAILS = 150
 MAX_PURLS = 2000
 REQUEST_MARK = "omniosint_request"
+# OSV's record of a CVE often lists no packages; its advisory aliases (GHSA, ...)
+# do. Up to this many are fetched when the CVE record names none.
+MAX_ALIASES = 3
 AFFECTED_NOTE = (
     "The component's version is in an affected range according to OSV. Whether the "
     "vulnerable code is present or reachable is not verified."
@@ -64,7 +68,7 @@ VULNERABILITY = Capability(
     accepts=frozenset({IndicatorType.CVE}),
     cache_ttl_seconds=24 * 3600,
     timeout_seconds=30.0,
-    max_pages=1,
+    max_pages=1 + MAX_ALIASES,
 )
 PACKAGE = Capability(
     id="osv.package",
@@ -110,6 +114,10 @@ def _fixes(record: dict[str, Any], name: str | None = None) -> list[str]:
                 if value and str(value) not in fixed:
                     fixed.append(str(value)[:64])
     return fixed[:20]
+
+
+def _package_name(affected: Any) -> str | None:
+    return text_of(mapping(mapping(affected).get("package")).get("name"), 200)
 
 
 def summary_of(record: dict[str, Any]) -> dict[str, Any]:
@@ -169,12 +177,32 @@ class OsvProvider(IntelligenceProvider):
     async def collect(self, indicator: Indicator, context: CollectionContext) -> RawResult:
         capability = context.capability
         if capability.id == VULNERABILITY.id:
-            response = await http_of(context).get(f"{BASE}/vulns/{indicator.value.upper()}")
-            check_answer(response, name=NAME, authenticated=False, allow=(404,))
-            return RawResult(pages=(page_of(response),))
+            return await self._vulnerability(indicator, context)
         if capability.id == PACKAGE.id:
             return await self._package(indicator, context)
         return await self._sbom(context)
+
+    async def _vulnerability(self, indicator: Indicator, context: CollectionContext) -> RawResult:
+        response = await http_of(context).get(f"{BASE}/vulns/{indicator.value.upper()}")
+        check_answer(response, name=NAME, authenticated=False, allow=(404,))
+        pages = [page_of(response)]
+        if response.status_code == 404:
+            return RawResult(pages=tuple(pages))
+        record = mapping(json_of(pages[0], name=NAME))
+        if any(_package_name(item) for item in record.get("affected") or []):
+            return RawResult(pages=tuple(pages))
+        aliases = sorted(
+            (str(item) for item in record.get("aliases") or [] if isinstance(item, str)),
+            key=lambda item: (not item.startswith("GHSA-"), item),
+        )
+        for alias in aliases[:MAX_ALIASES]:
+            if alias.upper().startswith("CVE-") or "/" in alias:
+                continue
+            reply = await http_of(context).get(f"{BASE}/vulns/{alias}")
+            check_answer(reply, name=NAME, authenticated=False, allow=(404,))
+            if reply.status_code != 404:
+                pages.append(page_of(reply))
+        return RawResult(pages=tuple(pages))
 
     async def _package(self, indicator: Indicator, context: CollectionContext) -> RawResult:
         if not indicator.details.get("version"):
@@ -237,13 +265,14 @@ class OsvProvider(IntelligenceProvider):
         self, indicator: Indicator, capability: Capability, raw: RawResult
     ) -> list[Observation]:
         if capability.id == VULNERABILITY.id:
-            return [self._record(indicator, raw.pages[0])]
+            return [self._record(indicator, raw.pages)]
         if capability.id == PACKAGE.id:
             return self._affected_package(indicator, raw)
         return self._affected_sbom(indicator, raw)
 
-    def _record(self, indicator: Indicator, page: RawPage) -> Observation:
+    def _record(self, indicator: Indicator, pages: Sequence[RawPage]) -> Observation:
         cve_id = indicator.value.upper()
+        page = pages[0]
         if page.status_code == 404:
             return Observation(
                 kind="vuln.osv",
@@ -258,26 +287,35 @@ class OsvProvider(IntelligenceProvider):
             raise ProviderMalformedResponse("OSV's record has no id.")
         packages = []
         related: list[RelatedEntity] = []
-        for affected in record.get("affected") or []:
-            package = mapping(mapping(affected).get("package"))
-            name = text_of(package.get("name"), 200)
-            if not name:
-                continue
-            purl = text_of(package.get("purl"), 400)
-            packages.append(
-                compact(
-                    {
-                        "ecosystem": text_of(package.get("ecosystem"), 64),
-                        "name": name,
-                        "purl": purl,
-                        "fixed": _fixes(record, name) or None,
-                    }
+        sources = [(record, None)] + [
+            (mapping(json_of(alias, name=NAME)), number)
+            for number, alias in enumerate(pages[1:], 1)
+        ]
+        listed: set[tuple[str | None, str]] = set()
+        for source, via in sources:
+            for affected in source.get("affected") or []:
+                package = mapping(mapping(affected).get("package"))
+                name = text_of(package.get("name"), 200)
+                ecosystem = text_of(package.get("ecosystem"), 64)
+                if not name or (ecosystem, name) in listed:
+                    continue  # one row per package: its fixed versions span every range
+                listed.add((ecosystem, name))
+                purl = text_of(package.get("purl"), 400)
+                packages.append(
+                    compact(
+                        {
+                            "ecosystem": ecosystem,
+                            "name": name,
+                            "purl": purl,
+                            "fixed": _fixes(source, name) or None,
+                            "via": text_of(source.get("id"), 80) if via else None,
+                        }
+                    )
                 )
-            )
-            if purl and len(related) < 100:
-                item = RelatedEntity(type=EntityType.PACKAGE, value=purl, relation="affects")
-                if item not in related:
-                    related.append(item)
+                if purl and len(related) < 100:
+                    item = RelatedEntity(type=EntityType.PACKAGE, value=purl, relation="affects")
+                    if item not in related:
+                        related.append(item)
         attributes = summary_of(record)
         attributes["affected_packages"] = packages[:200]
         return Observation(

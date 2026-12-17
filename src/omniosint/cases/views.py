@@ -634,6 +634,10 @@ async def export_case(
                 "status": view.finding.status,
                 "evidence_ids": [str(item) for item in view.evidence_ids],
                 "cites_simulated_evidence": view.cites_simulated,
+                "kind": view.finding.kind,
+                "vulnerability": view.finding.vulnerability,
+                "verified_evidence_ids": [str(item) for item in view.verified_evidence_ids],
+                "kind_warning": view.kind_warning,
                 "created_at": isoformat(view.finding.created_at),
             }
             for view in findings

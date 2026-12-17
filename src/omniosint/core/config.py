@@ -64,6 +64,8 @@ class ServerSettings(_Section):
     serve_frontend: bool = True
     frontend_dist: Path | None = None
     max_request_body_bytes: int = Field(default=1_048_576, ge=1024)
+    # File uploads (SBOMs) may be larger than other requests.
+    max_upload_bytes: int = Field(default=20_971_520, ge=1024, le=104_857_600)
     docs_enabled: bool | None = None
 
     @model_validator(mode="after")

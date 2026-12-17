@@ -1503,6 +1503,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/software/sboms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List imported SBOMs */
+        get: operations["list_sboms_api_v1_software_sboms_get"];
+        put?: never;
+        /**
+         * Import an SBOM
+         * @description The request body is the SBOM file itself: CycloneDX (1.2 to 1.6) or SPDX (2.2, 2.3) in JSON. It is stored encrypted as evidence with its components and dependencies, and, unless `check` is false, its components with package URLs and versions are queued for an OSV check. Nothing in the file is executed or fetched.
+         */
+        post: operations["import_sbom_file_api_v1_software_sboms_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sources": {
         parameters: {
             query?: never;
@@ -2551,6 +2572,13 @@ export interface components {
             /** Evidence Ids */
             evidence_ids?: string[];
             /**
+             * Kind
+             * @description product_observed: a product or version a vulnerability affects was seen (cite the observation); vulnerability_verified: the vulnerability was confirmed (cite evidence reviewed as verified).
+             * @default general
+             * @enum {string}
+             */
+            kind: "general" | "product_observed" | "vulnerability_verified";
+            /**
              * Severity
              * @default info
              * @enum {string}
@@ -2566,6 +2594,11 @@ export interface components {
             summary: string;
             /** Title */
             title: string;
+            /**
+             * Vulnerability
+             * @description The vulnerability identifier (CVE-...).
+             */
+            vulnerability?: string | null;
         };
         /** FindingList */
         FindingList: {
@@ -2593,6 +2626,13 @@ export interface components {
              */
             id: string;
             /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "general" | "product_observed" | "vulnerability_verified";
+            /** Kind Warning */
+            kind_warning: string | null;
+            /**
              * Severity
              * @enum {string}
              */
@@ -2611,6 +2651,10 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Verified Evidence Ids */
+            verified_evidence_ids: string[];
+            /** Vulnerability */
+            vulnerability: string | null;
         };
         /** FindingRefOut */
         FindingRefOut: {
@@ -2636,6 +2680,8 @@ export interface components {
         FindingUpdateIn: {
             /** Category */
             category?: string | null;
+            /** Kind */
+            kind?: ("general" | "product_observed" | "vulnerability_verified") | null;
             /** Severity */
             severity?: ("info" | "low" | "medium" | "high" | "critical") | null;
             /** Status */
@@ -2644,6 +2690,8 @@ export interface components {
             summary?: string | null;
             /** Title */
             title?: string | null;
+            /** Vulnerability */
+            vulnerability?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3648,6 +3696,71 @@ export interface components {
             };
             /** Query */
             query: string;
+        };
+        /** SbomImportOut */
+        SbomImportOut: {
+            /** Check Message */
+            check_message: string | null;
+            /** Check Request Id */
+            check_request_id: string | null;
+            /** Checkable */
+            checkable: number;
+            /** Components */
+            components: number;
+            /**
+             * Document Entity Id
+             * Format: uuid
+             */
+            document_entity_id: string;
+            /** Evidence Count */
+            evidence_count: number;
+            /** Format */
+            format: string;
+            /** Name */
+            name: string | null;
+            /** Sha256 */
+            sha256: string;
+            /** Spec Version */
+            spec_version: string | null;
+            /** Warnings */
+            warnings: string[];
+            /** With Purl */
+            with_purl: number;
+        };
+        /** SbomList */
+        SbomList: {
+            /** Items */
+            items: components["schemas"]["SbomOut"][];
+        };
+        /** SbomOut */
+        SbomOut: {
+            /** Components */
+            components: number | null;
+            /**
+             * Document Entity Id
+             * Format: uuid
+             */
+            document_entity_id: string;
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** File Name */
+            file_name: string | null;
+            /** Format */
+            format: string | null;
+            /**
+             * Imported At
+             * Format: date-time
+             */
+            imported_at: string;
+            /** Investigation Id */
+            investigation_id: string | null;
+            /** Name */
+            name: string | null;
+            /** Sha256 */
+            sha256: string;
         };
         /** ScopeCheckIn */
         ScopeCheckIn: {
@@ -9809,6 +9922,135 @@ export interface operations {
             };
             /** @description Not permitted. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sboms_api_v1_software_sboms_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SbomList"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_sbom_file_api_v1_software_sboms_post: {
+        parameters: {
+            query?: {
+                file_name?: string | null;
+                check?: boolean;
+                investigation_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SbomImportOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The file is larger than server.max_upload_bytes. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request contains invalid values. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
