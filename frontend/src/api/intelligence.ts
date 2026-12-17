@@ -1,13 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, api } from "@/api/client";
-import type { EntityList, ModuleList, ProfileOut } from "@/api/types";
+import type { EntityList, ModuleList, ProfileOut, SbomImportOut, SbomList } from "@/api/types";
 
 export const intelligenceKeys = {
   modules: ["intelligence", "modules"] as const,
   profile: (entityId: string, module?: string) => ["intelligence", "profile", entityId, module ?? ""] as const,
   lookup: (module: string, value: string) => ["intelligence", "lookup", module, value] as const,
   recent: (types: readonly string[]) => ["intelligence", "recent", ...types] as const,
+  sboms: ["software", "sboms"] as const,
 };
 
 export function useModules() {
@@ -58,5 +59,36 @@ export function useRecentEntities(types: readonly string[]) {
         .slice(0, 12);
     },
     enabled: types.length > 0,
+  });
+}
+
+/** SBOMs imported so far, newest first. */
+export function useSboms() {
+  return useQuery({
+    queryKey: intelligenceKeys.sboms,
+    queryFn: ({ signal }) => api.get<SbomList>("/software/sboms", { limit: 20 }, signal),
+  });
+}
+
+export interface SbomUpload {
+  file: File;
+  check: boolean;
+  investigationId?: string;
+}
+
+/** Import an SBOM file; its OSV check is queued unless `check` is false. */
+export function useImportSbom() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ file, check, investigationId }: SbomUpload) =>
+      api.upload<SbomImportOut>("/software/sboms", file, {
+        file_name: file.name,
+        check,
+        investigation_id: investigationId,
+      }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: intelligenceKeys.sboms });
+      void client.invalidateQueries({ queryKey: ["intelligence", "recent"] });
+    },
   });
 }

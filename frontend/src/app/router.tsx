@@ -42,6 +42,9 @@ const BUILT_SECTIONS = new Set([
   "identity",
   "infrastructure",
   "internet_assets",
+  "threat",
+  "vulnerability",
+  "software_supply_chain",
   "integrations",
   "administration",
 ]);
@@ -103,6 +106,18 @@ export const routes: RouteObject[] = [
       { path: "infrastructure/:entityId", element: <ProfilePage section="infrastructure" /> },
       { path: "internet-assets", element: <IntelligencePage section="internet_assets" key="internet_assets" /> },
       { path: "internet-assets/:entityId", element: <ProfilePage section="internet_assets" module="exposure" /> },
+      { path: "threat", element: <IntelligencePage section="threat" key="threat" /> },
+      { path: "threat/:entityId", element: <ProfilePage section="threat" module="threat" /> },
+      { path: "vulnerability", element: <IntelligencePage section="vulnerability" key="vulnerability" /> },
+      { path: "vulnerability/:entityId", element: <ProfilePage section="vulnerability" module="vulnerability" /> },
+      {
+        path: "software-supply-chain",
+        element: <IntelligencePage section="software_supply_chain" key="software_supply_chain" />,
+      },
+      {
+        path: "software-supply-chain/:entityId",
+        element: <ProfilePage section="software_supply_chain" module="software" />,
+      },
       {
         path: "search",
         element: <SearchLayout />,

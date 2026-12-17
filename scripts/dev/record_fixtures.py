@@ -36,8 +36,14 @@ from omniosint.indicators.types import IndicatorType  # noqa: E402
 from omniosint.net.http import DestinationPolicy, GuardedTransport, SafeHttpClient  # noqa: E402
 from omniosint.providers import (  # noqa: E402
     ct,
+    cwe,
     dns,
+    epss,
     internetdb,
+    kev,
+    nvd,
+    osv,
+    otx,
     profiles,
     rdap,
     ripestat,
@@ -137,7 +143,29 @@ CASSETTES: dict[
     "internetdb_8_8_8_8": (internetdb.InternetDbProvider(), None, "8.8.8.8", None, {}),
     # A documentation address: InternetDB answers 404 "No information available".
     "internetdb_nothing": (internetdb.InternetDbProvider(), None, "192.0.2.1", None, {}),
+    # Phase 6: vulnerabilities, software and keyless threat intelligence.
+    "nvd_cve_2019_10906": (nvd.NvdProvider(), None, "CVE-2019-10906", None, {}),
+    "nvd_unknown": (nvd.NvdProvider(), None, "CVE-1999-9999", None, {}),
+    "kev_catalogue": (kev.KevProvider(), None, "CVE-2021-44228", None, {}),
+    "epss_cve_2021_44228": (epss.EpssProvider(), None, "CVE-2021-44228", None, {}),
+    "cwe_cve_2019_10906": (cwe.CweProvider(), None, "CVE-2019-10906", None, {}),
+    "osv_cve_2021_44228": (osv.OsvProvider(), osv.VULNERABILITY, "CVE-2021-44228", None, {}),
+    "osv_unknown": (osv.OsvProvider(), osv.VULNERABILITY, "CVE-1999-9999", None, {}),
+    "osv_package_lodash": (osv.OsvProvider(), osv.PACKAGE, "pkg:npm/lodash@4.17.20", None, {}),
+    "osv_sbom_demo": (
+        osv.OsvProvider(),
+        osv.SBOM,
+        "a" * 64,
+        T.DOCUMENT,
+        {"purls": ["pkg:npm/lodash@4.17.20", "pkg:pypi/markupsafe@2.1.5", "pkg:pypi/jinja2@3.1.6"]},
+    ),
+    "otx_example_com": (otx.OtxProvider(), None, "example.com", None, {}),
+    "otx_192_0_2_123": (otx.OtxProvider(), None, "192.0.2.123", None, {}),
 }
+
+# The KEV feed lists well over a thousand vulnerabilities; the cassette keeps the
+# looked-up one and a few others, and says so.
+KEV_KEPT = 5
 
 
 class RecordingTransport(httpx.AsyncBaseTransport):
@@ -252,6 +280,18 @@ def postprocess(name: str, cassette: dict[str, Any]) -> dict[str, Any]:
                     interaction["body_text"] = json.dumps(document, ensure_ascii=False)
         kept.append(interaction)
     cassette["interactions"] = kept
+    if name == "kev_catalogue":
+        for interaction in kept:
+            document = json.loads(interaction["body_text"])
+            entries = document["vulnerabilities"]
+            wanted = [item for item in entries if item.get("cveID") == cassette["input"]]
+            others = [item for item in entries if item.get("cveID") != cassette["input"]]
+            document["vulnerabilities"] = wanted + others[: KEV_KEPT - len(wanted)]
+            interaction["body_text"] = json.dumps(document, ensure_ascii=False)
+            cassette["trimmed"] = (
+                f"The feed listed {len(entries)} vulnerabilities; {KEV_KEPT} are kept, "
+                "including the one looked up. Everything kept is as CISA published it."
+            )
     if redacted:
         cassette["redacted"] = (
             f"{redacted} individuals' names, email addresses, telephone numbers and postal "

@@ -1,10 +1,19 @@
-export type IntelligenceSection = "identity" | "infrastructure" | "internet_assets";
+export type IntelligenceSection =
+  | "identity"
+  | "infrastructure"
+  | "internet_assets"
+  | "threat"
+  | "vulnerability"
+  | "software_supply_chain";
 
 /** Where each intelligence section lives in the interface. */
 export const SECTION_PATH: Record<IntelligenceSection, string> = {
   identity: "/identity",
   infrastructure: "/infrastructure",
   internet_assets: "/internet-assets",
+  threat: "/threat",
+  vulnerability: "/vulnerability",
+  software_supply_chain: "/software-supply-chain",
 };
 
 /** The profile page of an entity in a section other than its main one. */
@@ -22,7 +31,7 @@ export function costLabel(cost: Record<string, unknown> | undefined): string | n
 }
 
 /** Which interface section shows an entity's profile, by entity type. */
-export const PROFILE_SECTION: Record<string, "infrastructure" | "identity"> = {
+export const PROFILE_SECTION: Record<string, IntelligenceSection> = {
   domain: "infrastructure",
   subdomain: "infrastructure",
   ip_address: "infrastructure",
@@ -30,6 +39,11 @@ export const PROFILE_SECTION: Record<string, "infrastructure" | "identity"> = {
   email: "identity",
   phone: "identity",
   username: "identity",
+  url: "threat",
+  file_hash: "threat",
+  vulnerability: "vulnerability",
+  package: "software_supply_chain",
+  document: "software_supply_chain",
 };
 
 /** The profile page of an entity, or `null` when no module covers its type. */

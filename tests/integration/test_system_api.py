@@ -62,9 +62,9 @@ async def test_info_is_public(client: httpx.AsyncClient):
 async def test_feature_registry(client: httpx.AsyncClient, admin: ApiUser):
     assert (await client.get("/api/v1/system/features")).status_code == 401
     body = (await client.get("/api/v1/system/features", headers=admin.headers)).json()
-    assert body["current_phase"] == 5
+    assert body["current_phase"] == 6
     assert len(body["features"]) == 20
-    assert body["counts"] == {"available": 1, "partial": 7, "planned": 12}
+    assert body["counts"] == {"available": 1, "partial": 10, "planned": 9}
     search = next(f for f in body["features"] if f["key"] == "universal_search")
     assert search["status"] == "partial" and search["phase"] == 2 and search["limitations"]
     cases = next(f for f in body["features"] if f["key"] == "investigations")
@@ -138,7 +138,7 @@ async def test_provider_catalogue_is_read_only_and_honest(
         await client.get("/api/v1/providers", headers=admin.headers, params={"status": "excluded"})
     ).json()
     assert all(item["notes"] for item in excluded["items"])
-    planned = (await client.get("/api/v1/providers/virustotal", headers=admin.headers)).json()
+    planned = (await client.get("/api/v1/providers/misp", headers=admin.headers)).json()
     assert planned["status_message"] == PLANNED_MESSAGE
     missing = await client.get("/api/v1/providers/no-such-thing", headers=admin.headers)
     assert missing.status_code == 404

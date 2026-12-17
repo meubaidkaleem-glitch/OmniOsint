@@ -1,8 +1,8 @@
-import { ArrowRight, Play, Search } from "lucide-react";
+import { ArrowRight, Play, Search, Upload } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { useModules, useProfileLookup, useRecentEntities } from "@/api/intelligence";
+import { useImportSbom, useModules, useProfileLookup, useRecentEntities, useSboms } from "@/api/intelligence";
 import { useClassify, useSubmitCollection } from "@/api/queries";
 import type { CandidateOut, ModuleOut, PlanRequest } from "@/api/types";
 import { useCan, useShell } from "@/app/context";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, FormError, Notice } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/form";
 import { Badge, PageHeader, Panel, Skeleton } from "@/components/ui/surface";
+import { formatDateTime } from "@/lib/format";
 import { PROVIDER_STATUS, costLabel, sectionProfilePath, type IntelligenceSection } from "@/lib/intelligence";
 
 type Section = IntelligenceSection;
@@ -18,6 +19,9 @@ const EXAMPLES: Record<Section, string> = {
   infrastructure: "example.com, 192.0.2.10, AS64500...",
   identity: "name@example.com, +44 20 7946 0000, a username...",
   internet_assets: "192.0.2.10, example.com...",
+  threat: "192.0.2.10, example.com, a URL, a file hash...",
+  vulnerability: "CVE-2021-44228...",
+  software_supply_chain: "pkg:npm/lodash@4.17.20, pypi:requests...",
 };
 
 /** The module that collects for a classifier reading in this section, if any. */
@@ -49,6 +53,7 @@ export function IntelligencePage({ section }: { section: Section }) {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-5">
           <Lookup section={section} modules={inSection} />
+          {section === "software_supply_chain" ? <SbomImport /> : null}
           {modules.isPending ? (
             <Skeleton className="h-48" />
           ) : modules.isError ? (
@@ -241,3 +246,87 @@ function ModuleCard({ module }: { module: ModuleOut }) {
   );
 }
 
+
+/** Import an SBOM file (CycloneDX or SPDX JSON) and list the ones imported. */
+function SbomImport() {
+  const can = useCan();
+  const navigate = useNavigate();
+  const sboms = useSboms();
+  const upload = useImportSbom();
+  const [file, setFile] = useState<File | null>(null);
+  const [check, setCheck] = useState(true);
+
+  function send(event: FormEvent) {
+    event.preventDefault();
+    if (!file) return;
+    upload.mutate(
+      { file, check },
+      {
+        onSuccess: (result) => {
+          const path = sectionProfilePath("software_supply_chain", result.document_entity_id);
+          void navigate(result.check_request_id ? `${path}?request=${result.check_request_id}` : path);
+        },
+      },
+    );
+  }
+
+  return (
+    <Panel
+      title="SBOMs"
+      description="Import a software bill of materials to map its components and dependencies and check their versions against OSV."
+      bodyClassName="space-y-3"
+    >
+      {can("collection:run") ? (
+        <form onSubmit={send} className="space-y-2 rounded-md border border-line p-3">
+          <label className="block text-sm text-fg">
+            SBOM file (CycloneDX 1.2-1.6 or SPDX 2.2/2.3, JSON)
+            <input
+              type="file"
+              accept=".json,application/json"
+              aria-label="SBOM file"
+              className="mt-1 block w-full text-sm text-fg-muted file:mr-3 file:rounded file:border file:border-line file:bg-surface-2 file:px-2 file:py-1 file:text-fg"
+              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            />
+          </label>
+          <label className="flex items-center gap-2 text-sm text-fg">
+            <input type="checkbox" checked={check} onChange={(event) => setCheck(event.target.checked)} />
+            Check the components against OSV
+          </label>
+          <p className="text-xs text-fg-muted">
+            The file is kept encrypted as evidence; nothing in it is run or fetched.
+            {check ? " The package URLs and versions of its components (not the file) are sent to OSV (api.osv.dev)." : ""}
+          </p>
+          <Button type="submit" variant="primary" icon={<Upload className="size-4" />} loading={upload.isPending} disabled={!file}>
+            Import
+          </Button>
+          <FormError error={upload.error} />
+        </form>
+      ) : (
+        <p className="text-sm text-fg-muted">Importing an SBOM needs the collection:run permission.</p>
+      )}
+      {sboms.isPending ? (
+        <Skeleton className="h-16" />
+      ) : sboms.isError ? (
+        <ErrorState error={sboms.error} onRetry={() => void sboms.refetch()} />
+      ) : !sboms.data.items.length ? (
+        <p className="text-sm text-fg-muted">No SBOM imported yet.</p>
+      ) : (
+        <ul className="space-y-1.5 text-sm">
+          {sboms.data.items.map((item) => (
+            <li key={item.evidence_id} className="flex flex-wrap items-baseline gap-2">
+              <Link
+                className="min-w-0 break-all text-accent hover:underline"
+                to={sectionProfilePath("software_supply_chain", item.document_entity_id)}
+              >
+                {item.name ?? item.file_name ?? item.sha256.slice(0, 12)}
+              </Link>
+              <span className="text-xs text-fg-subtle">
+                {item.format} · {item.components ?? "?"} components · {formatDateTime(item.imported_at)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}

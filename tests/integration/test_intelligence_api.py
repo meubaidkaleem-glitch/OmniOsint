@@ -260,7 +260,18 @@ async def test_modules_report_their_sources(
     online = (await call(client, admin, "GET", "/intelligence/modules")).json()
     assert online["offline_mode"] is False
     modules = {item["key"]: item for item in online["items"]}
-    assert set(modules) == {"domain", "ip", "asn", "email", "phone", "username", "exposure"}
+    assert set(modules) == {
+        "domain",
+        "ip",
+        "asn",
+        "email",
+        "phone",
+        "username",
+        "exposure",
+        "threat",
+        "vulnerability",
+        "software",
+    }
     domain_sources = {
         item["capability_id"]: item["status"] for item in modules["domain"]["providers"]
     }

@@ -23,7 +23,7 @@ import { Field, Input, Select } from "@/components/ui/form";
 import { Dialog } from "@/components/ui/overlay";
 import { Badge, DefinitionList, Panel, Skeleton } from "@/components/ui/surface";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { CASE_ROLE, FINDING_STATUS, SEVERITY } from "@/lib/cases";
+import { CASE_ROLE, FINDING_KIND, FINDING_STATUS, SEVERITY } from "@/lib/cases";
 import { plural, SCOPE_STATUS, statusOf } from "@/lib/collection";
 import { formatDateTime } from "@/lib/format";
 import { useCaseContext } from "@/pages/cases/CaseLayout";
@@ -261,6 +261,12 @@ function FindingsPanel({ detail }: { detail: CaseDetailOut }) {
                   <Badge tone={severity.tone}>{severity.label}</Badge>
                   <Badge tone={status.tone}>{status.label}</Badge>
                   {finding.category ? <span className="text-xs text-fg-subtle">{finding.category}</span> : null}
+                  {finding.kind !== "general" ? (
+                    <Badge tone={statusOf(FINDING_KIND, finding.kind).tone}>
+                      {statusOf(FINDING_KIND, finding.kind).label}
+                      {finding.vulnerability ? `: ${finding.vulnerability}` : ""}
+                    </Badge>
+                  ) : null}
                   {finding.cites_simulated ? <Badge tone="warn">Cites simulated evidence</Badge> : null}
                   {detail.can_edit ? (
                     <span className="ml-auto flex gap-1">
@@ -273,6 +279,16 @@ function FindingsPanel({ detail }: { detail: CaseDetailOut }) {
                     </span>
                   ) : null}
                 </div>
+                {finding.kind === "product_observed" ? (
+                  <p className="mt-1.5 text-xs text-fg-muted">
+                    A product or version affected by {finding.vulnerability} was observed; the vulnerability is not verified.
+                  </p>
+                ) : null}
+                {finding.kind_warning ? (
+                  <Notice tone="warn" className="mt-1.5" title="Verification no longer shown">
+                    {finding.kind_warning}
+                  </Notice>
+                ) : null}
                 <p className="mt-1.5 whitespace-pre-wrap text-sm text-fg-muted">{finding.summary}</p>
                 <p className="mt-1.5 text-xs text-fg-subtle">
                   {finding.evidence_ids.length
@@ -307,11 +323,21 @@ function FindingDialog({ caseId, finding, onClose }: { caseId: string; finding: 
   const [category, setCategory] = useState(finding?.category ?? "");
   const [severity, setSeverity] = useState<FindingOut["severity"]>(finding?.severity ?? "info");
   const [status, setStatus] = useState<FindingOut["status"]>(finding?.status ?? "candidate");
+  const [kind, setKind] = useState<FindingOut["kind"]>(finding?.kind ?? "general");
+  const [vulnerability, setVulnerability] = useState(finding?.vulnerability ?? "");
   const [evidence, setEvidence] = useState("");
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const body = { title, summary, category: category || null, severity, status };
+    const body = {
+      title,
+      summary,
+      category: category || null,
+      severity,
+      status,
+      kind,
+      vulnerability: kind === "general" ? null : vulnerability.trim() || null,
+    };
     if (finding) {
       save.mutate({ findingId: finding.id, body }, { onSuccess: onClose });
     } else {
@@ -357,6 +383,26 @@ function FindingDialog({ caseId, finding, onClose }: { caseId: string; finding: 
             {(props) => <Input {...props} value={category} maxLength={64} onChange={(event) => setCategory(event.target.value)} />}
           </Field>
         </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Kind" hint={FINDING_KIND[kind]?.hint}>
+            {(props) => (
+              <Select {...props} value={kind} onChange={(event) => setKind(event.target.value as FindingOut["kind"])}>
+                {Object.entries(FINDING_KIND).map(([key, value]) => (
+                  <option key={key} value={key}>
+                    {value.label}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          {kind !== "general" ? (
+            <Field label="Vulnerability" hint="Its identifier, for example CVE-2021-44228.">
+              {(props) => (
+                <Input {...props} value={vulnerability} maxLength={80} onChange={(event) => setVulnerability(event.target.value)} />
+              )}
+            </Field>
+          ) : null}
+        </div>
         {finding ? (
           <p className="text-xs text-fg-subtle">Cite or remove evidence from its page in the Evidence tab.</p>
         ) : (
@@ -364,7 +410,7 @@ function FindingDialog({ caseId, finding, onClose }: { caseId: string; finding: 
             {(props) => <Input {...props} value={evidence} onChange={(event) => setEvidence(event.target.value)} />}
           </Field>
         )}
-        <FormError error={save.error} fields={["title", "summary", "status", "severity", "category", "evidence_ids"]} />
+        <FormError error={save.error} fields={["title", "summary", "status", "severity", "category", "evidence_ids", "kind", "vulnerability"]} />
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" loading={save.isPending} disabled={!title.trim() || !summary.trim()}>

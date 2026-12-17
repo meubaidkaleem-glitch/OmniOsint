@@ -25,6 +25,10 @@ const COLLECT_AS: Record<string, IndicatorType> = {
   phone: "phone",
   username: "username",
   asn: "asn",
+  url: "url",
+  file_hash: "file_hash",
+  vulnerability: "cve",
+  package: "package",
 };
 
 function isTimestamp(value: string): boolean {

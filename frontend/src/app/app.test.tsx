@@ -69,21 +69,21 @@ describe("dashboard", () => {
 describe("planned sections", () => {
   it("state the plan and offer no controls", async () => {
     mockApi(shellHandlers());
-    renderApp("/threat");
-    expect(await screen.findByRole("heading", { name: "Threat Intelligence" })).toBeInTheDocument();
+    renderApp("/geospatial");
+    expect(await screen.findByRole("heading", { name: "Geospatial Intelligence" })).toBeInTheDocument();
     const main = screen.getByRole("main");
     expect(within(main).getAllByText("Planned — not yet implemented").length).toBeGreaterThan(0);
-    expect(within(main).getByText("Threat Intelligence capability one")).toBeInTheDocument();
+    expect(within(main).getByText("Geospatial Intelligence capability one")).toBeInTheDocument();
     expect(within(main).queryAllByRole("button")).toHaveLength(0);
     expect(within(main).queryAllByRole("textbox")).toHaveLength(0);
   });
 
   it("marks planned sections in the sidebar", async () => {
     mockApi(shellHandlers());
-    renderApp("/threat");
+    renderApp("/geospatial");
     const nav = await screen.findByRole("navigation", { name: "Main navigation" });
     await waitFor(() =>
-      expect(within(nav).getByRole("link", { name: /Threat Intelligence/ })).toHaveAttribute(
+      expect(within(nav).getByRole("link", { name: /Geospatial/ })).toHaveAttribute(
         "data-feature-status",
         "planned",
       ),

@@ -116,3 +116,9 @@ export type SectionOut = Schemas["SectionOut"];
 export type FactOut = Schemas["FactOut"];
 export type TableOut = Schemas["TableOut"];
 export type CoverageOut = Schemas["CoverageOut"];
+
+// Phase 6: software (SBOM import) and finding kinds
+export type SbomImportOut = Schemas["SbomImportOut"];
+export type SbomOut = Schemas["SbomOut"];
+export type SbomList = Schemas["SbomList"];
+export type FindingKind = Schemas["FindingOut"]["kind"];

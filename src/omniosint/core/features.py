@@ -36,7 +36,7 @@ PHASES: dict[int, str] = {
     14: "Hardening and release",
 }
 
-CURRENT_PHASE = 5
+CURRENT_PHASE = 6
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +90,7 @@ FEATURES: tuple[Feature, ...] = (
             "Search history and saved searches",
         ),
         limitations=(
-            "Collects from the providers integrated so far (Phase 4); the others in the "
+            "Collects from the providers integrated so far (Phases 4 to 6); the others in the "
             "catalogue are listed in plans as planned until their phase. Files are classified "
             "from the command line; uploads arrive in Phase 9. Questions are answered from "
             "Phase 10."
@@ -134,7 +134,7 @@ FEATURES: tuple[Feature, ...] = (
         ),
         limitations=(
             "Breach exposure, email reputation and a number's current carrier need keyed or "
-            "paid services (Phase 6 for breach and reputation, Phase 9 for carriers). Usernames "
+            "paid services (Phase 11 for breach and reputation, Phase 9 for carriers). Usernames "
             "are checked on seven platforms with "
             "official APIs; a matching name is a candidate, never proof of identity."
         ),
@@ -181,9 +181,9 @@ FEATURES: tuple[Feature, ...] = (
         limitations=(
             "The six keyed providers were built from their documentation and are not yet "
             "verified against the live services; Shodan InternetDB is. Lookups are by address "
-            "and domain, not free-form searches. Ranking exposures by risk needs vulnerability "
-            "intelligence (Phase 6); vulnerability identifiers shown are the providers' "
-            "unverified inferences."
+            "and domain, not free-form searches. Vulnerability identifiers shown are the "
+            "providers' unverified inferences; looking one up in Vulnerability Intelligence "
+            "shows its record and lists the host as a product observed."
         ),
     ),
     Feature(
@@ -205,13 +205,21 @@ FEATURES: tuple[Feature, ...] = (
         title="Threat Intelligence",
         group="Intelligence",
         phase=6,
-        status=_P,
+        status=FeatureStatus.PARTIAL,
         summary="Reputation and indicator enrichment for IPs, domains, URLs and file hashes.",
         capabilities=(
-            "VirusTotal, AbuseIPDB, GreyNoise, OTX, URLhaus, ThreatFox, MalwareBazaar",
-            "Indicator enrichment and reputation history",
-            "MITRE ATT&CK mapping and STIX 2.1 export",
-            "Submitted files are never executed",
+            "VirusTotal, AbuseIPDB, GreyNoise, AlienVault OTX, URLhaus, ThreatFox and "
+            "MalwareBazaar through their official APIs",
+            "Each service's verdict in its own terms, with the reports behind it; no combined "
+            "score, and absence from a list never read as safe",
+            "Earlier verdicts kept, so a change in a service's view is visible",
+            "Lookups only: nothing is submitted, uploaded, downloaded or executed",
+        ),
+        limitations=(
+            "OTX is verified against the live service; the six keyed services were built from "
+            "their documentation and are not yet verified live. MITRE ATT&CK mapping and STIX "
+            "export arrive with reporting (Phase 13); MISP, OpenCTI and Spamhaus with later "
+            "phases."
         ),
     ),
     Feature(
@@ -261,13 +269,18 @@ FEATURES: tuple[Feature, ...] = (
         title="Software and Supply Chain",
         group="Intelligence",
         phase=6,
-        status=_P,
-        summary="Repositories, packages, dependencies and SBOMs.",
+        status=FeatureStatus.PARTIAL,
+        summary="Packages, dependencies and SBOMs.",
         capabilities=(
-            "Public repository and package metadata",
-            "SBOM ingestion and dependency vulnerability mapping",
-            "Licence and release history",
-            "Secret detection on authorised material only, always redacted",
+            "SBOM import: CycloneDX 1.2-1.6 and SPDX 2.2/2.3 in JSON, kept encrypted as evidence",
+            "Component and dependency mapping, direct and transitive",
+            "Known vulnerabilities of a package version and of every SBOM component (OSV)",
+            "Affected components labelled as affected according to OSV, never as verified",
+        ),
+        limitations=(
+            "Repository and registry metadata, licence and release history, and secret detection "
+            "on authorised material arrive in Phase 12. SBOMs in XML or tag-value form are not "
+            "read yet."
         ),
     ),
     Feature(
@@ -275,13 +288,19 @@ FEATURES: tuple[Feature, ...] = (
         title="Vulnerability Intelligence",
         group="Intelligence",
         phase=6,
-        status=_P,
+        status=FeatureStatus.PARTIAL,
         summary="CVE, CVSS, CWE, KEV and EPSS with source links.",
         capabilities=(
-            "NVD, CISA KEV, FIRST EPSS, MITRE CWE and OSV",
-            "Affected-product relationships validated by version and evidence",
-            "Prioritisation with the scoring method shown",
-            "Remediation references",
+            "NVD, CISA KEV, FIRST EPSS, MITRE CWE and OSV, each statement citing its source",
+            "Scores by the organisation that assigned them; EPSS shown as a model's estimate",
+            "Affected products (NVD CPE) and packages with fixed versions (OSV)",
+            "Where a vulnerability appears in collected evidence, as a product observed",
+            "Findings that say whether a product was observed or the vulnerability verified",
+        ),
+        limitations=(
+            "No combined risk score yet: prioritisation across scores arrives with analytics "
+            "(Phase 12). A vulnerability is recorded as verified only by an analyst's finding "
+            "citing evidence reviewed as verified; OmniOSINT never tests systems to confirm one."
         ),
     ),
     Feature(

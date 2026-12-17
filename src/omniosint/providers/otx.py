@@ -171,10 +171,10 @@ class OtxProvider(IntelligenceProvider):
         pulses = [p for p in (pulse_of(r) for r in info.get("pulses") or []) if p]
         pulses.sort(key=lambda p: str(p.get("modified") or ""), reverse=True)
         validation = [
-            text_of(mapping(v).get("message") or mapping(v).get("name"), 200)
+            note
             for v in document.get("validation") or []
+            if (note := text_of(mapping(v).get("message") or mapping(v).get("name"), 200))
         ]
-        validation = [v for v in validation if v]
         false_positive = [
             text_of(mapping(v).get("report") or mapping(v).get("assessment"), 200)
             for v in document.get("false_positive") or []

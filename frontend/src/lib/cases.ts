@@ -34,6 +34,21 @@ export const FINDING_STATUS: Record<string, { label: string; tone: Tone }> = {
   rejected: { label: "Rejected", tone: "danger" },
 };
 
+/** What a finding states about a vulnerability (Phase 6). */
+export const FINDING_KIND: Record<string, { label: string; tone: Tone; hint: string }> = {
+  general: { label: "General", tone: "neutral", hint: "Any other conclusion." },
+  product_observed: {
+    label: "Product observed",
+    tone: "warn",
+    hint: "A product, version or package that a vulnerability affects was seen. The vulnerability itself is not confirmed. Cite the observation.",
+  },
+  vulnerability_verified: {
+    label: "Vulnerability verified",
+    tone: "danger",
+    hint: "The vulnerability was confirmed. Cite evidence an analyst has reviewed as verified; a version match alone is not enough.",
+  },
+};
+
 export const SEVERITY: Record<string, { label: string; tone: Tone }> = {
   info: { label: "Info", tone: "neutral" },
   low: { label: "Low", tone: "accent" },

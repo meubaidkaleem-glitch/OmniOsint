@@ -90,7 +90,14 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Network,
     group: "Intelligence",
   },
-  { key: "threat", title: "Threat Intelligence", path: "/threat", icon: ShieldAlert, group: "Intelligence" },
+  {
+    key: "threat",
+    title: "Threat Intelligence",
+    path: "/threat",
+    icon: ShieldAlert,
+    group: "Intelligence",
+    permission: "evidence:read",
+  },
   {
     key: "social_media",
     title: "Social and Media Intelligence",
@@ -118,6 +125,7 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/software-supply-chain",
     icon: Boxes,
     group: "Intelligence",
+    permission: "evidence:read",
   },
   {
     key: "vulnerability",
@@ -125,6 +133,7 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/vulnerability",
     icon: Bug,
     group: "Intelligence",
+    permission: "evidence:read",
   },
   {
     key: "relationship_graph",
