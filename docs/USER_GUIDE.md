@@ -398,7 +398,7 @@ to it.
 | Overview | Details, counts, indicators, findings, members, scopes |
 | Entities | The entities behind the indicators and the evidence |
 | Results | Every observation, as a table or as cards; search, filter, sort, choose columns, download CSV |
-| Graph | Planned (Phase 7) |
+| Graph | The relationships between the case's entities, each linked to its evidence (see Relationship Graph) |
 | Timeline | Observations, collection runs, findings and status changes in time order |
 | Evidence | The attached evidence and how each piece got there |
 | Notes | Notes about the case and about its evidence, findings, indicators and entities |
@@ -426,7 +426,8 @@ stay listed. Simulated evidence cannot be reviewed.
 A **finding** states a conclusion: a title, a summary, a severity and a status
 (candidate, needs review, supported, rejected). It cites the evidence it rests
 on, from the evidence's page. A finding can be **supported** only while it
-cites at least one piece of evidence. Confidence assessment arrives in Phase 7.
+cites at least one piece of evidence. Relationships between entities carry their own
+confidence, assessed in the Graph tab.
 
 A finding about a vulnerability has a **kind** and the vulnerability's
 identifier:
@@ -458,6 +459,89 @@ delete them.
 
 Raw responses are normally kept for 90 days; while a finding cites evidence
 derived from one, it is kept for as long as the citation lasts.
+
+## Relationship Graph
+
+Every module records how the things it finds are related: a domain resolves to
+an address, an address belongs to a network held by an organisation, a phone
+number is in a range allocated to a carrier. The **Graph** tab of an
+investigation draws these relationships for the case's entities, and the
+**Relationship Graph** page (`/graph`) opens any investigation's graph or the
+neighbourhood of one entity (also from **Relationship graph** on a profile).
+
+![An investigation's graph: the phone number in the middle, its range holder as a dashed candidate, and simulated test data marked](images/relationship-graph.png)
+
+### Reading the graph
+
+Shapes tell entity types apart (a diamond is a phone number, a hexagon an
+address, a rectangle an organisation); the case's own entities have a thick
+blue outline, and test data from the simulated provider is marked `[SIM]`
+with a dashed outline. Each relationship's **status** has its own line, so it
+does not depend on colour (the legend under the graph explains each):
+
+| Status | Line | Meaning |
+|---|---|---|
+| Verified | solid green, thickest | An analyst verified it against evidence reviewed as verified. The only status shown as **confirmed** |
+| Supported | solid blue | Reported by two or more independent sources (sources sharing an upstream dataset count once) |
+| Observed | solid grey | Reported by one source |
+| Candidate | dashed amber | A provider's inference (a number range holder, a reported vulnerability, a matching username) or an analyst's hypothesis |
+| Derived | dotted | Follows from the identifiers (an email address and its domain); nothing was observed |
+| Needs review | double amber | Evidence behind it was disputed, or an analyst asked for review |
+| Conflicting, Rejected | dashed or dotted red | An analyst's decision. Rejected relationships are hidden unless **Rejected** is ticked |
+
+The status is worked out from the evidence **you** may see, so it can differ
+between analysts with different access, and changes as evidence is reviewed or
+removed by retention.
+
+**Evidence** chooses whether only the evidence attached to the case counts, or
+everything you may see; **Depth** how many steps out from the case's entities
+to go; **Status** and **Entity type** filter what is drawn. Large graphs are
+drawn up to 1,000 entities; the page says when it stopped. **Table view** lists
+the same relationships as a table, for keyboard and screen-reader use.
+
+### Where a relationship comes from
+
+Select a relationship (on the graph or in the table) to see its sources, how
+many are independent, when it was first and last seen, and every piece of
+evidence behind it with its review status; each opens in the evidence view.
+
+![A candidate relationship with its source and evidence](images/relationship-provenance.png)
+
+With `evidence:review` and edit rights on the case you can **record a
+decision**: verified (citing evidence already reviewed as verified), needs
+review, conflicting or rejected, always with a rationale; **Clear my decision**
+returns it to what the evidence says. **Assess confidence** records one of six
+dimensions (source reliability, identity match, relationship, factual
+verification, freshness, completeness) with a reason; computed dimensions are
+shown next to yours, and nothing is blended into one score. Administrators set
+a source's reliability, with a reason, through the API
+(`PUT /api/v1/sources/{id}/reliability`).
+
+**Assert relationship** records your own hypothesis between two entities with
+a reason. It is drawn as a candidate and seen only in this investigation.
+
+### Paths, snapshots and exports
+
+Select an entity, choose **Paths from here**, select another and choose
+**Paths to here**: up to five shortest paths, at most six steps, are listed and
+highlighted. **Snapshots** keep the graph as it is drawn now, with its layout,
+in the case; opening one shows it as it was then. **Export graph** saves a PNG
+or SVG image of what is drawn, or the data with every status, source and
+evidence id as JSON, GraphML (for Gephi, yEd or Cytoscape desktop), or CSV
+(entities and relationships). Data exports are recorded in the audit trail.
+
+### Entity resolution
+
+Two records can describe the same thing: `www.example.org` collected as a
+domain and as a subdomain, or an address written two ways. **Entity
+resolution** in the Graph tab lists these candidates, found by identifier rules
+or proposed by an analyst. With `entities:resolve`, an analyst merges a pair
+(choosing the record to keep, with a rationale and the evidence that shows they
+are one) or records that they are not the same. Records are never merged on a
+name, username, avatar or location alone, and people and organisations need
+evidence reviewed as verified. A merged record is drawn as one entity listing
+its other records; **Undo merge** separates them again. Every decision is
+audited.
 
 ## Integrations
 
@@ -522,6 +606,9 @@ omniosint jobs list | show | approve | cancel | retry
 omniosint evidence list | show [--raw]
 omniosint profile INPUT [--type T] [--module M] [--json]
 omniosint sbom import PATH [--check | --no-check] [--run-here] [--case CASE] [--json]
+omniosint graph show CASE [--depth N] [--all-evidence] [--include-rejected] [--json]
+omniosint graph export CASE --format json|graphml|nodes.csv|edges.csv [-o FILE]
+omniosint graph path FROM TO [--case CASE] [--max-depth N] [--json]
 omniosint scopes list | create | revoke
 omniosint cases list | show | create | status | archive | reopen | duplicate
                 add-indicator | note | attach | member | remove-member | scope
@@ -551,9 +638,12 @@ omniosint openapi
   chooses the reading when the input could be several things; `--module
   exposure` shows an address's or a domain's internet exposure instead of its
   main profile.
+* `graph show` prints a case's relationships with their status and sources;
+  `graph path` finds the shortest paths between two entities, named by id,
+  `type:value` or value. Exports are recorded in the audit trail.
 * `providers test` runs the health check of each adapter that can be tested:
   status 0 when all pass, 1 when one fails, 2 when there was nothing to test.
 
 Commands run as the local operator (recorded in the audit trail as `cli`).
-Commands for features that are not built (`graph`, `report`, `reports`,
+Commands for features that are not built (`report`, `reports`,
 `monitoring`) say so and exit with status 2.

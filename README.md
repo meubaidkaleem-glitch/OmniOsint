@@ -7,10 +7,10 @@ relationship graph, keep the evidence behind every claim, and report it.
 Windows 10/11 is the primary platform; Linux, including WSL2, is supported. It
 runs on your own computer and listens on that computer only.
 
-> **Project status: Phase 6 of 14 complete.** The platform foundation, the
+> **Project status: Phase 7 of 14 complete.** The platform foundation, the
 > core intelligence pipeline, investigation management, the first
-> intelligence modules, the internet asset providers and threat,
-> vulnerability and software intelligence work: universal search
+> intelligence modules, the internet asset providers, threat,
+> vulnerability and software intelligence, and the relationship graph work: universal search
 > classifies any indicator and runs a collection plan through a job queue, a
 > scope manager and an evidence store; every investigation is a case with its
 > own members, evidence and history; the **domain, IP, autonomous system,
@@ -25,7 +25,11 @@ runs on your own computer and listens on that computer only.
 > fact linked to its source; and **Software and Supply Chain** imports
 > CycloneDX and SPDX SBOMs, maps their dependencies and checks their versions
 > against OSV. Findings say whether a vulnerable product was *observed* or the
-> vulnerability *verified*. Keyed adapters built from documentation (six asset
+> vulnerability *verified*. The **Relationship Graph** joins everything in one
+> graph: every relationship links to the evidence behind it, its status comes
+> from that evidence (candidate, observed, supported by independent sources,
+> or verified by an analyst), and candidates never look confirmed; duplicate
+> records are merged only by an analyst, reversibly. Keyed adapters built from documentation (six asset
 > providers, six threat services) are labelled *not verified live* until
 > checked with real keys. Unbuilt sections show *Planned — not yet
 > implemented* with the phase that delivers each. See

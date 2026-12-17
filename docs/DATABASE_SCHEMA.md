@@ -26,7 +26,7 @@ disagree.
 
 ---
 
-## Part A — Implemented (Phases 1 to 3)
+## Part A — Implemented (Phases 1 to 7)
 
 ```
  users ──< user_roles >── roles ──< role_permissions >── permissions
@@ -185,7 +185,7 @@ The source registry: one row per provider adapter and catalogue entry, plus
 | name, homepage_url, terms_note | |
 | kind | `api`, `dataset`, `tool`, `local`, `analyst`, `upload`, `simulated` |
 | provider_id | the adapter, when there is one |
-| reliability | `unassessed`, `high`, `medium`, `low` (assessed in Phase 7) |
+| reliability | `unassessed`, `high`, `medium`, `low`; set by an administrator with a reason since Phase 7 (`PUT /sources/{id}/reliability`, recorded as a confidence assessment) |
 | upstream_source_ids | jsonb array: sources this one derives from, so two reports from the same upstream are not counted as independent |
 | is_simulated | true only for the simulated provider |
 
@@ -201,7 +201,7 @@ One row per thing observed, shared by everything that refers to it.
 | display_name, attributes | as first seen; attributes are jsonb |
 | first_observed_at, last_observed_at | widened by every observation |
 | is_simulated | true while only simulated evidence refers to it; cleared by the first real observation |
-| merged_into_id | self reference for entity resolution (Phase 7) |
+| merged_into_id | self reference set when an analyst merges this entity into another (Phase 7); kept flat (never a chain) and cleared by an unmerge |
 | deleted_at | soft delete |
 
 Entities are created with `INSERT ... ON CONFLICT (type, canonical_key)`, so two
@@ -244,7 +244,7 @@ row naming the one it supersedes.
 | transformation_history | jsonb array of the steps that produced the row (normaliser and version) |
 | supersedes_id | self reference for corrections |
 | investigation_id | the case the collection ran for (Phase 3), indexed. No foreign key: evidence is append-only, so a cascade could never clear it, and it should record where it was collected even after that case is purged |
-| relationship_id | reserved for Phase 7 |
+| relationship_id | unused: an edge's evidence is the `relationship_evidence` table, since one piece of evidence can report several edges (Phase 7) |
 
 #### providers and provider_usage
 
@@ -431,7 +431,73 @@ evidence cannot be reviewed.
 
 ---
 
-## Part B — Target model (Phases 4 to 13)
+### Phase 7 tables
+
+Created by migration `0005_relationship_graph`, which also creates an edge for
+every related entity already recorded in stored evidence, linked to that
+evidence. No table stores a relationship's status: it is derived when read,
+from the evidence the reader may see and the analyst's decision (ADR-038).
+
+#### relationships
+
+| Column | Notes |
+|---|---|
+| id | uuid (v7) PK |
+| source_entity_id, target_entity_id | FK entities (`RESTRICT`); never equal (checked) |
+| type | a registered relation name (`resolves_to`, `registrant`, `number_range_holder`, `associated_with`, ...; checked format, the registry is `graph_engine/relations.py`) |
+| origin | `evidence` (reported by collected evidence) or `analyst` (asserted in one case) |
+| is_inferred | the relation is a provider's inference, so it stays a candidate until verified |
+| decision | null, or the latest analyst decision: `verified`, `conflicting`, `rejected`, `needs_review` |
+| investigation_id | the case an assertion belongs to (FK, `SET NULL`); null for reported edges |
+| note, created_by_id, created_by_label | an assertion's reason and author |
+| created_at, updated_at | |
+
+One reported edge per `(source, target, type)` (partial unique index where
+`origin = 'evidence'`) and one assertion per case and edge (where
+`origin = 'analyst'`). Indexed by source, target and case.
+
+#### relationship_evidence
+
+Primary key `(relationship_id, evidence_id)`, both cascading; `created_at`.
+Indexed by evidence. Recorded by the evidence service as each observation is
+stored, so every reported edge has its evidence.
+
+#### relationship_reviews
+
+Append-only (trigger): `decision` (the four above, or `cleared`),
+`rationale` (required), `evidence_ids` cited (jsonb), `investigation_id`,
+`reviewer_id`, `reviewer_label`, `reviewed_at`. The newest review sets
+`relationships.decision`. `verified` needs cited evidence whose latest review is
+`verified` (service rule).
+
+#### entity_candidates
+
+Pairs that may be one entity: `entity_a_id < entity_b_id` (checked, unique
+pair), `rule` (`same_name_domain_and_subdomain`, `ipv4_mapped_address` or
+`analyst_proposal`), `features` (jsonb: what the two share), `status`
+(`pending`, `merged`, `rejected`, `unmerged`), `investigation_id`,
+`proposed_by_label`, `proposed_at`, and the decision: `survivor_id`,
+`evidence_ids`, `rationale`, `reviewed_by_id`, `reviewed_by_label`,
+`reviewed_at`.
+
+#### confidence_assessments
+
+Append-only (trigger) analyst assessments: `target_type` (`relationship`,
+`entity`, `source`) and `target_id`, `dimension` (`source_reliability`,
+`identity_match`, `relationship`, `factual_verification`, `freshness`,
+`completeness`), `value` (`high`, `medium`, `low`, `unknown`), `rationale`
+(required), `investigation_id`, `assessed_by_id`, `assessed_by_label`,
+`assessed_at`. Computed dimensions are worked out when read and not stored.
+There is no blended score.
+
+#### graph_snapshots
+
+A case's graph kept as it was drawn: `investigation_id` (cascade), `label`,
+`stats` and `content` (jsonb: the query, the graph with each edge's status and
+evidence ids, and node positions; at most 5 MB, 100 per case),
+`created_by_id`, `created_by_label`, `created_at`.
+
+## Part B — Target model (Phases 8 to 13)
 
 ### Providers (Phases 4 to 6)
 
@@ -441,22 +507,14 @@ evidence cannot be reviewed.
 
 Provider keys stay in the protected secret store, not in the database.
 
-### Entities and graph (Phase 7)
+### Entities and history (Phase 11)
 
 | Table | Purpose | Key columns |
 |---|---|---|
 | entity_identifiers | Alternative identifiers of an entity | entity_id, id_type, value, normalized_value; unique `(id_type, normalized_value)` |
-| investigation_entities | Which entities a case uses | investigation_id, entity_id, added_by, added_at, pinned |
-| relationships | Typed edges | id, source_entity_id, target_entity_id, type, status (`observed`, `candidate`, `supported`, `verified`, `conflicting`, `rejected`, `needs_review`), is_inferred, first_observed_at, last_observed_at, attributes (jsonb), created_by |
-| relationship_evidence | Evidence behind an edge | relationship_id, evidence_id |
-| entity_candidates | Possible same-entity pairs awaiting review | id, entity_a_id, entity_b_id, features (jsonb), status, reviewed_by, reviewed_at, rationale |
-| confidence_assessments | One row per dimension per target, with history | id, target_type, target_id, dimension (`source_reliability`, `identity_match`, `relationship`, `factual_verification`, `freshness`, `completeness`), value, status, rationale, method, assessed_by, assessed_at |
 | historical_observations | What was seen, when | id (v7), entity_id, kind, value (jsonb), value_hash, source_id, evidence_id, first_seen_at, last_seen_at |
-| graph_snapshots | Saved state of a case graph | id, investigation_id, label, created_by, created_at, object_key, stats (jsonb) |
 
-A relationship without at least one `relationship_evidence` row cannot be given
-a status above `candidate`; this is enforced in the service and checked by a
-constraint trigger.
+The relationship graph tables were built in Phase 7 (Part A).
 
 ### Files (Phase 9)
 

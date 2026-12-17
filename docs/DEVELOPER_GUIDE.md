@@ -184,6 +184,19 @@ complete example.
    `verified_live=True` only after running it against the live service.
 7. Run `python scripts/dev/gen_docs.py` and update the phase report.
 
+### Graph benchmark
+
+`scripts/dev/graph_benchmark.py` fills a **test** database (its name must
+contain `test`; the graph and evidence tables are emptied) with 10,000 and
+50,000 synthetic entities wired at random, times neighbourhood and path
+queries, and empties it again. The data is marked simulated. Its results are
+the basis of ADR-037; re-run it after changing `graph_engine/store.py` or the
+graph indexes, and not while the test suite uses the same database:
+
+```bash
+python scripts/dev/graph_benchmark.py "$OMNIOSINT_TEST_DATABASE_URL"
+```
+
 ### Recorded provider answers
 
 `scripts/dev/record_fixtures.py` runs an adapter against the live service

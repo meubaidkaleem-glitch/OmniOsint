@@ -60,6 +60,10 @@ the OmniOSINT user's own operating-system session.
 | Hostile SBOM files | Read as JSON only (no XML, no external entities), size and component caps, invalid documents refused with a reason; nothing in them is executed, fetched or resolved; stored encrypted as evidence; importing needs `collection:run` and is audited with the file's SHA-256 | Implemented |
 | Threat lookups that submit or execute | Only lookups are implemented: no URL or file is submitted for scanning, no sample downloaded, nothing executed. abuse.ch, VirusTotal and AbuseIPDB keys are sent only in their own headers | Implemented |
 | A version match read as a verified vulnerability | Packages in an affected range, observed products and provider-reported identifiers are labelled "not verified"; a "vulnerability verified" finding needs cited evidence an analyst reviewed as verified, and says so when that review is withdrawn | Implemented |
+| A candidate relationship read as confirmed | Relationship status is derived from visible evidence, never stored; inferred relations stay candidates; "verified" needs an analyst decision citing evidence reviewed as verified, and is the only status shown as confirmed. Each status has its own line style in the graph, the legend, the table view and the exports | Implemented |
+| The graph leaks another case's work | Graphs are built only from evidence the reader may see (or only the case's own); analyst assertions are visible only in their case; paths and neighbourhoods of an entity the reader cannot see answer "not found" | Implemented |
+| Wrongful merges of identities | Merges need `entities:resolve`, a rationale and evidence (verified evidence for people and organisations), never a name alone; a merge only sets a pointer, so it can be undone; decisions are audited | Implemented |
+| Graph queries exhausting the server | Depth (3), drawn entities (1,000), path length (6) and path search (5,000 entities explored) are capped; snapshots are limited to 5 MB and 100 per case | Implemented |
 | Malicious files | Type detection, limits, sandboxed parsing, no execution | Planned, Phase 9 |
 | Data sent to cloud models | Local-only mode, explicit consent | Planned, Phase 10 |
 | Encrypted backups | Passphrase encryption | Planned, Phase 13 |
@@ -99,6 +103,11 @@ permissions give oversight without membership: `cases:read_all` (auditors)
 reads every case, `cases:manage_all` (administrators) owns every case.
 Deleting and restoring a case needs `cases:delete`. Unmasked raw responses
 need `evidence:read_raw` inside a case as everywhere else.
+
+Since Phase 7, `entities:resolve` (analysts and administrators) allows merging
+and unmerging entities, and `sources:assess` (administrators) allows setting a
+source's reliability. Asserting a relationship needs edit rights in the case;
+recording a decision on one also needs `evidence:review`.
 
 ## Secrets
 

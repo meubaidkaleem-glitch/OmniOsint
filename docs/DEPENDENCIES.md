@@ -78,6 +78,8 @@ platforms (for example `colorama` on Windows) are not listed here.
 | @types/react-dom | 19.3.0 | MIT | no (build/test) |
 | @vitejs/plugin-react | 6.1.2 | MIT | no (build/test) |
 | cmdk | 1.1.1 | MIT | yes |
+| cytoscape | 3.35.0 | MIT | yes (graph pages only, loaded on demand) |
+| cytoscape | 3.35.0 | MIT | yes |
 | eslint | 10.15.0 | MIT | no (build/test) |
 | eslint-plugin-react-hooks | 7.1.1 | MIT | no (build/test) |
 | globals | 17.14.0 | MIT | no (build/test) |

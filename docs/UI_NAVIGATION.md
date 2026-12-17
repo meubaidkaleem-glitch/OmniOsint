@@ -116,6 +116,20 @@ Pages a user has no permission for are not shown in the sidebar and return a
 | Sign in | `/login` | not signed in |
 | Change password | `/change-password` | an administrator reset the password |
 
+### Relationship Graph (Phase 7)
+
+| Page | Route | Permission |
+|---|---|---|
+| Choose an investigation | `/graph` | `evidence:read` (the list needs `cases:read`) |
+| An investigation's graph | `/graph?case=ID` (the same view as the case's Graph tab) | `cases:read` and access to the case |
+| An entity's neighbourhood | `/graph?entity=ID` (also **Relationship graph** on every profile) | `evidence:read` |
+
+The view has a filter bar (evidence scope, depth, status, entity type, derived,
+simulated and rejected edges), the graph or its table view, a legend in which
+every status has its own line style, and a side panel for the selected entity
+or relationship, paths, entity resolution and snapshots. Cytoscape.js loads
+only when a graph page is opened.
+
 ## States every page handles
 
 | State | Behaviour |
@@ -161,7 +175,7 @@ case shows a read-only notice and no editing controls.
 | Overview | (none) | Details, counts, simulated-evidence notice, indicators (with Collect), findings, members, scopes |
 | Entities | `entities` | Entities from the indicators and the attached evidence |
 | Results | `results` | Every observation; table or cards, search, filters, sorting, pagination, column choice, CSV |
-| Graph | `graph` | Planned — Phase 7 |
+| Graph | `graph` | The case's relationship graph (Cytoscape.js) with filters, legend, table view, relationship and entity panels, assertions, entity resolution, paths, snapshots and exports |
 | Timeline | `timeline` | Observations, collection runs, findings and status changes in time order |
 | Evidence | `evidence` | Attached evidence and why it is there; each opens with provenance, integrity, raw response, verification, citing findings and notes |
 | Notes | `notes` | Notes about the case and about its indicators, evidence, findings and entities |
@@ -173,5 +187,5 @@ case shows a read-only notice and no editing controls.
 
 Phase 3 delivers the table, card, timeline and evidence views with search,
 filters, sorting, pagination, column selection, CSV export and comparison of
-two investigations. The graph view arrives in Phase 7 and the map view in
-Phase 9, in the same toolbar.
+two investigations. The graph view is the investigation's Graph tab (Phase 7);
+the map view arrives in Phase 9.

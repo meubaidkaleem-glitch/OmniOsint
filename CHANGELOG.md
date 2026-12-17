@@ -3,6 +3,67 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
+## [0.7.0] - Unreleased - Phase 7: universal graph engine
+
+### Added
+
+* **Relationship graph store** (migration `0005_relationship_graph`):
+  `relationships` (one reported edge per source, target and type; one analyst
+  assertion per case), `relationship_evidence`, append-only
+  `relationship_reviews` and `confidence_assessments`, `entity_candidates`
+  and `graph_snapshots`. The upgrade creates edges for every related entity
+  already recorded in stored evidence. The evidence service links each new
+  observation's related entities to an edge and its evidence, in a fixed lock
+  order so concurrent jobs cannot deadlock.
+* **Relationship engine** (`graph_engine/`): a registry of relation types with
+  labels, inverses and whether each is a provider's inference; status derived
+  per reader from visible evidence (derived, candidate, observed, supported,
+  needs review) or an analyst decision (verified, conflicting, rejected),
+  counting independent sources by upstream lineage; verified only against
+  evidence reviewed as verified (ADR-038). Phone lookups (provider 1.1) now
+  report the range holder as a candidate `number_range_holder` edge.
+* **Graph builder and queries**: neighbourhoods of a case or an entity to
+  depth 3 and 1,000 entities, merged entities drawn as their survivor, edges
+  derived from the identifiers (an address at its domain, a subdomain of its
+  domain, a URL at its host), filters by status, type, relation, time,
+  independent sources and simulated data; up to five shortest paths of up to
+  six steps by bidirectional search.
+* **Entity resolution**: candidates from identifier rules and analyst
+  proposals; merges by an analyst with `entities:resolve`, a rationale and
+  evidence (verified evidence for people and organisations), never on a name
+  alone; reversible unmerge; all audited (ADR-039).
+* **Confidence**: six dimensions, four computed with reasons and all six
+  assessable by analysts, never blended; source reliability set by
+  administrators with `sources:assess` (`PUT /api/v1/sources/{id}/reliability`).
+* **Exports and snapshots**: JSON, GraphML and CSV (entities, relationships)
+  with every status, source and evidence id, audited; PNG and SVG drawn in the
+  browser; snapshots of a case's graph with its layout.
+* **API** (`/api/v1/graph/...`): relation types, a case's graph, export,
+  relationship detail, assertions, decisions, confidence, merge candidates and
+  decisions, unmerge, snapshots, an entity's neighbourhood, paths. **Command
+  line**: `omniosint graph show | export | path`.
+* **Interface**: the investigation's Graph tab and the Relationship Graph page
+  (`/graph`), drawn with Cytoscape.js (loaded on demand): a legend in which
+  every status has its own line style, a table view, panels with each
+  relationship's evidence, decisions and confidence, assertions, entity
+  resolution, paths, snapshots and exports; **Relationship graph** on every
+  profile.
+* **Dashboard**: findings citing verified evidence, relationships marked for
+  review and merge candidates awaiting a decision, as real counts.
+* **Neo4j gate** (ADR-005): `scripts/dev/graph_benchmark.py` measured 10,000
+  and 50,000 synthetic entities; every query stayed under 0.6 s, so no graph
+  database (ADR-037).
+* **Tests**: `tests/unit/test_graph_engine.py` (status, builder, paths,
+  exports on an in-memory store), `tests/integration/test_graph_api.py`,
+  `test_graph_migration.py`, interface tests and a browser journey.
+
+### Changed
+
+* Relationship Graph is partial (Phase 7); nine of the ten investigation tabs
+  work. The client repeats list query parameters.
+* The case export dialog's **Export** and the graph's **Export graph** are
+  separate buttons.
+
 ## [0.6.0] - Unreleased - Phase 6: threat, vulnerability and software intelligence
 
 ### Added

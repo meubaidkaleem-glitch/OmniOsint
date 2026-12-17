@@ -81,7 +81,12 @@ Only what an investigation requires, and only to the provider that serves it:
    person entity exists only because a public source names them, and links to
    that source.
 3. **Matches are candidates.** The same username, name, avatar or location never
-   merges two records automatically. An analyst decides.
+   merges two records automatically. An analyst decides, with a rationale and
+   the evidence that shows they are one (evidence reviewed as verified for
+   people and organisations); every merge is audited and can be undone. In
+   the relationship graph, inferences (a number's range holder, a matching
+   account) stay candidates until an analyst verifies them against verified
+   evidence, and only that is shown as confirmed.
 4. **Estimates are labelled.** IP geolocation is shown as approximate, with
    its precision, and never as an address. Carrier data is shown as the
    original range allocation, not subscriber identity. Hosting and mail
@@ -108,8 +113,14 @@ Only what an investigation requires, and only to the provider that serves it:
    or the entities it touched, and do not even learn that a cached lookup exists.
 10. **Exports are deliberate and recorded.** A case export leaves raw responses
    out unless asked, includes them only masked, and is audited with the hash of
-   the file. Once downloaded, the file is the operator's to protect, like a
-   backup.
+   the file. Graph exports (JSON, GraphML, CSV) are audited too; they carry
+   entity labels and evidence identifiers, not raw responses. PNG and SVG
+   images are drawn in the browser from what is on screen. Once downloaded, the
+   file is the operator's to protect, like a backup.
+11. **The graph shows only what the reader may see.** A relationship's
+   status is worked out from the evidence that reader may see; analyst
+   assertions are visible only in their case; a graph snapshot is kept with
+   its case and purged with it.
 
 ## Retention and deletion
 
@@ -119,7 +130,7 @@ Only what an investigation requires, and only to the provider that serves it:
 | Audit trail | Kept; retention configurable from Phase 13 |
 | Search history | The newest 200 searches per user; users can clear their own |
 | Raw provider responses | 90 days (`collection.raw_retention_days`), then deleted; the evidence keeps their hash. Kept for as long as a finding cites evidence derived from them |
-| Investigations | Until deleted. A deleted investigation can be restored for 30 days (`cases.deleted_retention_days`); then its members, indicators, attachments, findings and notes are purged |
+| Investigations | Until deleted. A deleted investigation can be restored for 30 days (`cases.deleted_retention_days`); then its members, indicators, attachments, findings, notes, graph snapshots and relationship assertions are purged |
 | Evidence and entities | Kept: evidence is append-only, and the same observation may support several investigations. Erasure by subject arrives in Phase 13 |
 
 Deleting a user deactivates the account and keeps the username reserved, so

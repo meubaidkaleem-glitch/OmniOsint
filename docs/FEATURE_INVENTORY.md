@@ -76,13 +76,13 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 
 | Engine | Phase | Status |
 |---|---|---|
-| Entity registry (29 entity types) | 2 and 7 | Partial — entities are registered from evidence by type and canonical key; resolution and merging in Phase 7 |
-| Relationship engine (typed, evidence-linked) | 7 | Planned |
-| Graph queries, filters, path analysis | 7 | Planned |
-| Graph exports: PNG, SVG, JSON, GraphML, CSV | 7 | Planned |
-| Entity resolution with analyst review | 7 | Planned |
-| Confidence engine, six separate dimensions | 7 | Planned |
-| Evidence and provenance engine | 2 and 3 | Available — append-only records linked to source, job, raw response, transformations and (Phase 3) the investigation that collected them, with an integrity check and append-only analyst reviews; confidence and relationship links in Phase 7 |
+| Entity registry (29 entity types) | 2 and 7 | Available — entities are registered from evidence by type and canonical key; since Phase 7 duplicates are found by identifier rules or proposed by analysts and merged only on an analyst's decision with evidence, reversibly |
+| Relationship engine (typed, evidence-linked) | 7 | Available — a registry of relation types with labels and inverses; every reported edge linked to its evidence; status derived from the evidence the reader may see; analyst assertions, decisions and reviews |
+| Graph queries, filters, path analysis | 7 | Available — neighbourhoods of a case or an entity to depth 3, filters by status, entity and relation type, time, independent sources and simulated data; up to five shortest paths of up to six steps |
+| Graph exports: PNG, SVG, JSON, GraphML, CSV | 7 | Available — data exports from the API and the command line, audited; images drawn in the browser |
+| Entity resolution with analyst review | 7 | Available — see the entity registry |
+| Confidence engine, six separate dimensions | 7 | Available — computed source reliability, relationship, factual verification and freshness, plus analyst assessments in all six with reasons; no blended score; source reliability set by administrators |
+| Evidence and provenance engine | 2 and 3 | Available — append-only records linked to source, job, raw response, transformations and (Phase 3) the investigation that collected them, with an integrity check and append-only analyst reviews; linked to the relationships it reports since Phase 7 |
 | Evidence explorer | 2 and 3 | Available — source, provider attribution, timestamps, normalised result, masked raw response, integrity check, related entities as observed, the findings that cite it, analyst notes and verification reviews; globally and inside an investigation |
 | Temporal engine and snapshots | 11 | Planned |
 
@@ -119,7 +119,7 @@ planned. The simulated provider used for testing remains, off by default.
 
 | Feature | Phase | Status |
 |---|---|---|
-| Cases with members, scopes, indicators, evidence, findings and notes | 3 | Available — since Phase 6 a finding about a vulnerability says whether a vulnerable product was observed or the vulnerability verified, and a verified one needs evidence reviewed as verified; the case's graph snapshot arrives in Phase 7 and its reports in Phase 13 |
+| Cases with members, scopes, indicators, evidence, findings and notes | 3 | Available — since Phase 6 a finding about a vulnerability says whether a vulnerable product was observed or the vulnerability verified, and a verified one needs evidence reviewed as verified; since Phase 7 the case's graph is kept in snapshots; reports arrive in Phase 13 |
 | Case status: draft, planned, running, paused, awaiting review, completed, archived | 3 | Available — collection starts a draft or planned case; completed and archived cases are read-only until an owner reopens them |
 | Create, duplicate, archive, reopen, compare, search, filter by date and status, assign analyst | 3 | Available |
 | Case export | 3 | Available — one JSON document whose SHA-256 is recorded in the audit trail; raw responses only on request and only masked; PDF, HTML and STIX reports in Phase 13 |
@@ -139,14 +139,14 @@ planned. The simulated provider used for testing remains, off by default.
 |---|---|---|
 | Application shell, navigation, themes | 1 | Available |
 | First-run setup, sign-in, account settings | 1 | Available |
-| Dashboard | 1 to 5 | Partial — system health, module availability, activity, collection, evidence and investigation figures, recent investigations, provider calls and credits today and each provider's last known quota (Phase 5); verified findings and reviews in Phase 7, alerts in Phase 11 |
+| Dashboard | 1 to 5 | Partial — system health, module availability, activity, collection, evidence and investigation figures, recent investigations, provider calls and credits today and each provider's last known quota (Phase 5); findings citing verified evidence, relationships marked for review and merge candidates (Phase 7), alerts in Phase 11 |
 | Administration: users, roles, scopes, audit log, system status | 1 and 2 | Available |
 | Integrations (provider control centre) | 1 to 6 | Partial — catalogue, the 33 adapters with their state, health checks with quota where the provider documents it, keys stored and removed by administrators (never shown again), "Not verified live" labels; the rest of the catalogue with Phases 8 to 13 |
 | Universal search, collection history, evidence pages | 2 | Partial — collects from the 14 Phase 4 providers; more sources arrive with Phases 5 to 9, uploads in Phase 9 and questions in Phase 10 |
-| Investigation workspace | 3 | Partial — eight of the ten tabs work (Overview, Entities, Results, Timeline, Evidence, Notes, Tasks, Activity); Graph arrives in Phase 7 and Reports in Phase 13 |
-| Result views | 3 | Partial — table, card, timeline and evidence views with search, filters, sorting, pagination, column selection, CSV export and comparison of investigations; graph view in Phase 7, map view in Phase 9 |
+| Investigation workspace | 3 and 7 | Partial — nine of the ten tabs work (Overview, Entities, Results, Graph, Timeline, Evidence, Notes, Tasks, Activity); Reports in Phase 13 |
+| Result views | 3 | Partial — table, card, timeline and evidence views with search, filters, sorting, pagination, column selection, CSV export and comparison of investigations; graph view (the Graph tab, Phase 7), map view in Phase 9 |
 | Module workspaces | 4 to 9 | Partial — Identity Intelligence (email, phone, username) and Infrastructure Intelligence (domain, IP, autonomous system) in Phase 4; Internet Asset Intelligence (internet exposure of an address or a domain) in Phase 5; Threat Intelligence, Vulnerability Intelligence and Software and Supply Chain (with SBOM import) in Phase 6: lookup, collection from the module's own sources with costs shown, and profiles whose every statement cites its evidence; the other sections in their phases |
-| Relationship graph workspace | 7 | Planned |
+| Relationship graph workspace | 7 | Partial — Cytoscape.js graph in the case's Graph tab and at `/graph`, legend, table view, panels with provenance, decisions and confidence, assertions, entity resolution, paths, snapshots and exports; layouts are kept only in snapshots |
 | Map workspace | 9 | Planned |
 | AI investigation centre | 10 | Planned |
 | Monitoring and alerts | 11 | Planned |
