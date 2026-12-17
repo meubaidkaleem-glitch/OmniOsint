@@ -51,6 +51,7 @@ configuration.
 | Frontend | `cd frontend && npm test` | nothing |
 | Browser end-to-end | `OMNIOSINT_E2E_DATABASE_URL=... scripts/dev/run-e2e.sh` | a disposable database, Chromium; the script enables the simulated provider for that run |
 | Desktop control library | `cargo test --manifest-path desktop/backend-control/Cargo.toml` | Rust |
+| Live provider checks (opt-in) | `OMNIOSINT_LIVE_TESTS=1 pytest tests/live` | network; keys in `OMNIOSINT_LIVE_*` variables for the keyed providers |
 
 Example:
 
@@ -202,6 +203,37 @@ organisations or project accounts, never a private person. In a test,
 `replay_client(*names)` (`tests/replay.py`) returns a client that answers from
 the recordings and fails on any request nobody recorded.
 
+### Answers built from documentation
+
+When no account is available to record from, an adapter is tested against
+answers constructed from the provider's documentation (`tests/documented.py`,
+ADR-031). Write each answer in the documented response shape, with the field
+names the documentation uses, about documentation addresses (192.0.2.0/24,
+198.51.100.0/24) and reserved names (example.com) only. Note in the module
+docstring which documentation each answer follows and which details the
+documentation left open. Set `verified_live=False` and say "not verified" in
+the terms note: the interface then labels the adapter. `documented_client()`
+serves the answers and fails on any request without one.
+
+### Live provider tests
+
+`tests/live/` runs each internet asset adapter's health check and one lookup
+of 8.8.8.8 against the real service. It is skipped unless
+`OMNIOSINT_LIVE_TESTS=1`, and a keyed provider is skipped unless its key is in
+the environment:
+
+```bash
+OMNIOSINT_LIVE_TESTS=1 OMNIOSINT_LIVE_SHODAN_KEY=... .venv/bin/pytest tests/live -rs
+```
+
+The variables are `OMNIOSINT_LIVE_SHODAN_KEY`, `OMNIOSINT_LIVE_CENSYS_TOKEN`
+(and `OMNIOSINT_LIVE_CENSYS_ORGANIZATION_ID` for organisation accounts),
+`OMNIOSINT_LIVE_FOFA_KEY`, `OMNIOSINT_LIVE_ZOOMEYE_KEY`,
+`OMNIOSINT_LIVE_NETLAS_KEY` and `OMNIOSINT_LIVE_ONYPHE_KEY`. A lookup may
+cost a credit. When a keyed adapter's live test passes, record its answers
+with `scripts/dev/record_fixtures.py`, replace the constructed ones, and set
+`verified_live=True`.
+
 ### Adding an intelligence module (Phase 4 onward)
 
 Modules contribute knowledge of an indicator type (what to collect, how to
@@ -210,7 +242,10 @@ They do not call providers directly, and store nothing of their own.
 
 1. Declare the `Module` in `intelligence/modules.py`: key, title, sidebar
    section, entity and indicator types, summary and caveats. Caveats are part
-   of every profile, so state there what the result does not mean.
+   of every profile, so state there what the result does not mean. When
+   another module already covers the entity type, choose sources by catalogue
+   category (`provider_categories`, `excluded_categories`) and list the new
+   module after the main one.
 2. Write its profile builder in `intelligence/profile.py`: sections of
    `Fact`s and `Table`s read from the evidence `load()` returns. Every fact
    cites the evidence ids it rests on; a statement OmniOSINT works out itself

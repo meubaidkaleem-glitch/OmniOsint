@@ -90,6 +90,7 @@ markers = [
     "security: security-focused checks",
     "e2e: starts the real application processes",
     "windows_only: exercises Windows-specific code paths",
+    "live: calls real provider services; opt-in (OMNIOSINT_LIVE_TESTS=1, plus keys)",
 ]
 filterwarnings = ["error::DeprecationWarning:omniosint.*"]
 

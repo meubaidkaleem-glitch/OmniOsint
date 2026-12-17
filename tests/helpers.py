@@ -93,6 +93,8 @@ CLEAN_STATEMENTS = (
     "collection_requests, entities, raw_objects, scope_rules, scopes, search_history, "
     "saved_searches, provider_usage CASCADE",
     "ALTER SEQUENCE investigation_case_number RESTART",
+    # Provider rows are seeded, not created by tests; only their health is state.
+    "UPDATE providers SET last_health = NULL, last_health_at = NULL",
     "DELETE FROM system_settings WHERE key <> 'instance'",
 )
 

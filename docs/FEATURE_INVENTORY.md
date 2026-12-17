@@ -56,7 +56,7 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 | 3 | Username | 4 | Partial — public profiles on seven platforms with official APIs (GitHub, GitLab, Codeberg, Hacker News, Keybase with its signed proofs, Bluesky, mastodon.social); more platforms in Phase 9 | Matches are candidate associations, never proof of identity; every result says so |
 | 4 | Domain | 4 | Partial — DNS records, RDAP registration (registrar referral followed), email security, certificate transparency (crt.sh, Cert Spotter), Wayback captures, DNS and mail hosting inferred from records; keyed sources (passive DNS, historical WHOIS) in Phase 5 | Certificate names are not proof a host exists |
 | 5 | IP | 4 | Partial — RDAP network and holder, reverse DNS, routing and prefix (RIPEstat), approximate location with its precision, names seen resolving to it; autonomous systems: registration, routing and announced prefixes; internet-wide scan data in Phase 5 | Geolocation is an estimate, never a physical address; private and reserved addresses are never sent anywhere |
-| 6 | Internet-wide assets | 5 | Planned | Official APIs only; no invented endpoints; paid features stated |
+| 6 | Internet-wide assets | 5 | Partial — Shodan (host, history, domain DNS), Shodan InternetDB, Censys (host, event history), FOFA, ZoomEye, Netlas and ONYPHE: services on an address or under a domain, compared provider by provider with independent sources counted, names, certificates, reported vulnerability identifiers and history. The six keyed adapters are built from documentation and not yet verified live; ranking exposures by risk needs Phase 6 | Official APIs only; no invented endpoints; paid features stated; nothing sent to the host itself; reported vulnerabilities never shown as verified |
 | 7 | Network topology | 8 | Planned | Internal discovery only inside an approved scope |
 | 8 | Social and public profile | 9 | Planned | Official APIs and compliant public collection only |
 | 9 | Organisation | 9 | Planned | No ownership or employment inferred from shared contact data |
@@ -103,11 +103,13 @@ See [PROVIDERS](PROVIDERS.md). The provider framework exists (Phase 2): the
 adapter contract, registry, rate limits, circuit breaker, timeouts, cache and
 guarded HTTP client. Phase 4 integrated 14 providers that need no paid account
 (DNS, RDAP, crt.sh, Cert Spotter, Wayback Machine, RIPEstat, libphonenumber and
-seven platform profile APIs); Cert Spotter, GitHub and GitLab accept an
-optional key for higher limits. Offline mode turns off everything that uses the
-network. The rest of the catalogue is shown as planned; keyed providers arrive
-in Phases 5 and 6. The simulated provider used for testing remains, off by
-default.
+seven platform profile APIs). Phase 5 integrated seven internet asset
+providers: Shodan InternetDB (keyless, verified live) and Shodan, Censys, FOFA,
+ZoomEye, Netlas and ONYPHE (keyed; built from documentation and labelled "Not
+verified live" until their opt-in live tests pass with real keys). Keys are
+stored by administrators from the Integrations page. Offline mode turns off
+everything that uses the network. The rest of the catalogue is shown as
+planned. The simulated provider used for testing remains, off by default.
 
 ## Case management, monitoring, workflows, reporting
 
@@ -133,13 +135,13 @@ default.
 |---|---|---|
 | Application shell, navigation, themes | 1 | Available |
 | First-run setup, sign-in, account settings | 1 | Available |
-| Dashboard | 1 to 3 | Partial — system health, module availability, activity, collection, evidence and investigation figures, recent investigations; verified findings and reviews in Phase 7, alerts in Phase 11 |
+| Dashboard | 1 to 5 | Partial — system health, module availability, activity, collection, evidence and investigation figures, recent investigations, provider calls and credits today and each provider's last known quota (Phase 5); verified findings and reviews in Phase 7, alerts in Phase 11 |
 | Administration: users, roles, scopes, audit log, system status | 1 and 2 | Available |
-| Integrations (provider control centre) | 1, 2 and 4 | Partial — catalogue, the 14 adapters and their health checks, each saying when offline mode turns it off; optional keys are stored with `omniosint secrets set`; entering keys in the interface and quotas arrive with the keyed integrations (Phase 5) |
+| Integrations (provider control centre) | 1 to 5 | Partial — catalogue, the 21 adapters with their state, health checks with quota where the provider documents it, keys stored and removed by administrators (never shown again), "Not verified live" labels; the rest of the catalogue with Phases 6 to 9 and 11 |
 | Universal search, collection history, evidence pages | 2 | Partial — collects from the 14 Phase 4 providers; more sources arrive with Phases 5 to 9, uploads in Phase 9 and questions in Phase 10 |
 | Investigation workspace | 3 | Partial — eight of the ten tabs work (Overview, Entities, Results, Timeline, Evidence, Notes, Tasks, Activity); Graph arrives in Phase 7 and Reports in Phase 13 |
 | Result views | 3 | Partial — table, card, timeline and evidence views with search, filters, sorting, pagination, column selection, CSV export and comparison of investigations; graph view in Phase 7, map view in Phase 9 |
-| Module workspaces | 4 to 9 | Partial — Identity Intelligence (email, phone, username) and Infrastructure Intelligence (domain, IP, autonomous system): lookup, collection from the module's own sources, and profiles whose every statement cites its evidence (Phase 4); the other sections in their phases |
+| Module workspaces | 4 to 9 | Partial — Identity Intelligence (email, phone, username) and Infrastructure Intelligence (domain, IP, autonomous system) in Phase 4; Internet Asset Intelligence (internet exposure of an address or a domain) in Phase 5: lookup, collection from the module's own sources with costs shown, and profiles whose every statement cites its evidence; the other sections in their phases |
 | Relationship graph workspace | 7 | Planned |
 | Map workspace | 9 | Planned |
 | AI investigation centre | 10 | Planned |

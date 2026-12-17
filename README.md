@@ -7,19 +7,20 @@ relationship graph, keep the evidence behind every claim, and report it.
 Windows 10/11 is the primary platform; Linux, including WSL2, is supported. It
 runs on your own computer and listens on that computer only.
 
-> **Project status: Phase 4 of 14 complete.** The platform foundation, the
-> core intelligence pipeline, investigation management and the first
-> intelligence modules work: universal search classifies any indicator, shows
-> a collection plan and runs it through a job queue, a scope manager and an
-> evidence store; every investigation is a case with its own members,
-> evidence, findings, notes and history; and the **domain, IP, autonomous
-> system, email, phone and username modules collect real public data** from
-> 14 providers that need no paid account (DNS, RDAP, certificate transparency,
-> the Wayback Machine, RIPEstat, libphonenumber and official platform APIs).
-> Keyed providers (Shodan, VirusTotal and others) arrive in Phases 5 and 6.
-> Unbuilt sections show *Planned — not yet implemented* with the phase that
-> delivers each. See [docs/ROADMAP.md](docs/ROADMAP.md) and
-> [CHANGELOG.md](CHANGELOG.md).
+> **Project status: Phase 5 of 14 complete.** The platform foundation, the
+> core intelligence pipeline, investigation management, the first
+> intelligence modules and the internet asset providers work: universal search
+> classifies any indicator and runs a collection plan through a job queue, a
+> scope manager and an evidence store; every investigation is a case with its
+> own members, evidence and history; the **domain, IP, autonomous system,
+> email, phone and username modules collect real public data** from 14
+> providers that need no paid account; and **Internet Asset Intelligence**
+> compares what Shodan, Shodan InternetDB, Censys, FOFA, ZoomEye, Netlas and
+> ONYPHE recorded about an address or a domain. The six keyed asset providers
+> were built from their documentation and are labelled *not verified live*
+> until checked with real keys. Unbuilt sections show *Planned — not yet
+> implemented* with the phase that delivers each. See
+> [docs/ROADMAP.md](docs/ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ![The OmniOSINT dashboard](docs/images/dashboard.png)
 
@@ -41,6 +42,13 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ## What works today
 
+* **Internet Asset Intelligence**: the ports, services, software, names and
+  certificates internet asset providers recorded for an address or under a
+  domain, compared port by port, counting only independent sources;
+  vulnerability identifiers shown as the providers' unverified reports;
+  history where providers keep it. Lookups that cost credits wait for
+  approval. Provider keys are stored by administrators from the Integrations
+  page and never shown again; health checks read the remaining quota.
 * **Identity and Infrastructure Intelligence**: look up a domain, IP address,
   autonomous system, email address, phone number or username and collect from
   that module's own sources. The page says what will be sent where before
@@ -80,9 +88,10 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   database.
 * **Dashboard** of real records only: figures that need unbuilt modules are
   listed as not yet available, never shown as zero.
-* **Providers**: 14 integrated (DNS, RDAP, crt.sh, Cert Spotter, Wayback
+* **Providers**: 21 integrated (DNS, RDAP, crt.sh, Cert Spotter, Wayback
   Machine, RIPEstat, libphonenumber, GitHub, GitLab, Codeberg, Hacker News,
-  Keybase, Bluesky, mastodon.social), behind one adapter contract with rate
+  Keybase, Bluesky, mastodon.social; Shodan InternetDB, Shodan, Censys, FOFA,
+  ZoomEye, Netlas, ONYPHE), behind one adapter contract with rate
   limits, circuit breaker, caching and an outbound HTTP client that cannot be
   pointed at internal addresses; private and reserved targets are never sent
   anywhere. A catalogue of 84 data sources and tools with their access terms

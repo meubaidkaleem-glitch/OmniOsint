@@ -216,8 +216,14 @@ async def test_keys_are_set_by_administrators_and_never_shown(
 
     removed = await call(client, admin, "DELETE", f"/providers/shodan/credentials/{shodan.KEY}")
     assert removed.json()["configured"] is False
-    adapters = (await call(client, admin, "GET", "/providers/adapters")).json()["items"]
-    assert next(item for item in adapters if item["id"] == "shodan")["status"] == "not_configured"
+    adapters = {
+        item["id"]: item
+        for item in (await call(client, admin, "GET", "/providers/adapters")).json()["items"]
+    }
+    assert adapters["shodan"]["status"] == "not_configured"
+    assert adapters["shodan"]["message"] == "Not configured — API credentials required."
+    # Each provider is configured on its own: the others keep their keys.
+    assert all(adapters[other]["status"] == "available" for other in KEYS if other != "shodan")
 
     async with app.state.ctx.db.session() as session:
         events = (

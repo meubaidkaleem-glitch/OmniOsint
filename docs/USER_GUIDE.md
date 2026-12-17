@@ -54,7 +54,10 @@ the page reconnects automatically once it is running again.
   last 24 hours; and with `evidence:read`, evidence records and entities.
   These count real records only. Simulated evidence, if there is any, has its
   own figure, labelled as test data.
-* **Platform coverage**: how many sections and provider integrations exist.
+* **Platform coverage**: how many sections and provider integrations exist,
+  and each provider's quota as its last health check reported it.
+* **Provider usage** (with `collection:read`): calls made to real providers
+  today, and the credits they used by their declared costs.
 * **Investigations** (with `cases:read`): the investigations you can see, the
   active ones, findings recorded in the last 7 days, and shortcuts to the
   investigations changed most recently.
@@ -230,6 +233,45 @@ is off: the module pages say "Offline mode is on", and a module with no local
 source says "No source for this module can run in this installation." Phone
 numbers keep working, because libphonenumber runs on this computer.
 
+## Internet Asset Intelligence
+
+What internet asset providers (Shodan, Shodan InternetDB, Censys, FOFA,
+ZoomEye, Netlas, ONYPHE) have recorded about an address or a domain, from their
+own scans. Nothing is sent to the host itself.
+
+Look something up as in the other intelligence sections. Each source shows
+its status, its cost per call where the provider states one ("1 credit per
+call", or "cost not stated by the provider"), and "Not verified live" when its
+adapter was built from documentation. Lookups that cost credits, or whose cost
+is not stated, **wait for approval**: approve them from the request's page
+(**Jobs and history**), and the profile fills in when they run. Shodan
+InternetDB is free and needs no key. The others need a key, which an
+administrator stores under [Integrations](#integrations).
+
+The profile of an **address** shows:
+
+* **At a glance**: the ports any provider reports, the providers with and
+  without a record, and the ports seen by more than one *independent* source.
+  InternetDB repeats Shodan's data, so the two count as one source.
+* **Ports by provider**: for each port, its transport and service, the
+  software providers identified, who saw it and when, how many independent
+  sources, and whether providers disagree about the software.
+* **Services as each provider saw them**, **Network and location, per
+  provider**, **Names linked to the address**, and **Certificates presented**.
+* **Vulnerability identifiers reported by providers**: what each provider
+  inferred from the software versions it saw. They are *not verified*: a
+  version string does not show that the host is vulnerable.
+* **History**: older banners Shodan keeps, the events Censys recorded, and
+  ports that appear only in older records.
+
+The profile of a **domain** shows the hosts and services providers found
+under it, which providers found nothing, and the subdomains and DNS records
+Shodan has seen.
+
+An address also has its main profile under Infrastructure Intelligence
+(registration, routing, reverse DNS). The two use different sources and link
+to the same evidence store.
+
 ## Investigations
 
 Every investigation is a **case**: an independent record with its own members,
@@ -354,13 +396,21 @@ Censys, VirusTotal, NVD and many more), with each one's access model, the phase
 that integrates it, and notes about tiers and limits. Filter by category,
 status or text.
 
-**Adapters** lists the provider adapters that exist (the 14 Phase 4 providers,
-and the simulated provider when it is enabled) with their capabilities and
-status, and runs a health check on request. A source turned off by offline mode
-says so. Cert Spotter, GitHub and GitLab work without a key; an administrator
-can store one for higher limits with `omniosint secrets set` (see the
-[administrator guide](ADMIN_GUIDE.md#provider-keys)). Entering keys in the
-interface, and quotas, arrive with the keyed providers in Phase 5.
+**Adapters** lists the provider adapters that exist (21 real providers, and
+the simulated provider when it is enabled) with their capabilities, status and
+today's usage, and runs a health check on request. A source turned off by
+offline mode says so. An adapter labelled **Not verified live** was built from
+the provider's documentation and has not yet been run against the live service
+(the six keyed internet asset providers, until their live checks pass).
+
+Each adapter lists the credentials it uses: stored, missing, or optional and
+not set, with where the account holder finds the value. Administrators can
+paste a key into the password field and **Save** it, or **Remove** it. The
+value goes to the protected secret store on this computer and is never shown
+again; the audit trail records who set or removed which key, never the value.
+A health check then shows whether the provider accepts the key and, where the
+provider documents it, the plan and what is left (Shodan query credits, Censys
+credits, ZoomEye points).
 
 ## Administration and Settings
 
@@ -400,7 +450,7 @@ omniosint investigate INPUT [--type T] [--mode passive|active] [--scope ID]
                       [--case CASE] [--dry-run] [--wait | --no-wait] [--json]
 omniosint jobs list | show | approve | cancel | retry
 omniosint evidence list | show [--raw]
-omniosint profile INPUT [--type T] [--json]
+omniosint profile INPUT [--type T] [--module M] [--json]
 omniosint scopes list | create | revoke
 omniosint cases list | show | create | status | archive | reopen | duplicate
                 add-indicator | note | attach | member | remove-member | scope
@@ -427,7 +477,9 @@ omniosint openapi
   and prints its SHA-256; `--include-raw` adds the raw responses, masked.
 * `profile example.com` prints the profile of something already collected
   (the same sections, facts and evidence ids as the web page); `--type`
-  chooses the reading when the input could be several things.
+  chooses the reading when the input could be several things; `--module
+  exposure` shows an address's or a domain's internet exposure instead of its
+  main profile.
 * `providers test` runs the health check of each adapter that can be tested:
   status 0 when all pass, 1 when one fails, 2 when there was nothing to test.
 

@@ -16,6 +16,9 @@ import { expect, test, type Page } from "@playwright/test";
  * Phase 4: the intelligence modules. The journey runs offline (no third-party
  * service is contacted), so a phone number is collected with libphonenumber,
  * which runs locally, and network sources say that offline mode turns them off.
+ * Phase 5: internet asset providers. Still offline: the section says no source
+ * can run and labels the adapters built from documentation; an administrator
+ * stores a provider key, which is never shown again, and removes it.
  */
 
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
@@ -65,23 +68,23 @@ test.describe.serial("Phase 1 interface", () => {
     const notYet = page.locator("section", { has: page.getByRole("heading", { name: "Not yet available" }) });
     await expect(notYet.getByText("Verified findings")).toBeVisible();
     await expect(notYet.getByText("Phase 7").first()).toBeVisible();
-    // Real adapters only: the 14 Phase 4 providers, out of the whole catalogue.
-    await expect(page.getByText("14 integrations available.")).toBeVisible();
+    // Real adapters only: 14 from Phase 4 and 7 from Phase 5, out of the whole catalogue.
+    await expect(page.getByText("21 integrations available.")).toBeVisible();
   });
 
   test("navigation has twenty sections and planned ones say so", async ({ page }) => {
     await signIn(page, ADMIN.username, ADMIN.password);
     const nav = page.getByRole("navigation", { name: "Main navigation" });
     await expect(nav.getByRole("link")).toHaveCount(20);
-    await nav.getByRole("link", { name: /Internet Asset Intelligence/ }).click();
-    await expect(page.getByRole("heading", { name: "Internet Asset Intelligence" })).toBeVisible();
+    await nav.getByRole("link", { name: /Threat Intelligence/ }).click();
+    await expect(page.getByRole("heading", { name: "Threat Intelligence" })).toBeVisible();
     await expect(page.getByRole("main").getByText("Planned — not yet implemented").first()).toBeVisible();
     await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
     await capture(page, "03-planned-section");
 
     await nav.getByRole("link", { name: "Integrations" }).click();
     await expect(page.getByRole("heading", { name: /catalogued sources/ })).toBeVisible();
-    await expect(page.getByText(/^14 available · \d+ planned · \d+ excluded$/)).toBeVisible();
+    await expect(page.getByText(/^21 available · \d+ planned · \d+ excluded$/)).toBeVisible();
     await capture(page, "04-integrations");
   });
 
@@ -184,7 +187,7 @@ test.describe.serial("Phase 2 universal search", () => {
     const row = page.getByRole("row", { name: /simulated\.lookup/ });
     await expect(row.getByText("Succeeded")).toBeVisible({ timeout: 30_000 });
     await row.click();
-    await expect(page.getByText("History")).toBeVisible();
+    await expect(page.getByText("History", { exact: true })).toBeVisible();
     await capture(page, "11-request");
 
     await page.getByRole("link", { name: "simulated.attribute" }).first().click();
@@ -424,5 +427,41 @@ test.describe.serial("Phase 4 intelligence modules", () => {
     await page.getByRole("button", { name: "Look up" }).click();
     await expect(page.getByText("No source for this module can run in this installation.")).toBeVisible();
     await capture(page, "24-infrastructure-offline");
+  });
+});
+
+test.describe.serial("Phase 5 internet asset providers", () => {
+  test("the section labels its sources and says offline mode stops them", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /Internet Asset Intelligence/ }).click();
+    await expect(page.getByRole("heading", { name: "Internet exposure" })).toBeVisible();
+    await expect(page.getByText("Offline mode is on")).toBeVisible();
+    await expect(page.getByText("Not verified live").first()).toBeVisible();
+    await expect(page.getByText("· 1 credit per call").first()).toBeVisible();
+    await page.getByLabel("Indicator to look up").fill("192.0.2.10");
+    await page.getByRole("button", { name: "Look up" }).click();
+    await expect(page.getByText("No source for this module can run in this installation.")).toBeVisible();
+    await capture(page, "25-internet-assets");
+  });
+
+  test("an administrator stores a provider key and removes it", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.goto("/integrations");
+    const row = page.getByRole("row", { name: /Shodan's scan records/ });
+    await expect(row.getByText("missing")).toBeVisible();
+    const field = row.getByLabel("Shodan key (shodan.api_key)");
+    await expect(field).toHaveAttribute("type", "password");
+    await field.fill("e2e-placeholder-key-not-real");
+    await row.getByRole("button", { name: "Save" }).click();
+    await expect(row.getByText("stored")).toBeVisible();
+    await expect(field).toHaveValue("");
+    await expect(page.getByText("e2e-placeholder-key-not-real")).toHaveCount(0);
+    await capture(page, "26-provider-keys");
+    await row.getByRole("button", { name: "Remove" }).click();
+    await expect(row.getByText("missing")).toBeVisible();
+    // Both changes are in the audit trail, without the value.
+    await page.goto("/admin/audit");
+    await expect(page.getByText("provider.credential.removed").first()).toBeVisible();
+    await expect(page.getByText("provider.credential.set").first()).toBeVisible();
   });
 });

@@ -88,24 +88,41 @@ up. Choose deliberately; restart after a change.
 
 ### Provider keys
 
-No Phase 4 provider needs a key. Three accept an optional one for higher
-limits; store it in the protected secret store (the value is read from a
-prompt, never from the command line):
-
-| Secret name | Provider | Effect |
-|---|---|---|
-| `certspotter.api_key` | Cert Spotter | Higher hourly limit than anonymous use |
-| `github.token` | GitHub | 5,000 requests an hour instead of 60. A token with no scopes is enough: only public profiles are read |
-| `gitlab.token` | GitLab | Authenticated rate limits. A token with `read_user` or `read_api` is enough |
+Store keys from **Integrations** (each adapter lists its credentials, with a
+password field for administrators), or from the command line, where the value
+is read from a prompt and never from the arguments:
 
 ```bash
-omniosint secrets set github.token
+omniosint secrets set shodan.api_key
 ```
 
-A key identifies your account to that provider, and is sent only to it. A key
-the provider refuses fails the job as "authentication failed"; without a key
-the same public interface is used anonymously. `omniosint providers test`
-checks each provider.
+| Secret name | Provider | Needed | Notes |
+|---|---|---|---|
+| `certspotter.api_key` | Cert Spotter | optional | Higher hourly limit than anonymous use |
+| `github.token` | GitHub | optional | 5,000 requests an hour instead of 60. A token with no scopes is enough: only public profiles are read |
+| `gitlab.token` | GitLab | optional | Authenticated rate limits. A token with `read_user` or `read_api` is enough |
+| `shodan.api_key` | Shodan | required | From account.shodan.io. Sent in the URL, as Shodan requires; removed from every URL kept |
+| `censys.token` | Censys | required | A personal access token (accounts.censys.io, Account > API Access) |
+| `censys.organization_id` | Censys | optional | Your organisation ID, for Starter, Search and Core accounts; leave it unset on a Free account |
+| `fofa.api_key` | FOFA | required | From your FOFA personal centre. Sent in the URL; removed from every URL kept |
+| `zoomeye.api_key` | ZoomEye | required | From your ZoomEye profile page |
+| `netlas.api_key` | Netlas | required | From your Netlas profile page |
+| `onyphe.api_key` | ONYPHE | required | From your ONYPHE account page |
+
+A key identifies your account to that provider, and is sent only to it. The
+value is never shown again, logged or written to the audit trail; the audit
+trail records who set or removed which credential. A key the provider refuses
+fails the job as "authentication failed" with the provider's reason. Use
+**Check** on the Integrations page, or `omniosint providers test ID`, to try a
+key: it calls the provider's account endpoint, and shows the plan and what is
+left where the provider documents it.
+
+Lookups that cost credits wait for approval above
+`collection.approval_credit_threshold` (default 0, so all of them); lookups
+whose cost the provider does not state always wait. The six keyed internet
+asset adapters were built from documentation and are labelled "Not verified
+live". To verify one with your key, run its live test (see the developer
+guide, "Live provider tests").
 
 ### The simulated provider
 

@@ -32,6 +32,11 @@ Only what an investigation requires, and only to the provider that serves it:
   module pages say it before you collect ("Sends the domain to: ..."). An email
   address's checks query DNS for its domain; the address itself is not sent.
   Phone numbers are never sent anywhere: libphonenumber runs on this computer.
+* **Since Phase 5**, internet asset providers (Shodan, Shodan InternetDB,
+  Censys, FOFA, ZoomEye, Netlas, ONYPHE) receive the address or domain you
+  look up, when the plan includes them. They answer from their own scan
+  records; nothing is sent to the host itself. Keyed lookups that cost credits
+  wait for approval, so they never run unnoticed.
 * **DNS queries go to the resolvers you choose**: the system's by default,
   specific resolvers (`dns.resolvers`), or a DNS-over-HTTPS service
   (`dns.doh_url`), which keeps the queries from the local network but shows
@@ -41,9 +46,12 @@ Only what an investigation requires, and only to the provider that serves it:
   reserved suffixes, are skipped when the plan is made.
 * **Offline mode** (`collection.offline_mode`) turns off every provider that
   uses the network. Nothing leaves the computer; only local sources run.
-* **Optional keys** (Cert Spotter, GitHub, GitLab) identify your account to
-  that provider when set; without them the same public interfaces are used
-  anonymously, with lower limits.
+* **Provider keys** identify your account to that provider, so the provider
+  knows which account looked up what. Optional keys (Cert Spotter, GitHub,
+  GitLab) can be left unset to use the public interfaces anonymously; the
+  internet asset providers other than InternetDB need one. Keys stay in the
+  protected secret store on this computer and are sent only to their own
+  provider.
 * **Some lookups disclose the target to third parties by their nature.**
   Submitting a URL to a scanning service, for instance, makes that service fetch
   it and may publish the result. Such operations are treated as active, shown as

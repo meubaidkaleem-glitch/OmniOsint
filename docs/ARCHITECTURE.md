@@ -95,20 +95,25 @@ omniosint/
 │   ├── evidence/            evidence records, entity registry, source registry,
 │   │                        encrypted object store
 │   ├── indicators/          universal input classifier and parsers
-│   ├── intelligence/        modules (domain, IP, ASN, email, phone, username),
-│   │                        profiles built from evidence, labelled inference
+│   ├── intelligence/        modules (domain, IP, ASN, email, phone, username,
+│   │                        internet exposure), profiles built from evidence,
+│   │                        labelled inference, provider comparison
 │   ├── net/                 address classification, guarded outbound HTTP client
 │   ├── providers/           adapter contract, registry, manager, rate limits,
 │   │                        circuit breaker, simulated provider, catalogue, and
 │   │                        the adapters: DNS, RDAP, certificate transparency,
-│   │                        Wayback, RIPEstat, libphonenumber, platform profiles
+│   │                        Wayback, RIPEstat, libphonenumber, platform profiles,
+│   │                        and the internet asset providers (Shodan, InternetDB,
+│   │                        Censys, FOFA, ZoomEye, Netlas, ONYPHE) with their
+│   │                        shared asset shape (`assets.py`)
 │   ├── scopes/              scope rules, the scope manager, scope service
 │   ├── runtime/             process supervisor, shutdown signalling, server runner
 │   ├── system/              health checks, diagnostics (`doctor`)
 │   ├── users/               user administration service
 │   └── workers/             worker process and housekeeping tasks
-├── tests/                   unit/, integration/, security/, end_to_end/;
-│                            fixtures/providers/ (recorded provider answers)
+├── tests/                   unit/, integration/, security/, end_to_end/, live/
+│                            (opt-in); fixtures/providers/ (recorded answers);
+│                            documented.py (answers built from documentation)
 ├── frontend/                React + TypeScript + Vite web interface
 ├── desktop/                 Tauri desktop shell
 │   ├── backend-control/     Rust library: locate, start, probe, stop (no Tauri)
@@ -231,7 +236,7 @@ type; they do not own storage, HTTP, rate limiting or graph logic.
 | Evidence manager | Append-only evidence records, raw response references, hashes, transformation history, integrity check (`evidence/`); append-only analyst reviews (`evidence/reviews.py`) | 2 and 3, **implemented** |
 | Case manager | Investigations with members and roles, scopes, indicators, attached evidence, findings, notes, activity, timeline and export; decides what of the shared collection data each user may see (`cases/`) | 3, **implemented** |
 | Entity registry | One canonical entity per normalised identifier, shared by all modules | 2 (**registry implemented**), 7 (resolution) |
-| Intelligence modules | What each module accepts, which capabilities serve it, its caveats, and its profile: sections of facts computed on request from the evidence the caller may read, each fact citing its evidence and derived statements labelled (`intelligence/`) | 4, **implemented** for domain, IP, ASN, email, phone, username |
+| Intelligence modules | What each module accepts, which capabilities serve it, its caveats, and its profile: sections of facts computed on request from the evidence the caller may read, each fact citing its evidence and derived statements labelled (`intelligence/`) | 4 and 5, **implemented** for domain, IP, ASN, email, phone, username, internet exposure |
 | Relationship engine | Typed, evidence-linked edges with status (observed, candidate, supported, verified, conflicting, rejected) | 7 |
 | Entity resolution | Candidate matching with analyst review; never merges on name, username, avatar or location alone | 7 |
 | Confidence engine | Six separate dimensions, each with a stored rationale; no single blended score | 7 |
@@ -429,11 +434,12 @@ not touch investigations.
 
 | Layer | Tooling | What it proves |
 |---|---|---|
-| Unit | pytest | Pure logic: configuration, crypto, password policy, tokens, pagination, process state, the classifier (one sample per input type), scope rules, the provider framework, the object store; every provider adapter against recorded real answers (found, not found, errors, rate limits, edge cases) |
-| Integration | pytest + real PostgreSQL | Migrations, authentication flows, RBAC, audit, health, backup round trip with raw responses, the collection pipeline with every simulated failure mode, investigations (status rules, collection inside a case, attachment, findings, notes, reviews, case permissions and isolation, export, purge, raw retention); each intelligence module collected through the real pipeline on recorded answers, its profile, its citations and its visibility |
+| Unit | pytest | Pure logic: configuration, crypto, password policy, tokens, pagination, process state, the classifier (one sample per input type), scope rules, the provider framework, the object store; every provider adapter against recorded real answers (found, not found, errors, rate limits, edge cases), or for keyed providers without an account, against answers built from their documentation |
+| Integration | pytest + real PostgreSQL | Migrations, authentication flows, RBAC, audit, health, backup round trip with raw responses, the collection pipeline with every simulated failure mode, investigations (status rules, collection inside a case, attachment, findings, notes, reviews, case permissions and isolation, export, purge, raw retention); each intelligence module collected through the real pipeline on recorded answers, its profile, its citations and its visibility; provider keys set and removed through the API; asset providers collected with approvals and compared in the exposure profile |
 | Security | pytest | Headers, host and origin validation, CSRF, lockout, injection attempts, traversal, outbound HTTP (DNS rebinding, internal redirects, size limits) |
 | Frontend | Vitest + Testing Library | Navigation, forms, guards, error states, search, plans, jobs, scopes, investigations, module lookup and profiles |
-| End to end | Playwright + real backend and worker | First-run setup, sign-in, administration, sign-out; search, plans, collection, evidence, a provider failure, and a scoped active job with approval; an investigation collected for, cited and noted, searched, archived and reopened, and read by a viewer member; a phone number collected offline and its profile; network sources off in offline mode |
+| End to end | Playwright + real backend and worker | First-run setup, sign-in, administration, sign-out; search, plans, collection, evidence, a provider failure, and a scoped active job with approval; an investigation collected for, cited and noted, searched, archived and reopened, and read by a viewer member; a phone number collected offline and its profile; network sources off in offline mode; the internet asset section's labels, and a provider key stored and removed |
+| Live (opt-in) | pytest, real services | Each internet asset adapter's health check and one lookup, with keys from the environment; skipped without them |
 | Lifecycle | pytest, real processes | `start`, health, `stop` leave no stray processes |
 | Windows | GitHub Actions `windows-latest` | Install, start, health check and stop through the `.bat` scripts |
 
@@ -748,6 +754,47 @@ pages.
 *Reason.* The brief forbids unauthorised scraping and anything close to
 account access, and a matching name is not evidence that one person holds
 both accounts.
+
+### ADR-031 Adapters without a live account are built from documentation and say so
+*Decision.* When no account is available to record real answers, an adapter is
+built from the provider's published documentation (API reference, OpenAPI
+description, official clients), tested against answers constructed in the
+documented shapes, and marked `verified_live: false`, which the interface
+shows as "Not verified live". Constructed answers use documentation addresses
+and reserved names only. Opt-in live tests (`tests/live/`) run with real keys
+from the environment and are what lift the label. Fields a provider does not
+document are not read, and values it does not state (a transport, a cost) are
+never filled in.
+*Alternatives.* Waiting for accounts before building; writing fixtures from
+memory of the API.
+*Reason.* The brief asks for the providers and forbids fabricated provider
+responses and capabilities. Building from documentation and saying so is
+honest about the evidence; recording or live checks replace the constructed
+answers as soon as an account exists.
+
+### ADR-032 Provider keys are set through the API into the secret store
+*Decision.* An administrator (`system:manage`) stores or removes a provider's
+key through `PUT/DELETE /providers/{id}/credentials/{name}` or the Integrations
+page. The value goes to the protected secret store (DPAPI on Windows) and is
+never returned, logged or written to the audit trail. The audit event names
+the credential and who changed it. Collection reads keys at call time, so a
+change takes effect at once in the API and the worker. Keys a provider takes
+in the URL are removed from every URL kept with the evidence.
+*Alternatives.* Keys in the configuration file; command line only.
+*Reason.* Configuration files are copied and shared, and the brief asks for
+key configuration in the provider control centre with protected local storage.
+
+### ADR-033 Modules choose their sources; agreement counts independent sources
+*Decision.* Two modules may cover one entity type (an IP address's
+registration, and its internet exposure); each draws on providers by catalogue
+category, and the profile endpoints take the module. In the exposure profile,
+providers are compared port by port, and agreement is counted by independent
+source: a provider whose catalogue entry names an upstream (InternetDB:
+Shodan) counts as that upstream.
+*Alternatives.* One profile per entity mixing every provider; counting
+providers rather than sources.
+*Reason.* Mixed profiles bury what each provider said, and a provider that
+repeats another's data would otherwise look like corroboration.
 
 ## 16. Runtime dependencies
 

@@ -3,6 +3,68 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
+## [0.5.0] - Unreleased - Phase 5: internet asset providers
+
+### Added
+
+* **Seven internet asset adapters** (`providers/`), normalised into one shape
+  (`providers/assets.py`: `asset.host`, `asset.service`, plus `asset.event`,
+  `asset.subdomains`, `asset.search`):
+  * `shodan_internetdb`: Shodan's keyless weekly summary (ports, host names,
+    CPE identifiers, tags, vulnerability identifiers). Verified live, tested on
+    recorded answers.
+  * `shodan`: host banners, every kept banner (history), and a domain's
+    subdomains and DNS records (1 query credit per page); plan and credits
+    from `/api-info`.
+  * `censys`: Censys Platform host records (services, software, certificate,
+    network, names) and 30-day event history; credit balance; optional
+    organisation ID.
+  * `fofa`, `zoomeye`: services from `ip=` and `domain=` searches; ZoomEye
+    points from its account endpoint.
+  * `netlas`: IPv4 host summaries (ports with transport and protocol,
+    software, names, network).
+  * `onyphe`: 30-day summaries of an address or a domain.
+
+  The six keyed adapters were built from each provider's documentation; they
+  are marked `verified_live: false` and labelled "Not verified live". Keys
+  taken in URLs (Shodan, FOFA) are removed from every URL kept with the
+  evidence. A provider's error reason is kept in the job's error.
+* **Internet exposure module** (`intelligence/exposure.py`) in the Internet
+  Asset Intelligence section: for an address, the ports at a glance, a
+  port-by-port comparison of providers counting only independent sources
+  (catalogue `upstream`), services per provider, network and location per
+  provider, names and certificates linked to the address, vulnerability
+  identifiers as the providers' unverified reports, and history (older
+  banners, recorded events, ports no longer listed); for a domain, the hosts
+  and services found under it and Shodan's subdomains and DNS records.
+* **Modules share entity types**: each module chooses its sources by
+  catalogue category; `GET /intelligence/profiles/{id}` and
+  `GET /intelligence/profiles` take `module`; `omniosint profile --module`.
+* **Provider keys**: `PUT` and `DELETE /providers/{id}/credentials/{name}`
+  (`system:manage`, audited without the value); credential status and help in
+  the adapter list; the circuit breaker is reset when a key changes. The
+  Integrations page lets administrators store and remove keys (password
+  field) and shows the last health check with the quota.
+* **Dashboard**: provider calls and credits used today, and each provider's
+  quota from its last health check (`provider_quotas`).
+* **Tests**: answers constructed from documentation (`tests/documented.py`),
+  unit tests for every adapter, the pipeline with approvals and the exposure
+  profile (`tests/integration/test_exposure_api.py`), opt-in live tests
+  (`tests/live/`, `live` marker), interface tests for the section and the
+  keys, and two browser journeys.
+
+### Changed
+
+* Fourteen catalogue entries planned for Phase 5 but outside its scope moved
+  to the phases of the modules they serve: SecurityTrails and WhoisXML API to
+  11; DNSDumpster, ViewDNS, DNSlytics, RapidDNS (excluded), BuiltWith and
+  Wappalyzer to 8; urlscan.io, Have I Been Pwned and EmailRep to 6; IPinfo,
+  MaxMind GeoLite and the carrier lookup to 9.
+* Internet Asset Intelligence is partial (Phase 5); the Integrations, Identity
+  and Infrastructure texts describe what exists now.
+* Module sources in the API carry `verified_live` and their cost; lookups
+  with a cost show it and say they wait for approval.
+
 ## [0.4.0] - Unreleased - Phase 4: first intelligence modules
 
 ### Added

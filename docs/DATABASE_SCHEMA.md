@@ -253,6 +253,11 @@ adapter version, `enabled`, `priority`, non-secret `config` and the last health
 check. `provider_usage` counts requests, failures, cache hits and credits per
 provider, capability and day (primary key `(provider_id, day, capability)`).
 API keys are never stored in the database; they go to the secret store.
+Since Phase 5 the last health check (`last_health`) also holds the quota the
+provider reported (plan, remaining, limit, unit), which the dashboard shows;
+Phase 5 added no tables or columns. Internet asset observations are ordinary
+evidence rows of the kinds `asset.host`, `asset.service`, `asset.event`,
+`asset.subdomains` and `asset.search`.
 
 #### scopes and scope_rules
 

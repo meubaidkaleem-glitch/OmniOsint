@@ -52,7 +52,7 @@ feature registry, so the sidebar can never claim more than the backend offers.
 | 16 | AI Investigation Center | Analysis | `/ai` | `ai_investigation` | 10 |
 | 17 | Monitoring and Alerts | Operations | `/monitoring` | `monitoring` | 11 |
 | 18 | Reports and Evidence | Operations | `/reports` | `reports_evidence` | 13 |
-| 19 | Integrations | Platform | `/integrations` | `integrations` | 5 (catalogue: 1; adapters and health checks: 2; the first real adapters: 4) |
+| 19 | Integrations | Platform | `/integrations` | `integrations` | 5 (catalogue: 1; adapters and health checks: 2; the first real adapters: 4; keys and quotas: 5) |
 | 20 | Administration and Settings | Platform | `/admin` | `administration` | 1 |
 
 ### Universal Search sub-pages (Phase 2)
@@ -64,18 +64,21 @@ feature registry, so the sidebar can never claim more than the backend offers.
 | Request: jobs, history, approval, cancel, retry, sources not run | `/search/requests/:id` | `collection:read` (actions need `collection:run` or `collection:approve`) |
 | Evidence: observation, provenance, integrity, raw response, verification, the investigations it is in | `/search/evidence/:id` | `evidence:read` (unmasked raw needs `evidence:read_raw`; reviewing needs `evidence:review`; attaching to an investigation needs an editor's role there) |
 
-### Identity and Infrastructure Intelligence sub-pages (Phase 4)
+### Intelligence section sub-pages (Phases 4 and 5)
 
-Both sections share one layout: a lookup, the module cards with their sources
+Identity, Infrastructure and Internet Asset Intelligence share one layout: a lookup, the module cards with their sources
 and status, an offline-mode notice when it applies, and the entities recently
 seen in readable evidence.
 
 | Page | Route | Permission |
 |---|---|---|
-| Section: lookup (classify, choose a reading, collect from the module's sources with a statement of what is sent where), modules and their sources, recently seen | `/identity`, `/infrastructure` | `evidence:read` (collecting needs `collection:run`) |
-| Profile: caveats, sections of facts each linked to its evidence, derived statements labelled, tables, sources and when each last collected, collect again, progress of a running collection (`?request=`) | `/identity/:entityId` (email, phone, username), `/infrastructure/:entityId` (domain, IP, autonomous system) | `evidence:read`, and the evidence must be readable (case rules) |
+| Section: lookup (classify, choose a reading, collect from the module's sources with a statement of what is sent where and which lookups wait for approval), modules and their sources with cost and "Not verified live" labels, recently seen | `/identity`, `/infrastructure`, `/internet-assets` | `evidence:read` (collecting needs `collection:run`) |
+| Profile: caveats, sections of facts each linked to its evidence, derived statements labelled, tables, sources and when each last collected, collect again, progress of a running collection (`?request=`) | `/identity/:entityId` (email, phone, username), `/infrastructure/:entityId` (domain, IP, autonomous system), `/internet-assets/:entityId` (the internet exposure of an address or a domain) | `evidence:read`, and the evidence must be readable (case rules) |
 
-A profile opened under the wrong section links to the right one. An
+An address or a domain has a profile in two sections: Infrastructure (its main
+profile) and Internet Asset Intelligence (its exposure, `?module=exposure` on
+the profile endpoint). A profile opened under the wrong section links to the
+right one. An
 investigation's Entities tab and the evidence page link to the profile of what
 they are about.
 

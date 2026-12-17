@@ -11,7 +11,7 @@ recorded here; the detail of what exists is in [CHANGELOG](../CHANGELOG.md).
 | 2 | Core intelligence foundation | Complete |
 | 3 | Investigation management | Complete |
 | 4 | First intelligence modules | Complete |
-| 5 | Internet asset providers | Not started |
+| 5 | Internet asset providers | Complete |
 | 6 | Threat, vulnerability and software intelligence | Not started |
 | 7 | Universal graph engine | Not started |
 | 8 | Network topology and cloud infrastructure | Not started |
@@ -176,6 +176,23 @@ historical observations where the provider offers them.
 
 **Acceptance.** Providers are configured independently; missing credentials give
 a useful status; mock tests pass; live tests run only with eligible credentials.
+
+| # | Criterion | How it is verified |
+|---|---|---|
+| 1 | Providers are configured independently | Each adapter declares its own credentials, stored by name in the protected secret store; an administrator sets or removes one provider's key from the API or the Integrations page without touching another (`tests/integration/test_exposure_api.py::test_keys_are_set_by_administrators_and_never_shown`: removing Shodan's key leaves the other five available). Keys are never returned, logged or audited; the audit trail records who set which key |
+| 2 | Missing credentials give a useful status | A provider without its key reads "Not configured — API credentials required." in the adapter list, the module page and the plan, with the credential's name and where the account holder finds it; a health check reports the provider's own reason when a key is refused. Same test; `frontend/src/pages/integrations.test.tsx`; the browser journey (a key stored and removed) |
+| 3 | Mock tests pass | Shodan InternetDB on answers recorded from the live service; the six keyed providers on answers constructed from their documentation (`tests/documented.py`, documentation addresses only): `tests/unit/test_phase5_providers.py` (found, nothing found, refused keys, exhausted credits, rate limits, provider error formats, history, no key ever kept) and the whole pipeline with approvals and the exposure profile (`tests/integration/test_exposure_api.py`) |
+| 4 | Live tests run only with eligible credentials | `tests/live/test_live_providers.py`: skipped unless `OMNIOSINT_LIVE_TESTS=1`, and each keyed provider also skips, naming the missing variable, unless its key is in the environment. InternetDB's live test passes without a key; the six keyed providers were not run live (no account), so they are marked "Not verified live" |
+
+**Status.** Every criterion is met. The six keyed adapters await live
+verification with real accounts. Provider comparison counts independent
+sources (InternetDB repeats Shodan). Asset relationships (address to names,
+certificates, autonomous system and reported vulnerability identifiers) are
+recorded as candidates. History comes from Shodan banners and Censys events.
+Fourteen catalogue entries that planning had placed in Phase 5 (passive DNS,
+website technology, geolocation, carrier, breach and reputation services) are
+outside this phase's scope and moved to the phases of the modules they serve
+(6, 8, 9, 11). Details in the Phase 5 report in [CHANGELOG](../CHANGELOG.md).
 
 ## Phase 6 — Threat, vulnerability and software intelligence
 

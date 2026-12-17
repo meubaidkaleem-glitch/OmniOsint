@@ -3,15 +3,17 @@
 How OmniOSINT integrates external data sources and tools, and the inventory of
 what is planned.
 
-**Current state (Phase 4): 14 real providers are integrated**, for the
-domain, IP, autonomous system, email, phone and username modules. They need no
-paid account: eleven are free public services, two (Cert Spotter and GitHub)
-accept an optional key for higher limits, and libphonenumber runs on this
-computer. See [Integrated providers](#integrated-providers-phase-4). Every
-other catalogue entry is shown as "Planned — integration not yet implemented."
-until its adapter exists and is tested; keyed providers (Shodan, VirusTotal and
-the rest) arrive in Phases 5 and 6. The [simulated provider](#the-simulated-provider)
-remains, for testing, off by default.
+**Current state (Phase 5): 21 real providers are integrated.** Phase 4 added
+14 that need no paid account, for the domain, IP, autonomous system, email,
+phone and username modules. Phase 5 added seven internet asset providers:
+Shodan InternetDB (keyless) and six that need an account (Shodan, Censys,
+FOFA, ZoomEye, Netlas, ONYPHE). **The six keyed adapters were built from each
+provider's documentation and have not been run against the live services**:
+no account was available. They say "Not verified live" until a live check
+passes (see [Testing](#testing)). Every other catalogue entry is shown as
+"Planned — integration not yet implemented." until its adapter exists. The
+[simulated provider](#the-simulated-provider) remains, for testing, off by
+default.
 
 ## Integrated providers (Phase 4)
 
@@ -58,6 +60,54 @@ How the adapters keep within the rules:
   from host-name suffixes and shown as derived; IP geolocation is shown as an
   estimate of where a network is used, with its precision, never as the
   location of a person or device.
+
+## Internet asset providers (Phase 5)
+
+These report what the providers' own scanners recorded about an address or a
+domain. Nothing is sent to the host itself. Every lookup is passive.
+
+| Provider | Capabilities | Sends | Key | Cost per call (as documented) | Verified live |
+|---|---|---|---|---|---|
+| Shodan InternetDB (`shodan_internetdb`) | `internetdb.host`: open ports, host names, CPE identifiers, tags, vulnerability identifiers; no banners, no TCP/UDP; updated weekly | The address to internetdb.shodan.io | none | free (non-commercial use) | yes |
+| Shodan (`shodan`) | `shodan.host` (banners), `shodan.host_history` (every kept banner), `shodan.domain` (subdomains and DNS records) | The address or domain to api.shodan.io | `shodan.api_key` (in the URL; removed from every URL kept) | host lookups: not stated; domain: 1 query credit per page | no |
+| Censys (`censys`) | `censys.host` (services, software, certificate, network, names), `censys.host_history` (30-day event history) | The address to api.platform.censys.io | `censys.token` (personal access token); optional `censys.organization_id` | host: 1 credit; history: not stated | no |
+| FOFA (`fofa`) | `fofa.ip`, `fofa.domain`: services from `ip="…"` and `domain="…"` searches | The address or domain to fofa.info | `fofa.api_key` (in the URL; removed from every URL kept) | points, by membership (not stated per query) | no |
+| ZoomEye (`zoomeye`) | `zoomeye.ip`, `zoomeye.domain` | The address or domain to api.zoomeye.ai | `zoomeye.api_key` | points (not stated per query) | no |
+| Netlas (`netlas`) | `netlas.host`: ports with transport and application protocol, software, names, network (IPv4) | The address to app.netlas.io | `netlas.api_key` | 1 Search Coin | no |
+| ONYPHE (`onyphe`) | `onyphe.ip`, `onyphe.domain`: 30-day summaries (services, certificates, location) | The address or domain to www.onyphe.io | `onyphe.api_key` | by licence (not stated per call) | no |
+
+Lookups with a stated credit cost wait for approval above
+`collection.approval_credit_threshold`; lookups whose cost is not stated always
+wait. A health check reads the account endpoint, which the providers document
+as free or do not charge for. It reports the plan and what is left where the
+provider documents those fields: Shodan (`/api-info`), Censys (credit balance)
+and ZoomEye (points). FOFA, Netlas and ONYPHE report only that the key works.
+
+What the documentation left open, and how the adapters handle it:
+
+* **FOFA**'s documentation pages render only in a browser. The endpoint,
+  parameters and answer shape follow FOFA's official clients (fofapro/fofa-py,
+  fofapro/fofa-go). Only fields named on its API page are requested.
+* **ZoomEye**'s v2 reference lists the `ip` and `domain` fields but shows no
+  search by them. The queries `ip="…"` and `domain="…"` follow its
+  `field="value"` form.
+* **Censys**: only the Platform API is used; the legacy Search API (v2) is
+  not. Fields the documented schemas do not show (an HTTP title,
+  vulnerabilities) are not read.
+* **Shodan**: banner fields beyond the documented examples
+  (`ssl.cert.fingerprint.sha256`, `vulns`) are read when present.
+* **Netlas and ONYPHE**: their account endpoints' quota fields are not named
+  in the documentation, so no quota is read.
+* No provider's ports are given a transport it did not state (InternetDB,
+  FOFA and ZoomEye give none).
+
+All seven write the same two observation kinds, `asset.host` (one provider's
+view of an address) and `asset.service` (one port as one provider saw it), plus
+`asset.event` (Censys history), `asset.subdomains` (Shodan DNS) and
+`asset.search` (a domain search that found nothing). Vulnerability identifiers
+are recorded as the provider's report, "not verified", never as a finding.
+The exposure profile compares providers port by port. InternetDB is counted
+with Shodan, whose data it repeats (`upstream: [shodan]` in the catalogue).
 
 ## Principles
 
@@ -184,10 +234,24 @@ It is **off by default** (`collection.enable_simulated_provider`) and:
   NXDOMAIN, an unregistered domain, a registrar referral, crt.sh under load,
   rate limits, an opted-out Mastodon account), and the integration tests run
   the whole pipeline (API, plan, queue, worker, adapters, evidence, profiles)
-  on them. No test calls a live service.
-* `verified_live` in an adapter's metadata (and in `GET /api/v1/providers`)
-  says it was run against its live service. Every Phase 4 adapter was; the
-  interface does not show the flag yet, because no adapter lacks it.
+  on them. No routine test calls a live service.
+* Keyed adapters without an account to record from (Phase 5: Shodan, Censys,
+  FOFA, ZoomEye, Netlas, ONYPHE) are tested against **answers constructed from
+  the documentation** (`tests/documented.py`). Each follows the provider's
+  documented response shape and field names and is about documentation
+  addresses (RFC 5737) and reserved names (RFC 2606). These tests show that
+  the adapter reads what the documentation describes, handles the documented
+  errors and never keeps a key. They do not show what the service really
+  returns.
+* **Live tests** (`tests/live/`) are opt-in. They run only with
+  `OMNIOSINT_LIVE_TESTS=1`, and each keyed provider also needs its key in an
+  environment variable (`OMNIOSINT_LIVE_SHODAN_KEY` and so on). They run the
+  health check and one lookup of 8.8.8.8, and check that no key is kept. A
+  keyed adapter is marked `verified_live` only after its live test passes.
+  InternetDB's passes without a key.
+* `verified_live` is in each adapter's metadata, in `GET /api/v1/providers/adapters`
+  and in the module list. The interface shows "Not verified live" next to
+  every adapter without it.
 
 ## Status texts
 

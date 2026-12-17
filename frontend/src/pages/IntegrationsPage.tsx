@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, FormError, Notice } from "@/components/ui/feedb
 import { Input, Select } from "@/components/ui/form";
 import { Badge, PageHeader, Panel, Skeleton } from "@/components/ui/surface";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { costLabel } from "@/lib/intelligence";
 
 const STATUS_TONE: Record<ProviderOut["status"], "ok" | "neutral" | "danger"> = {
   available: "ok",
@@ -218,7 +219,7 @@ function AdaptersPanel() {
                   <div key={capability.id}>
                     {capability.name}
                     {capability.active ? " (active, needs a scope)" : ""}
-                    {capability.cost.kind !== "free" ? ` (${capability.cost.kind})` : ""}
+                    {costLabel(capability.cost) ? ` (${costLabel(capability.cost)})` : ""}
                   </div>
                 ))}
               </TD>
