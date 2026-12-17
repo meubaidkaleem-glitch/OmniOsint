@@ -42,6 +42,7 @@ CATEGORY_LABELS: dict[str, str] = {
     "code": "Public code",
     "vulnerability": "Vulnerability and software",
     "network": "Network and IP data",
+    "cloud": "Cloud infrastructure",
     "geospatial": "Geospatial",
     "corporate": "Corporate records",
     "research": "Research",

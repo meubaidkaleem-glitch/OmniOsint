@@ -24,6 +24,7 @@ from omniosint.providers.abusech import MalwareBazaarProvider, ThreatFoxProvider
 from omniosint.providers.base import Capability, IntelligenceProvider, ProviderMetadata
 from omniosint.providers.catalog import ProviderCatalogue, ProviderEntry
 from omniosint.providers.censys import CensysProvider
+from omniosint.providers.cloud import CLOUD_PROVIDERS
 from omniosint.providers.ct import CertSpotterProvider, CrtShProvider
 from omniosint.providers.cwe import CweProvider
 from omniosint.providers.dns import DnsProvider
@@ -81,6 +82,8 @@ BUILTIN_ADAPTERS: tuple[type[IntelligenceProvider], ...] = (
     EpssProvider,
     CweProvider,
     OsvProvider,
+    # Cloud attribution (Phase 8): the operators' own published ranges.
+    *CLOUD_PROVIDERS,
 )
 
 STATUS_MESSAGES = {

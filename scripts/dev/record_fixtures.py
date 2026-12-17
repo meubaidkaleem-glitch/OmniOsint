@@ -19,9 +19,11 @@ from __future__ import annotations
 import asyncio
 import base64
 import fnmatch
+import ipaddress
 import json
 import sys
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -35,6 +37,7 @@ from omniosint.core.timeutil import isoformat, utcnow  # noqa: E402
 from omniosint.indicators.types import IndicatorType  # noqa: E402
 from omniosint.net.http import DestinationPolicy, GuardedTransport, SafeHttpClient  # noqa: E402
 from omniosint.providers import (  # noqa: E402
+    cloud,
     ct,
     cwe,
     dns,
@@ -164,6 +167,25 @@ CASSETTES: dict[
     "otx_example_com": (otx.OtxProvider(), None, "example.com", None, {}),
     "greynoise_8_8_8_8": (reputation.GreyNoiseProvider(), None, "8.8.8.8", None, {}),
     "otx_192_0_2_123": (otx.OtxProvider(), None, "192.0.2.123", None, {}),
+    # Cloud operators' published ranges (Phase 8); trimmed, see CLOUD_KEPT.
+    "cloud_aws_3_5_140_10": (cloud.AwsRangesProvider(), None, "3.5.140.10", None, {}),
+    "cloud_google_34_35_1_1": (cloud.GoogleCloudRangesProvider(), None, "34.35.1.1", None, {}),
+    "cloud_oracle_40_233_0_5": (cloud.OracleCloudRangesProvider(), None, "40.233.0.5", None, {}),
+    "cloud_cloudflare_104_16_1_1": (
+        cloud.CloudflareRangesProvider(),
+        None,
+        "104.16.1.1",
+        None,
+        {},
+    ),
+    "cloud_fastly_151_101_1_1": (cloud.FastlyRangesProvider(), None, "151.101.1.1", None, {}),
+    "cloud_digitalocean_24_144_64_5": (
+        cloud.DigitalOceanRangesProvider(),
+        None,
+        "24.144.64.5",
+        None,
+        {},
+    ),
 }
 
 # The KEV feed lists well over a thousand vulnerabilities; the cassette keeps the
@@ -173,6 +195,69 @@ KEV_KEPT = 5
 # none of their descriptions, references or authors.
 OTX_KEPT = 20
 OTX_DROPPED = frozenset({"description", "references", "author"})
+# Cloud range lists run to thousands of entries (AWS: about 3 MB); each cassette
+# keeps the entries containing its address and the first CLOUD_KEPT others.
+CLOUD_KEPT = 20
+
+
+def _contains(address: str, value: object) -> bool:
+    try:
+        network = ipaddress.ip_network(str(value).strip(), strict=False)
+    except ValueError:
+        return False
+    target = ipaddress.ip_address(address)
+    return network.version == target.version and target in network
+
+
+def _trim(items: list[Any], address: str, prefix_of: Callable[[Any], object]) -> list[Any]:
+    wanted = [item for item in items if _contains(address, prefix_of(item))]
+    others = [item for item in items if not _contains(address, prefix_of(item))]
+    return wanted + others[:CLOUD_KEPT]
+
+
+def trim_cloud(name: str, cassette: dict[str, Any]) -> None:
+    """Keep the entries containing the cassette's address and a few others."""
+    address = cassette["input"]
+    for interaction in cassette["interactions"]:
+        text = interaction["body_text"]
+        if name.startswith("cloud_digitalocean"):
+            rows = text.splitlines()
+            total = len(rows)
+            kept = _trim(rows, address, lambda row: str(row).split(",", 1)[0])
+            interaction["body_text"] = "\n".join(kept) + "\n"
+        elif name.startswith(("cloud_aws", "cloud_google")):
+            document = json.loads(text)
+            total = 0
+            for field in ("prefixes", "ipv6_prefixes"):
+                items = document.get(field)
+                if isinstance(items, list):
+                    total += len(items)
+                    document[field] = _trim(
+                        items,
+                        address,
+                        lambda item: item.get("ip_prefix")
+                        or item.get("ipv6_prefix")
+                        or item.get("ipv4Prefix")
+                        or item.get("ipv6Prefix"),
+                    )
+            interaction["body_text"] = json.dumps(document, indent=1, ensure_ascii=False)
+        elif name.startswith("cloud_oracle"):
+            document = json.loads(text)
+            regions = document["regions"]
+            total = sum(len(region["cidrs"]) for region in regions)
+            wanted = [
+                region
+                for region in regions
+                if any(_contains(address, cidr["cidr"]) for cidr in region["cidrs"])
+            ]
+            document["regions"] = wanted + [r for r in regions if r not in wanted][:2]
+            interaction["body_text"] = json.dumps(document, indent=1, ensure_ascii=False)
+        else:
+            continue
+        cassette["trimmed"] = (
+            f"The list had {total} entries; those containing the address and a few others "
+            "are kept, as the operator published them."
+        )
 
 
 class RecordingTransport(httpx.AsyncBaseTransport):
@@ -319,6 +404,8 @@ def postprocess(name: str, cassette: dict[str, Any]) -> dict[str, Any]:
                 + ", ".join(sorted(OTX_DROPPED))
                 + ", which the adapter does not read. Everything else is as OTX sent it."
             )
+    if name.startswith("cloud_"):
+        trim_cloud(name, cassette)
     if redacted:
         cassette["redacted"] = (
             f"{redacted} individuals' names, email addresses, telephone numbers and postal "

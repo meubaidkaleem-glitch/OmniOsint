@@ -22,6 +22,7 @@ from omniosint.core.pagination import Page, clamp_limit, decode_cursor, encode_c
 from omniosint.database.models import Entity
 from omniosint.indicators.types import EntityType
 from omniosint.indicators.web import normalize_hostname, split_url
+from omniosint.net.context import DEVICE_TYPES, address_key, device_key, network_key, split_key
 
 MAX_KEY_LENGTH = 2048
 
@@ -31,12 +32,18 @@ def canonical_value(entity_type: EntityType, value: str) -> tuple[str, str]:
     text = value.strip()
     if not text or len(text) > MAX_KEY_LENGTH:
         raise ValueError("empty or oversized value")
+    identifier, context = split_key(text)
     if entity_type is EntityType.IP_ADDRESS:
-        address = ipaddress.ip_address(text)
-        return address.compressed, address.compressed
+        address = ipaddress.ip_address(identifier)
+        return address_key(identifier, context), address.compressed
     if entity_type is EntityType.NETWORK_PREFIX:
-        network = ipaddress.ip_network(text, strict=False)
-        return network.with_prefixlen, network.with_prefixlen
+        network = ipaddress.ip_network(identifier, strict=False)
+        return network_key(identifier, context), network.with_prefixlen
+    if entity_type in DEVICE_TYPES:
+        if context is None:
+            raise ValueError("a device is recorded only within a network context")
+        key = device_key(identifier, context)
+        return key, identifier.partition(":")[2].strip() or identifier
     if entity_type in (EntityType.DOMAIN, EntityType.SUBDOMAIN):
         normalized = normalize_hostname(text)
         if normalized is None:

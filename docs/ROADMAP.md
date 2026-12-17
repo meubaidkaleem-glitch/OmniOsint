@@ -12,8 +12,8 @@ recorded here; the detail of what exists is in [CHANGELOG](../CHANGELOG.md).
 | 3 | Investigation management | Complete |
 | 4 | First intelligence modules | Complete |
 | 5 | Internet asset providers | Complete |
-| 6 | Threat, vulnerability and software intelligence | Not started |
-| 7 | Universal graph engine | Not started |
+| 6 | Threat, vulnerability and software intelligence | Complete |
+| 7 | Universal graph engine | Complete |
 | 8 | Network topology and cloud infrastructure | Not started |
 | 9 | Social, organisation, image, document, geospatial, news, research | Not started |
 | 10 | AI investigation engine | Not started |

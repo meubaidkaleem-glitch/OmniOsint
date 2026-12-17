@@ -1,0 +1,18 @@
+{
+ "recorded_at": "2026-12-17T17:25:45.137806Z",
+ "adapter": "google_cloud_ip_ranges",
+ "capability": "google_cloud_ip_ranges.address",
+ "input": "34.35.1.1",
+ "type": "ipv4",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://www.gstatic.com/ipranges/cloud.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_text": "{\n \"syncToken\": \"1797518150417\",\n \"creationTime\": \"2026-12-17T06:35:50.417589\",\n \"prefixes\": [\n  {\n   \"ipv4Prefix\": \"34.35.0.0/16\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"africa-south1\"\n  },\n  {\n   \"ipv4Prefix\": \"34.1.208.0/20\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"africa-south1\"\n  },\n  {\n   \"ipv4Prefix\": \"34.152.86.0/23\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"africa-south1\"\n  },\n  {\n   \"ipv4Prefix\": \"34.177.50.0/23\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"africa-south1\"\n  },\n  {\n   \"ipv4Prefix\": \"34.183.123.0/24\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"africa-south1\"\n  },\n  {\n   \"ipv4Prefix\": \"34.184.122.0/24\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"africa-south1\"\n  },\n  {\n   \"ipv6Prefix\": \"2600:1900:8000::/44\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"africa-south1\"\n  },\n  {\n   \"ipv6Prefix\": \"2600:1902:10::/44\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"africa-south1\"\n  },\n  {\n   \"ipv4Prefix\": \"34.80.0.0/15\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  },\n  {\n   \"ipv4Prefix\": \"34.137.0.0/16\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  },\n  {\n   \"ipv4Prefix\": \"34.183.71.0/24\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  },\n  {\n   \"ipv4Prefix\": \"34.183.104.0/24\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  },\n  {\n   \"ipv4Prefix\": \"34.184.70.0/24\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  },\n  {\n   \"ipv4Prefix\": \"34.184.83.0/24\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  },\n  {\n   \"ipv4Prefix\": \"35.185.128.0/19\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  },\n  {\n   \"ipv4Prefix\": \"35.185.160.0/20\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  },\n  {\n   \"ipv4Prefix\": \"35.187.144.0/20\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  },\n  {\n   \"ipv4Prefix\": \"35.189.160.0/19\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  },\n  {\n   \"ipv4Prefix\": \"35.194.128.0/17\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  },\n  {\n   \"ipv4Prefix\": \"35.201.128.0/17\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  },\n  {\n   \"ipv4Prefix\": \"35.206.192.0/18\",\n   \"service\": \"Google Cloud\",\n   \"scope\": \"asia-east1\"\n  }\n ]\n}"
+  }
+ ],
+ "trimmed": "The list had 1169 entries; those containing the address and a few others are kept, as the operator published them."
+}

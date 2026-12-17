@@ -1,0 +1,18 @@
+{
+ "recorded_at": "2026-12-17T17:25:53.020557Z",
+ "adapter": "digitalocean_ip_ranges",
+ "capability": "digitalocean_ip_ranges.address",
+ "input": "24.144.64.5",
+ "type": "ipv4",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://www.digitalocean.com/geo/google.csv",
+   "status": 200,
+   "content_type": "application/csv",
+   "body_text": "24.144.64.0/22,US,US-NJ,North Bergen,07047\n5.101.96.0/21,NL,NL-NH,Amsterdam,1098 XH\n5.101.104.0/22,NL,NL-NH,Amsterdam,1098 XH\n24.144.68.0/22,US,US-CA,Santa Clara,95054\n24.144.74.0/23,NL,NL-NH,Amsterdam,1098 XH\n24.144.76.0/22,NL,NL-NH,Amsterdam,1098 XH\n24.144.80.0/20,US,US-CA,Santa Clara,95054\n24.144.96.0/19,US,US-NJ,North Bergen,07047\n24.199.64.0/22,US,US-NJ,North Bergen,07047\n24.199.68.0/22,US,US-CA,Santa Clara,95054\n24.199.72.0/21,US,US-CA,Santa Clara,95054\n24.199.80.0/20,US,US-NJ,North Bergen,07047\n24.199.96.0/20,US,US-CA,Santa Clara,95054\n24.199.112.0/20,US,US-CA,Santa Clara,95054\n37.139.0.0/19,NL,NL-NH,Amsterdam,1098 XH\n45.55.0.0/19,US,US-CA,San Francisco,94124\n45.55.32.0/19,US,US-NJ,Clifton,07014\n45.55.64.0/19,US,US-NJ,Clifton,07014\n45.55.96.0/22,US,US-NJ,Clifton,07014\n45.55.100.0/22,US,US-NJ,Secaucus,07094\n45.55.104.0/22,US,US-NJ,North Bergen,07047\n"
+  }
+ ],
+ "trimmed": "The list had 1246 entries; those containing the address and a few others are kept, as the operator published them."
+}

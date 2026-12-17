@@ -201,7 +201,7 @@ _TYPES: tuple[TypeInfo, ...] = (
         "A single IPv4 address.",
         "text",
         EntityType.IP_ADDRESS,
-        ("ip", "internet_assets", "threat", "network_topology", "historical"),
+        ("ip", "cloud", "internet_assets", "threat", "network_topology", "historical"),
         "198.51.100.7",
     ),
     TypeInfo(
@@ -210,7 +210,7 @@ _TYPES: tuple[TypeInfo, ...] = (
         "A single IPv6 address.",
         "text",
         EntityType.IP_ADDRESS,
-        ("ip", "internet_assets", "threat", "network_topology", "historical"),
+        ("ip", "cloud", "internet_assets", "threat", "network_topology", "historical"),
         "2001:db8::7",
     ),
     TypeInfo(

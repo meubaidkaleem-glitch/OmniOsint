@@ -82,6 +82,47 @@ _TYPES = (
             "ported to another carrier."
         ),
     ),
+    # Cloud attribution and network topology (Phase 8).
+    RelationType(
+        "cloud_range",
+        "is in an address range published by",
+        "publishes the address range of",
+        description=(
+            "The operator lists the address in its own published ranges. It says nothing "
+            "about which of the operator's customers uses the address."
+        ),
+    ),
+    RelationType(
+        "has_address",
+        "has the address",
+        "is an address of",
+        description="The device reported the address on one of its interfaces.",
+    ),
+    RelationType(
+        "attached_to",
+        "is attached to the segment",
+        "has the attached device",
+        description="The device reported an interface address in this network.",
+    ),
+    RelationType(
+        "arp_neighbor",
+        "has seen in its ARP table",
+        "was seen in the ARP table of",
+        description="The address was in the device's ARP cache: it was recently on a shared "
+        "segment. It is not a physical link.",
+    ),
+    RelationType(
+        "lldp_neighbor",
+        "has the LLDP neighbour",
+        "is an LLDP neighbour of",
+        description="The device received LLDP advertisements from the neighbour on a port.",
+    ),
+    RelationType(
+        "cdp_neighbor",
+        "has the CDP neighbour",
+        "is a CDP neighbour of",
+        description="The device received CDP advertisements from the neighbour on a port.",
+    ),
     RelationType("observed_alongside", "was observed alongside", "was observed alongside"),
     RelationType("probed_at", "was probed at", "was the probe target of"),
     # Relationships that follow from the identifiers themselves.
