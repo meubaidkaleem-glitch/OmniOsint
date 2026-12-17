@@ -64,6 +64,119 @@ development brief asks for (section 29).
 * The case export dialog's **Export** and the graph's **Export graph** are
   separate buttons.
 
+### Phase 7 report
+
+```
+PHASE:            7 - Universal graph engine
+STATUS:           Complete. Every acceptance criterion is met (docs/ROADMAP.md, Phase 7).
+FILES CREATED:    29 files:
+                    src/omniosint/graph_engine/ __init__.py, relations.py, edges.py,
+                                                status.py, store.py, builder.py,
+                                                confidence.py, resolution.py,
+                                                export.py, service.py
+                    src/omniosint/              database/models/graph.py,
+                                                database/migrations/versions/
+                                                0005_relationship_graph.py,
+                                                api/schemas/graph.py,
+                                                api/routers/v1/graph.py,
+                                                cli/graph_commands.py
+                    frontend/src/               api/graph.ts, lib/graph.ts,
+                                                components/graph/GraphCanvas.tsx,
+                                                pages/graph/ GraphPage.tsx,
+                                                GraphView.tsx, GraphPanels.tsx,
+                                                graph.test.tsx, test/cases.ts
+                    tests/                      unit/test_graph_engine.py,
+                                                integration/test_graph_api.py,
+                                                integration/test_graph_migration.py
+                    scripts/dev/graph_benchmark.py; docs/images/relationship-graph.png
+                    and relationship-provenance.png
+FILES MODIFIED:   53 files: evidence service (edges recorded with each observation),
+                  phone provider (range holder as a candidate edge), permissions,
+                  feature registry, dashboard router, models package, main command,
+                  API router; frontend client (repeated list parameters), types,
+                  generated contract, router (graph loaded on demand), navigation,
+                  case and profile pages, fixtures, tests and browser journeys;
+                  version 0.7.0 across the Python package, web interface and desktop
+                  shell; README, CHANGELOG, ARCHITECTURE (ADR-037 to ADR-039),
+                  DATABASE_SCHEMA, SECURITY, PRIVACY, RISK_REGISTER, ROADMAP,
+                  FEATURE_INVENTORY, DEPENDENCIES and the guides.
+FEATURES IMPLEMENTED:
+                  Relationship store with evidence-linked edges and an upgrade that
+                  turns every related entity already in stored evidence into an edge.
+                  Registry of relation types (labels, inverses, provider inferences).
+                  Status derived per reader from visible evidence: derived,
+                  candidate, observed, supported (independent sources by lineage),
+                  needs review; analyst decisions: verified (only against verified
+                  evidence), conflicting, rejected. Graph builder for a case or an
+                  entity (depth 3, 1,000 entities), structural derived edges, filters,
+                  up to five shortest paths by bidirectional search. Entity
+                  resolution by analysts with rationale and evidence, never on a name
+                  alone, reversible and audited. Six confidence dimensions, never
+                  blended; source reliability set by administrators. Exports (JSON,
+                  GraphML, CSV with formula neutralising; PNG and SVG in the browser),
+                  snapshots. API, command line (graph show, export, path), the Graph
+                  tab, the Relationship Graph page and three dashboard counts.
+TESTS EXECUTED:   Backend:  ruff, ruff format, mypy --strict, pytest (unit, PostgreSQL
+                            integration, security, process lifecycle) with coverage,
+                            pip-audit (runtime and development locks)
+                  Benchmark: scripts/dev/graph_benchmark.py on PostgreSQL 16 with
+                            10,000 and 50,000 synthetic entities (ADR-037)
+                  Frontend: eslint, tsc, vitest, production build, npm audit (web interface
+                            and desktop shell)
+                  Browser:  Playwright, 20 journeys (19 from Phases 1 to 6, 1 new), offline,
+                            against a freshly started instance with its worker
+                  Desktop:  cargo test on Linux and Windows in CI; the CI desktop job builds
+                            the 0.7.0 installer
+                  Windows:  the CI windows job on Windows Server 2025 (install, start, health,
+                            stop, backup, restore, doctor, pytest, uninstall)
+TEST RESULTS:     Backend   671 passed, 20 skipped (19 opt-in live tests, 1 Windows-only
+                            DPAPI test), 85% coverage of lines and branches including
+                            subprocesses; lint and types clean; no known vulnerabilities
+                  Benchmark 10,000 entities / 39,990 relationships: depth 1 69 ms, depth 2
+                            460 ms, paths 77 ms (medians); 50,000 / 199,991: 88 ms,
+                            530 ms, 174 ms. No graph database needed.
+                  Live      no new live tests: the graph engine sends nothing to any
+                            provider
+                  Frontend  66 passed; lint and types clean; 0 vulnerabilities
+                  Browser   20 passed
+                  Windows   668 passed, 23 skipped (opt-in live tests, Redis not
+                            configured, POSIX-only checks); doctor 14 ok / 0 warnings /
+                            0 failures
+                  CI        all five jobs passed on the code this report describes (this
+                            commit changes only the changelog)
+                            (https://github.com/meubaidkaleem-glitch/OmniOsint/actions/runs/50109488217)
+KNOWN LIMITATIONS:
+                  * A graph draws up to 1,000 entities and three steps at a time; paths
+                    are limited to six steps and five results. Map views of results
+                    arrive in Phase 9.
+                  * Merge candidates come only from identifier rules that hold by
+                    construction and from analyst proposals; there is no fuzzy
+                    matching of people or organisations (by design: no merge on a
+                    name alone).
+                  * Snapshots keep the graph as it was drawn; they are not re-checked
+                    when evidence is later rejected or purged; each shows when it was
+                    taken.
+                  * Graph exports in PNG and SVG are drawn in the browser and are not
+                    audited server-side; JSON, GraphML and CSV exports are.
+                  * Backups are not encrypted (Phase 13). Windows is verified on Windows
+                    Server 2025 in CI, not on a Windows 10 or 11 desktop. The project has
+                    no licence yet (owner decision).
+SECURITY CONSIDERATIONS:
+                  Every relationship cites its evidence, and a reader sees an edge
+                  only through evidence or cases they may read; status is derived
+                  from that visible evidence, so nothing hidden raises a status.
+                  Candidate and inferred edges never look confirmed (separate line
+                  style and label), simulated evidence is marked [SIM] and is off by
+                  default, and verified needs an analyst and verified evidence.
+                  Merges need entities:resolve, a rationale and evidence, never rest
+                  on a name, username, avatar or location alone, are reversible and
+                  audited; source reliability needs sources:assess. Exports are
+                  audited and CSV cells that start formulas are neutralised. Nothing
+                  in the graph is sent outside the machine. Details in SECURITY.md,
+                  PRIVACY.md and docs/ARCHITECTURE.md (ADR-037 to ADR-039).
+NEXT PHASE:       8 - Network topology and cloud infrastructure.
+```
+
 ## [0.6.0] - Unreleased - Phase 6: threat, vulnerability and software intelligence
 
 ### Added
