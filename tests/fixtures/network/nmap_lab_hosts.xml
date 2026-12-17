@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<!-- Nmap 7.94SVN scan initiated Thu Dec 17 17:39:46 2026 as: /usr/bin/nmap -sn -n -PS22,80,135,443,445,3389 -&#45;max-retries 1 -&#45;host-timeout 60s -&#45;max-rate 100 -oX - -&#45;no-stylesheet 10.77.0.0/24 -->
+<nmaprun scanner="nmap" args="/usr/bin/nmap -sn -n -PS22,80,135,443,445,3389 -&#45;max-retries 1 -&#45;host-timeout 60s -&#45;max-rate 100 -oX - -&#45;no-stylesheet 10.77.0.0/24" start="1797529186" startstr="Thu Dec 17 17:39:46 2026" version="7.94SVN" xmloutputversion="1.05">
+<verbose level="0"/>
+<debugging level="0"/>
+<host><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="10.77.0.2" addrtype="ipv4"/>
+<address addr="02:77:00:00:00:02" addrtype="mac"/>
+<hostnames>
+</hostnames>
+<times srtt="43" rttvar="5000" to="100000"/>
+</host>
+<host><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="10.77.0.3" addrtype="ipv4"/>
+<address addr="02:77:00:00:00:03" addrtype="mac"/>
+<hostnames>
+</hostnames>
+<times srtt="21" rttvar="22" to="100000"/>
+</host>
+<host><status state="up" reason="localhost-response" reason_ttl="0"/>
+<address addr="10.77.0.1" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+</host>
+<runstats><finished time="1797529192" timestr="Thu Dec 17 17:39:52 2026" summary="Nmap done at Thu Dec 17 17:39:52 2026; 256 IP addresses (3 hosts up) scanned in 6.15 seconds" elapsed="6.15" exit="success"/><hosts up="3" down="253" total="256"/>
+</runstats>
+</nmaprun>

@@ -20,6 +20,7 @@ from omniosint.providers.catalog import ProviderCatalogue, ProviderEntry
 
 ANALYST_INPUT = "omniosint.input"
 SBOM_IMPORT = "omniosint.sbom"
+TOPOLOGY_IMPORT = "omniosint.topology_import"
 
 _KIND_BY_ACCESS = {
     "free": "api",
@@ -93,6 +94,19 @@ BUILTIN_SOURCES = (
         terms_note=(
             "Software bills of materials supplied by users: the author's statement of what a "
             "product contains, which may be incomplete or out of date."
+        ),
+        simulated=False,
+    ),
+    SourceRow(
+        id=TOPOLOGY_IMPORT,
+        name="Network data import",
+        kind="upload",
+        provider_id=None,
+        homepage_url=None,
+        upstream=(),
+        terms_note=(
+            "Neighbour tables (LLDP, CDP) and Nmap scans exported from devices and tools by "
+            "users, within an approved scope: what those devices and tools reported."
         ),
         simulated=False,
     ),

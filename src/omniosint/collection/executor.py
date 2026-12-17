@@ -53,6 +53,7 @@ from omniosint.evidence.service import (
     register_entities_in_order,
 )
 from omniosint.indicators.types import EntityType, IndicatorType
+from omniosint.net.context import NETWORK_CONTEXT, context_for_scope
 from omniosint.providers.base import Indicator, Operation
 from omniosint.providers.errors import (
     InternalCollectionError,
@@ -86,14 +87,20 @@ def _count(number: int, noun: str) -> str:
 
 
 def indicator_of(job: CollectionJob) -> Indicator:
+    """The job's indicator. An active job also carries its network context (the
+    scope it runs under), so what it finds inside a network stays in that
+    network (ADR-040)."""
     stored = job.options.get("indicator", {})
     entity_type = stored.get("entity_type")
+    details = dict(stored.get("details") or {})
+    if job.is_active and job.scope_id is not None:
+        details[NETWORK_CONTEXT] = context_for_scope(job.scope_id)
     return Indicator(
         type=IndicatorType(job.indicator_type),
         value=job.indicator_value,
         display=stored.get("display") or job.indicator_value,
         entity_type=EntityType(entity_type) if entity_type else None,
-        details=stored.get("details") or {},
+        details=details,
     )
 
 
@@ -304,7 +311,11 @@ class Collector:
         operation = capability.operation if capability else Operation.DISCOVERY
         scope = await load_view(session, job.scope_id) if job.scope_id else None
         decision = evaluate(
-            operation, target_for(indicator.type, indicator.value), scope, now=self._clock()
+            operation,
+            target_for(indicator.type, indicator.value),
+            scope,
+            now=self._clock(),
+            ports=queue.job_ports(job),
         )
         record(
             session,

@@ -543,7 +543,7 @@ class AdapterOut(BaseModel):
     category: str
     version: str
     description: str
-    status: Literal["available", "not_configured", "disabled"]
+    status: Literal["available", "not_configured", "not_installed", "disabled"]
     message: str
     simulated: bool
     verified_live: bool

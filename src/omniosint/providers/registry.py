@@ -7,6 +7,7 @@ honest status:
 
 * ``available``: an adapter exists, is enabled and has what it needs;
 * ``not_configured``: an adapter exists but its credentials are missing;
+* ``not_installed``: the local tool an adapter runs is not on this computer;
 * ``disabled``: switched off by an administrator, or (for the simulated
   provider) not enabled in the settings;
 * ``planned``: listed in the catalogue, no adapter yet;
@@ -33,6 +34,7 @@ from omniosint.providers.fofa import FofaProvider
 from omniosint.providers.internetdb import InternetDbProvider
 from omniosint.providers.kev import KevProvider
 from omniosint.providers.netlas import NetlasProvider
+from omniosint.providers.nmap import NmapProvider
 from omniosint.providers.nvd import NvdProvider
 from omniosint.providers.onyphe import OnypheProvider
 from omniosint.providers.osv import OsvProvider
@@ -44,6 +46,7 @@ from omniosint.providers.reputation import AbuseIpdbProvider, GreyNoiseProvider
 from omniosint.providers.ripestat import RipeStatProvider
 from omniosint.providers.shodan import ShodanProvider
 from omniosint.providers.simulated import SimulatedProvider
+from omniosint.providers.snmp import SnmpProvider
 from omniosint.providers.virustotal import VirusTotalProvider
 from omniosint.providers.wayback import WaybackProvider
 from omniosint.providers.zoomeye import ZoomEyeProvider
@@ -84,6 +87,9 @@ BUILTIN_ADAPTERS: tuple[type[IntelligenceProvider], ...] = (
     OsvProvider,
     # Cloud attribution (Phase 8): the operators' own published ranges.
     *CLOUD_PROVIDERS,
+    # Authorised internal discovery (Phase 8): active, scope-gated, approved per job.
+    NmapProvider,
+    SnmpProvider,
 )
 
 STATUS_MESSAGES = {
@@ -217,6 +223,8 @@ class ProviderRegistry:
             status, message = "disabled", STATUS_MESSAGES["offline"]
         elif metadata.id in self._disabled:
             status, message = "disabled", STATUS_MESSAGES["disabled"]
+        elif (reason := adapter.unavailable_reason()) is not None:
+            status, message = "not_installed", reason
         elif missing:
             status, message = "not_configured", STATUS_MESSAGES["not_configured"]
         else:

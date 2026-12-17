@@ -1,0 +1,39 @@
+! Built for tests from the layout Cisco documents for "show cdp neighbors detail"
+! (IOS). It is not output captured from a device; the names and addresses are
+! examples (192.0.2.0/24 is reserved for documentation).
+core-sw1#show cdp neighbors detail
+-------------------------
+Device ID: access-sw2.example.net
+Entry address(es):
+  IP address: 192.0.2.12
+Platform: cisco WS-C2960X-48FPD-L,  Capabilities: Switch IGMP
+Interface: GigabitEthernet1/0/1,  Port ID (outgoing port): GigabitEthernet1/0/49
+Holdtime : 151 sec
+
+Version :
+Cisco IOS Software, C2960X Software (C2960X-UNIVERSALK9-M), Version 15.2(7)E8, RELEASE SOFTWARE (fc1)
+
+advertisement version: 2
+Native VLAN: 1
+Duplex: full
+Management address(es):
+  IP address: 192.0.2.12
+
+-------------------------
+Device ID: edge-r1
+Entry address(es):
+  IP address: 192.0.2.1
+Platform: Cisco ISR4331/K9,  Capabilities: Router Switch IGMP
+Interface: GigabitEthernet1/0/48,  Port ID (outgoing port): GigabitEthernet0/0/1
+Holdtime : 170 sec
+
+Version :
+Cisco IOS Software [Fuji], ISR Software (X86_64_LINUX_IOSD-UNIVERSALK9-M), Version 16.9.5, RELEASE SOFTWARE (fc1)
+
+advertisement version: 2
+Duplex: full
+Management address(es):
+  IP address: 192.0.2.1
+
+
+Total cdp entries displayed : 2

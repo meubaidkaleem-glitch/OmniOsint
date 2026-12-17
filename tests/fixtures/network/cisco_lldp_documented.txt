@@ -1,0 +1,43 @@
+! Built for tests from the layout Cisco documents for "show lldp neighbors detail"
+! (IOS). It is not output captured from a device; the names and addresses are
+! examples (192.0.2.0/24 is reserved for documentation).
+core-sw1#show lldp neighbors detail
+------------------------------------------------
+Local Intf: Gi1/0/1
+Chassis id: 0c11.6702.3b80
+Port id: Gi1/0/49
+Port Description: GigabitEthernet1/0/49
+System Name: access-sw2.example.net
+
+System Description: 
+Cisco IOS Software, C2960X Software (C2960X-UNIVERSALK9-M), Version 15.2(7)E8, RELEASE SOFTWARE (fc1)
+
+Time remaining: 101 seconds
+System Capabilities: B
+Enabled Capabilities: B
+Management Addresses:
+    IP: 192.0.2.12
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+------------------------------------------------
+Local Intf: Gi1/0/24
+Chassis id: 6c41.0e22.91aa
+Port id: 6c41.0e22.91aa
+Port Description - not advertised
+System Name - not advertised
+System Description - not advertised
+
+Time remaining: 3502 seconds
+System Capabilities - not advertised
+Enabled Capabilities - not advertised
+Management Addresses - not advertised
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+
+Total entries displayed: 2

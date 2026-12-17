@@ -91,10 +91,36 @@ class Capability:
     max_results: int = 500
     # Request options this capability accepts (by name); any other is dropped.
     options: frozenset[str] = frozenset()
+    # The ports an active capability contacts unless a "ports" option narrows
+    # them; the scope must permit every one (Phase 8).
+    ports: tuple[int, ...] = ()
 
     @property
     def active(self) -> bool:
         return self.operation is not Operation.LOOKUP
+
+
+MAX_PORTS = 1024
+
+
+def contacted_ports(capability: Capability, options: Mapping[str, Any]) -> tuple[int, ...]:
+    """The ports an active capability will contact with ``options``.
+
+    A capability that accepts a ``ports`` option contacts exactly the ports
+    listed there (validated); otherwise its declared ports. Raises
+    ``ValueError`` for a list that is not 1 to 1024 port numbers.
+    """
+    listed = options.get("ports") if "ports" in capability.options else None
+    if listed is None:
+        return capability.ports
+    if not isinstance(listed, list | tuple) or not 1 <= len(listed) <= MAX_PORTS:
+        raise ValueError(f"ports must be a list of 1 to {MAX_PORTS} port numbers")
+    ports: set[int] = set()
+    for item in listed:
+        if isinstance(item, bool) or not isinstance(item, int) or not 1 <= item <= 65535:
+            raise ValueError("every port must be a number from 1 to 65535")
+        ports.add(item)
+    return tuple(sorted(ports))
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,6 +273,11 @@ class IntelligenceProvider(ABC):
     def from_settings(cls, settings: Settings) -> Self:
         """The adapter for this installation. Override to read settings."""
         return cls()
+
+    def unavailable_reason(self) -> str | None:
+        """Why this adapter cannot run on this computer (a local tool that is not
+        installed), or ``None``. Checked whenever the provider's status is read."""
+        return None
 
     def not_applicable(self, indicator: Indicator, capability: Capability) -> str | None:
         """Why ``capability`` cannot help with this indicator, or ``None``.

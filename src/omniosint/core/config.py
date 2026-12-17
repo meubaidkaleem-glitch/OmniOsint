@@ -194,6 +194,22 @@ class DnsSettings(_Section):
         return self
 
 
+class DiscoverySettings(_Section):
+    """Authorised internal discovery (Phase 8). Every operation still needs an
+    approved scope and an approval for each job."""
+
+    # Where Nmap is; empty: looked up on the PATH. Never installed by OmniOSINT.
+    nmap_path: str | None = Field(default=None, max_length=1024)
+    # Nmap's --max-rate: probes per second, kept low so discovery stays gentle.
+    max_rate: int = Field(default=100, ge=1, le=10_000)
+    # How many addresses one job may cover.
+    max_host_addresses: int = Field(default=1024, ge=1, le=65_536)
+    max_port_scan_addresses: int = Field(default=256, ge=1, le=4096)
+    # SNMP: seconds to wait for each answer, and how often to ask again.
+    snmp_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
+    snmp_retries: int = Field(default=1, ge=0, le=5)
+
+
 class _MappingSource(PydanticBaseSettingsSource):
     """Feeds an already-loaded mapping into the settings pipeline."""
 
@@ -226,6 +242,7 @@ class Settings(BaseSettings):
     runtime: RuntimeSettings = Field(default_factory=RuntimeSettings)
     collection: CollectionSettings = Field(default_factory=CollectionSettings)
     dns: DnsSettings = Field(default_factory=DnsSettings)
+    discovery: DiscoverySettings = Field(default_factory=DiscoverySettings)
     cases: CaseSettings = Field(default_factory=CaseSettings)
 
     @classmethod

@@ -22,8 +22,8 @@ import fnmatch
 import ipaddress
 import json
 import sys
-from pathlib import Path
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -235,10 +235,12 @@ def trim_cloud(name: str, cassette: dict[str, Any]) -> None:
                     document[field] = _trim(
                         items,
                         address,
-                        lambda item: item.get("ip_prefix")
-                        or item.get("ipv6_prefix")
-                        or item.get("ipv4Prefix")
-                        or item.get("ipv6Prefix"),
+                        lambda item: (
+                            item.get("ip_prefix")
+                            or item.get("ipv6_prefix")
+                            or item.get("ipv4Prefix")
+                            or item.get("ipv6Prefix")
+                        ),
                     )
             interaction["body_text"] = json.dumps(document, indent=1, ensure_ascii=False)
         elif name.startswith("cloud_oracle"):

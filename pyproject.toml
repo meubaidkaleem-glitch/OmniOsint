@@ -28,6 +28,7 @@ dependencies = [
     "argon2-cffi>=23.1",
     "asyncpg>=0.30",
     "cryptography>=44",
+    "defusedxml>=0.7.1",
     "dnspython>=2.7",
     "email-validator>=2.2",
     "fastapi>=0.115",
@@ -162,5 +163,5 @@ warn_unreachable = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["asyncpg.*", "argon2.*"]
+module = ["asyncpg.*", "argon2.*", "defusedxml.*"]
 ignore_missing_imports = true

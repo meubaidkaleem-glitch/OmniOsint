@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<!-- Nmap 7.94SVN scan initiated Thu Dec 17 17:39:52 2026 as: /usr/bin/nmap -sT -Pn -n -p 22,80,443,3389 -sV -&#45;version-light -&#45;max-retries 2 -&#45;host-timeout 300s -&#45;max-rate 100 -oX - -&#45;no-stylesheet 10.77.0.3 -->
+<nmaprun scanner="nmap" args="/usr/bin/nmap -sT -Pn -n -p 22,80,443,3389 -sV -&#45;version-light -&#45;max-retries 2 -&#45;host-timeout 300s -&#45;max-rate 100 -oX - -&#45;no-stylesheet 10.77.0.3" start="1797529192" startstr="Thu Dec 17 17:39:52 2026" version="7.94SVN" xmloutputversion="1.05">
+<scaninfo type="connect" protocol="tcp" numservices="4" services="22,80,443,3389"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<host starttime="1797529193" endtime="1797529219"><status state="up" reason="user-set" reason_ttl="0"/>
+<address addr="10.77.0.3" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="tcp" portid="22"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="ssh" method="table" conf="3"/></port>
+<port protocol="tcp" portid="80"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="http" product="SimpleHTTPServer" version="0.6" extrainfo="Python 3.13.18" method="probed" conf="10"><cpe>cpe:/a:python:simplehttpserver:0.6</cpe></service></port>
+<port protocol="tcp" portid="443"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="https" method="table" conf="3"/></port>
+<port protocol="tcp" portid="3389"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="ms-wbt-server" method="table" conf="3"/></port>
+</ports>
+<times srtt="88" rttvar="2121" to="100000"/>
+</host>
+<runstats><finished time="1797529219" timestr="Thu Dec 17 17:40:19 2026" summary="Nmap done at Thu Dec 17 17:40:19 2026; 1 IP address (1 host up) scanned in 26.28 seconds" elapsed="26.28" exit="success"/><hosts up="1" down="0" total="1"/>
+</runstats>
+</nmaprun>

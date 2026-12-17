@@ -32,7 +32,7 @@ import csv
 import io
 import ipaddress
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
@@ -74,9 +74,6 @@ class PublishedRange:
     network: IPNetwork
     details: dict[str, Any]
     pointer: str
-
-
-Parser = Callable[[list[RawPage]], tuple[list[PublishedRange], dict[str, Any]]]
 
 
 def _network(value: Any) -> IPNetwork | None:
@@ -211,7 +208,9 @@ def parse_cloudflare(pages: list[RawPage]) -> tuple[list[PublishedRange], dict[s
     for page_index, line_index, line in _lines(pages):
         network = _network(line)
         if network is None:
-            raise ProviderMalformedResponse("The Cloudflare range list has a line that is not a range.")
+            raise ProviderMalformedResponse(
+                "The Cloudflare range list has a line that is not a range."
+            )
         found.append(PublishedRange(network, {}, f"/pages/{page_index}/lines/{line_index}"))
     if not found:
         raise ProviderMalformedResponse("The Cloudflare range lists are empty.")
@@ -287,11 +286,11 @@ class PublishedRangesProvider(IntelligenceProvider):
 
     operator: ClassVar[str]
     urls: ClassVar[tuple[str, ...]]
-    parser: ClassVar[Parser]
-    content_kind: ClassVar[str] = "json"
-    capability_spec: ClassVar[Capability]
     # Downloaded lists, by provider, shared by the lookups of this process.
     _lists: ClassVar[dict[str, tuple[float, tuple[RawPage, ...]]]] = {}
+
+    def parse(self, pages: list[RawPage]) -> tuple[list[PublishedRange], dict[str, Any]]:
+        raise NotImplementedError
 
     def not_applicable(self, indicator: Indicator, capability: Capability) -> str | None:
         try:
@@ -322,10 +321,13 @@ class PublishedRangesProvider(IntelligenceProvider):
         self, indicator: Indicator, capability: Capability, raw: RawResult
     ) -> list[Observation]:
         address: IPAddress = ipaddress.ip_address(indicator.value)
-        ranges, published = type(self).parser(list(raw.pages))
+        ranges, published = self.parse(list(raw.pages))
         matches = sorted(
-            (item for item in ranges if item.network.version == address.version
-             and address in item.network),
+            (
+                item
+                for item in ranges
+                if item.network.version == address.version and address in item.network
+            ),
             key=lambda item: item.network.prefixlen,
             reverse=True,
         )
@@ -374,7 +376,7 @@ class PublishedRangesProvider(IntelligenceProvider):
     async def health_check(self, context: CollectionContext) -> HealthResult:
         try:
             pages = await self._pages(context)
-            ranges, _published = type(self).parser(list(pages))
+            ranges, _published = self.parse(list(pages))
         except ProviderError as error:
             return HealthResult(status="failed", detail=error.message)
         return HealthResult(
@@ -411,7 +413,10 @@ DIGITALOCEAN = _capability("digitalocean_ip_ranges", "DigitalOcean")
 class AwsRangesProvider(PublishedRangesProvider):
     operator = "Amazon Web Services"
     urls = ("https://ip-ranges.amazonaws.com/ip-ranges.json",)
-    parser = staticmethod(parse_aws)
+
+    def parse(self, pages: list[RawPage]) -> tuple[list[PublishedRange], dict[str, Any]]:
+        return parse_aws(pages)
+
     metadata = _metadata(
         "aws_ip_ranges",
         "AWS IP address ranges",
@@ -425,7 +430,10 @@ class AwsRangesProvider(PublishedRangesProvider):
 class GoogleCloudRangesProvider(PublishedRangesProvider):
     operator = "Google Cloud"
     urls = ("https://www.gstatic.com/ipranges/cloud.json",)
-    parser = staticmethod(parse_google_cloud)
+
+    def parse(self, pages: list[RawPage]) -> tuple[list[PublishedRange], dict[str, Any]]:
+        return parse_google_cloud(pages)
+
     metadata = _metadata(
         "google_cloud_ip_ranges",
         "Google Cloud IP address ranges",
@@ -439,7 +447,10 @@ class GoogleCloudRangesProvider(PublishedRangesProvider):
 class OracleCloudRangesProvider(PublishedRangesProvider):
     operator = "Oracle Cloud Infrastructure"
     urls = ("https://docs.oracle.com/en-us/iaas/tools/public_ip_ranges.json",)
-    parser = staticmethod(parse_oracle)
+
+    def parse(self, pages: list[RawPage]) -> tuple[list[PublishedRange], dict[str, Any]]:
+        return parse_oracle(pages)
+
     metadata = _metadata(
         "oracle_cloud_ip_ranges",
         "Oracle Cloud IP address ranges",
@@ -453,7 +464,10 @@ class OracleCloudRangesProvider(PublishedRangesProvider):
 class CloudflareRangesProvider(PublishedRangesProvider):
     operator = "Cloudflare"
     urls = ("https://www.cloudflare.com/ips-v4", "https://www.cloudflare.com/ips-v6")
-    parser = staticmethod(parse_cloudflare)
+
+    def parse(self, pages: list[RawPage]) -> tuple[list[PublishedRange], dict[str, Any]]:
+        return parse_cloudflare(pages)
+
     metadata = _metadata(
         "cloudflare_ip_ranges",
         "Cloudflare IP address ranges",
@@ -468,7 +482,10 @@ class CloudflareRangesProvider(PublishedRangesProvider):
 class FastlyRangesProvider(PublishedRangesProvider):
     operator = "Fastly"
     urls = ("https://api.fastly.com/public-ip-list",)
-    parser = staticmethod(parse_fastly)
+
+    def parse(self, pages: list[RawPage]) -> tuple[list[PublishedRange], dict[str, Any]]:
+        return parse_fastly(pages)
+
     metadata = _metadata(
         "fastly_ip_ranges",
         "Fastly IP address ranges",
@@ -483,7 +500,10 @@ class FastlyRangesProvider(PublishedRangesProvider):
 class DigitalOceanRangesProvider(PublishedRangesProvider):
     operator = "DigitalOcean"
     urls = ("https://www.digitalocean.com/geo/google.csv",)
-    parser = staticmethod(parse_geofeed)
+
+    def parse(self, pages: list[RawPage]) -> tuple[list[PublishedRange], dict[str, Any]]:
+        return parse_geofeed(pages)
+
     metadata = _metadata(
         "digitalocean_ip_ranges",
         "DigitalOcean geofeed",

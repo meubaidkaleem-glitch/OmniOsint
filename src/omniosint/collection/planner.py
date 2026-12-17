@@ -30,7 +30,13 @@ from omniosint.core.config import CollectionSettings
 from omniosint.core.timeutil import isoformat
 from omniosint.database.models import CollectionJob, CollectionResult
 from omniosint.indicators.types import MODULES_BY_ID, TYPE_INFO
-from omniosint.providers.base import Capability, CostKind, Indicator, Operation
+from omniosint.providers.base import (
+    Capability,
+    CostKind,
+    Indicator,
+    Operation,
+    contacted_ports,
+)
 from omniosint.providers.manager import call_key
 from omniosint.providers.registry import STATUS_MESSAGES, ProviderRegistry, ProviderState
 from omniosint.scopes.manager import ScopeView, evaluate
@@ -77,6 +83,8 @@ class PlanStep:
     cached_result_id: str | None = None
     cache_fresh_until: str | None = None
     scope_decision: dict[str, Any] | None = None
+    # The ports an active step contacts (checked against the scope).
+    ports: tuple[int, ...] | None = None
 
     @property
     def selected(self) -> bool:
@@ -344,7 +352,17 @@ class Planner:
                     "Active operation: it contacts the target. "
                     "Choose active mode and an approved scope.",
                 )
-            decision = evaluate(Operation(capability.operation), target, scope, now=now)
+            try:
+                ports = contacted_ports(
+                    capability,
+                    options_for_provider(options, metadata.simulated, capability.options),
+                )
+            except ValueError as error:
+                return step("blocked", f"Invalid ports: {error}.")
+            base["ports"] = ports
+            decision = evaluate(
+                Operation(capability.operation), target, scope, now=now, ports=ports
+            )
             if not decision.allowed:
                 return step("blocked", decision.reason, scope_decision=decision.as_dict())
         paid = not capability.cost.is_free

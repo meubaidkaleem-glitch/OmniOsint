@@ -129,7 +129,9 @@ CASES: list[tuple[type[IntelligenceProvider], Capability, str, str, str, dict[st
 ]
 
 
-@pytest.mark.parametrize(("adapter", "capability", "cassette", "address", "prefix", "details"), CASES)
+@pytest.mark.parametrize(
+    ("adapter", "capability", "cassette", "address", "prefix", "details"), CASES
+)
 async def test_published_range_attributes_the_operator_not_a_customer(
     adapter: type[IntelligenceProvider],
     capability: Capability,

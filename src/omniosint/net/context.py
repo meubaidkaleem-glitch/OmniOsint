@@ -28,6 +28,8 @@ from omniosint.indicators.types import EntityType
 from omniosint.net.addresses import AddressScope, classify_address, classify_network
 
 CONTEXT_SEPARATOR = "@"
+# The key in ``Indicator.details`` that carries an active job's network context.
+NETWORK_CONTEXT = "network_context"
 _CONTEXT = re.compile(r"^scope:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 # Devices exist only inside a network; their keys always carry a context.

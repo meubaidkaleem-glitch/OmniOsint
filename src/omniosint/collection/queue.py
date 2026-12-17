@@ -24,6 +24,11 @@ from omniosint.database.models.collection import FINISHED_JOB_STATUSES
 from omniosint.providers.errors import ProviderError, WorkerLost
 
 
+def job_ports(job: CollectionJob) -> tuple[int, ...]:
+    """The ports an active job contacts, as planned (checked against the scope)."""
+    return tuple(int(port) for port in job.options.get("ports") or ())
+
+
 def add_event(
     session: AsyncSession,
     job_id: uuid.UUID,

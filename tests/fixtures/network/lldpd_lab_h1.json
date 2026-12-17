@@ -1,0 +1,203 @@
+{
+  "local-chassis": {
+    "chassis": {
+      "lab-h1": {
+        "id": {
+          "type": "mac",
+          "value": "02:77:00:00:00:03"
+        },
+        "descr": "OmniOSINT test lab host",
+        "mgmt-ip": "10.77.0.3",
+        "mgmt-iface": "2",
+        "capability": [
+          {
+            "type": "Bridge",
+            "enabled": false
+          },
+          {
+            "type": "Router",
+            "enabled": false
+          },
+          {
+            "type": "Wlan",
+            "enabled": false
+          },
+          {
+            "type": "Station",
+            "enabled": true
+          }
+        ]
+      }
+    }
+  }
+}
+
+{
+  "lldp": {
+    "interface": [
+      {
+        "eth0": {
+          "via": "LLDP",
+          "rid": "1",
+          "age": "0 day, 00:06:35",
+          "chassis": {
+            "lab-r1": {
+              "id": {
+                "type": "mac",
+                "value": "02:77:00:00:00:02"
+              },
+              "descr": "OmniOSINT test lab router",
+              "mgmt-ip": "10.77.0.2",
+              "mgmt-iface": "2",
+              "capability": [
+                {
+                  "type": "Bridge",
+                  "enabled": false
+                },
+                {
+                  "type": "Router",
+                  "enabled": true
+                },
+                {
+                  "type": "Wlan",
+                  "enabled": false
+                },
+                {
+                  "type": "Station",
+                  "enabled": false
+                }
+              ]
+            }
+          },
+          "port": {
+            "id": {
+              "type": "mac",
+              "value": "02:77:00:00:00:02"
+            },
+            "descr": "eth0",
+            "ttl": "120",
+            "auto-negotiation": {
+              "supported": false,
+              "enabled": false,
+              "current": "10GbaseT - Four-pair Category 6A or better, full duplex mode only"
+            }
+          },
+          "lldp-med": {
+            "device-type": "Network Connectivity Device",
+            "capability": [
+              {
+                "type": "Capabilities",
+                "available": true
+              },
+              {
+                "type": "Policy",
+                "available": true
+              },
+              {
+                "type": "Location",
+                "available": true
+              },
+              {
+                "type": "MDI/PSE",
+                "available": true
+              },
+              {
+                "type": "MDI/PD",
+                "available": true
+              },
+              {
+                "type": "Inventory",
+                "available": true
+              }
+            ],
+            "inventory": {
+              "software": "6.18.44-fc-v2771"
+            }
+          }
+        }
+      },
+      {
+        "h1-r1": {
+          "via": "LLDP",
+          "rid": "1",
+          "age": "0 day, 00:06:35",
+          "chassis": {
+            "lab-r1": {
+              "id": {
+                "type": "mac",
+                "value": "02:77:00:00:00:02"
+              },
+              "descr": "OmniOSINT test lab router",
+              "mgmt-ip": "10.77.0.2",
+              "mgmt-iface": "2",
+              "capability": [
+                {
+                  "type": "Bridge",
+                  "enabled": false
+                },
+                {
+                  "type": "Router",
+                  "enabled": true
+                },
+                {
+                  "type": "Wlan",
+                  "enabled": false
+                },
+                {
+                  "type": "Station",
+                  "enabled": false
+                }
+              ]
+            }
+          },
+          "port": {
+            "id": {
+              "type": "mac",
+              "value": "02:77:01:00:00:01"
+            },
+            "descr": "r1-h1",
+            "ttl": "120",
+            "auto-negotiation": {
+              "supported": false,
+              "enabled": false,
+              "current": "10GbaseT - Four-pair Category 6A or better, full duplex mode only"
+            }
+          },
+          "lldp-med": {
+            "device-type": "Network Connectivity Device",
+            "capability": [
+              {
+                "type": "Capabilities",
+                "available": true
+              },
+              {
+                "type": "Policy",
+                "available": true
+              },
+              {
+                "type": "Location",
+                "available": true
+              },
+              {
+                "type": "MDI/PSE",
+                "available": true
+              },
+              {
+                "type": "MDI/PD",
+                "available": true
+              },
+              {
+                "type": "Inventory",
+                "available": true
+              }
+            ],
+            "inventory": {
+              "software": "6.18.44-fc-v2771"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
+

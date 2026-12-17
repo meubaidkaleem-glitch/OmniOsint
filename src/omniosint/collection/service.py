@@ -173,6 +173,7 @@ async def submit(
                 ),
                 "force_refresh": options.force_refresh,
                 "operation": step.operation,
+                **({"ports": list(step.ports)} if step.ports else {}),
                 "indicator": {
                     "display": indicator.display,
                     "entity_type": indicator.entity_type.value if indicator.entity_type else None,
@@ -240,6 +241,7 @@ async def approve_job(
             target_for(IndicatorType(job.indicator_type), job.indicator_value),
             scope,
             now=utcnow(),
+            ports=queue.job_ports(job),
         )
         details["scope"] = decision.as_dict()
         if not decision.allowed:

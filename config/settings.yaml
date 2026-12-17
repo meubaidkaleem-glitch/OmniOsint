@@ -109,6 +109,20 @@ dns:
   doh_url: null
   timeout_seconds: 5
 
+discovery:
+  # Authorised internal discovery (Nmap, SNMP). Each job still needs an approved
+  # scope that covers its targets and ports, and someone to approve it.
+  # Where Nmap is installed; null: looked up on the PATH. OmniOSINT never installs it.
+  nmap_path: null
+  # Probes per second Nmap may send (its --max-rate).
+  max_rate: 100
+  # Addresses one job may cover: host discovery, and port scans.
+  max_host_addresses: 1024
+  max_port_scan_addresses: 256
+  # SNMP: seconds to wait for each answer, and how many times to ask again.
+  snmp_timeout_seconds: 3
+  snmp_retries: 1
+
 cases:
   # A deleted investigation can be restored for this many days. Then the
   # housekeeping job purges it: its notes, findings, indicators, members and
