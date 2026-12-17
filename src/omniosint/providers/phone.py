@@ -31,6 +31,7 @@ from omniosint.providers.base import (
     RateLimit,
     RawPage,
     RawResult,
+    RelatedEntity,
 )
 from omniosint.providers.common import compact
 from omniosint.providers.errors import ProviderMalformedResponse, ProviderRejectedInput
@@ -116,7 +117,7 @@ class PhoneNumberProvider(IntelligenceProvider):
         id="libphonenumber",
         name="libphonenumber",
         category="phone",
-        version="1.0",
+        version="1.1",
         description=(
             "Google's phone number library, run locally: validation, formatting, "
             "number type and range metadata. Nothing leaves this computer."
@@ -177,12 +178,27 @@ class PhoneNumberProvider(IntelligenceProvider):
                 "Not a valid number for its country's numbering plan: it may be unallocated, "
                 "reserved (for example for drama), or mistyped."
             )
+        # The carrier the number's range was allocated to: a candidate link to an
+        # organisation, since numbers are ported between carriers.
+        carrier_name = attributes.get("range_carrier") if attributes["valid"] else None
+        related = (
+            (
+                RelatedEntity(
+                    type=EntityType.ORGANIZATION,
+                    value=str(carrier_name),
+                    relation="number_range_holder",
+                ),
+            )
+            if carrier_name
+            else ()
+        )
         return [
             Observation(
                 kind="phone.metadata",
                 entity_type=EntityType.PHONE,
                 entity_value=str(document.get("e164") or indicator.value),
                 attributes=attributes,
+                related=related,
                 raw_pointer="/pages/0",
                 original={"library_version": document.get("library_version")},
             )

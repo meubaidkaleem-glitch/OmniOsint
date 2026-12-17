@@ -383,6 +383,7 @@ class EntityOut(_Out):
     first_observed_at: datetime | None
     last_observed_at: datetime | None
     is_simulated: bool
+    merged_into_id: uuid.UUID | None = None
     created_at: datetime
 
     @computed_field  # type: ignore[prop-decorator]

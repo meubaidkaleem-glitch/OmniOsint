@@ -328,6 +328,7 @@ async def test_roles_listing(client: httpx.AsyncClient, admin: ApiUser):
         "collection:run",
         "evidence:read",
         "evidence:review",
+        "entities:resolve",
         "scopes:read",
         "cases:read",
         "cases:create",

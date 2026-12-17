@@ -34,6 +34,8 @@ class Permission(StrEnum):
     CASES_MANAGE_ALL = "cases:manage_all"
     CASES_DELETE = "cases:delete"
     EVIDENCE_REVIEW = "evidence:review"
+    ENTITIES_RESOLVE = "entities:resolve"
+    SOURCES_ASSESS = "sources:assess"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -67,7 +69,14 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.CASES_DELETE: (
         "Delete investigations (they are purged after the retention period) and restore them."
     ),
-    Permission.EVIDENCE_REVIEW: "Record verification reviews of evidence.",
+    Permission.EVIDENCE_REVIEW: (
+        "Record verification reviews of evidence, and decisions and confidence assessments "
+        "of relationships."
+    ),
+    Permission.ENTITIES_RESOLVE: (
+        "Propose, merge and unmerge entities that are the same thing (affects every case)."
+    ),
+    Permission.SOURCES_ASSESS: "Assess how reliable an evidence source is.",
 }
 
 
@@ -101,6 +110,7 @@ BUILTIN_ROLES: tuple[RoleDefinition, ...] = (
                 Permission.COLLECTION_RUN,
                 Permission.EVIDENCE_READ,
                 Permission.EVIDENCE_REVIEW,
+                Permission.ENTITIES_RESOLVE,
                 Permission.SCOPES_READ,
                 Permission.CASES_READ,
                 Permission.CASES_CREATE,

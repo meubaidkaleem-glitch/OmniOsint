@@ -24,6 +24,7 @@ from omniosint.api.routers.v1 import (
     collection,
     dashboard,
     evidence,
+    graph,
     intelligence,
     investigations,
     providers,
@@ -194,6 +195,7 @@ def create_app(
     v1.include_router(investigations.router)
     v1.include_router(intelligence.router)
     v1.include_router(software.router)
+    v1.include_router(graph.router)
     app.include_router(v1)
 
     if resolved_settings.server.serve_frontend:

@@ -23,6 +23,7 @@ from omniosint.cli import (
     case_commands,
     collection_commands,
     db_commands,
+    graph_commands,
     intel_commands,
     providers_commands,
     software_commands,
@@ -73,6 +74,7 @@ collection_commands.register(app)
 case_commands.register(app)
 intel_commands.register(app)
 software_commands.register(app)
+graph_commands.register(app)
 
 
 def _version_callback(value: bool) -> None:
@@ -321,11 +323,9 @@ def export_openapi(
 # --------------------------------------------------------------------------- planned
 reports_app = typer.Typer(help="Reports (Phase 13).", no_args_is_help=True)
 report_app = typer.Typer(help="Report generation (Phase 13).", no_args_is_help=True)
-graph_app = typer.Typer(help="Relationship graph (Phase 7).", no_args_is_help=True)
 monitoring_app = typer.Typer(help="Monitoring and alerts (Phase 11).", no_args_is_help=True)
 app.add_typer(reports_app, name="reports", rich_help_panel=PLANNED_PANEL)
 app.add_typer(report_app, name="report", rich_help_panel=PLANNED_PANEL)
-app.add_typer(graph_app, name="graph", rich_help_panel=PLANNED_PANEL)
 app.add_typer(monitoring_app, name="monitoring", rich_help_panel=PLANNED_PANEL)
 
 
@@ -342,15 +342,6 @@ def report_generate(
 ) -> None:
     """Generate a report for a case (Phase 13)."""
     planned("Report generation", 13)
-
-
-@graph_app.command("export")
-def graph_export(
-    case: Annotated[str | None, typer.Option("--case", help="Case identifier.")] = None,
-    output_format: Annotated[str, typer.Option("--format", help="graphml, json ...")] = "graphml",
-) -> None:
-    """Export a case graph (Phase 7)."""
-    planned("Graph export", 7)
 
 
 @monitoring_app.command("list")

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import ColumnElement, Text, cast, delete, func, or_, select, update
+from sqlalchemy import ColumnElement, Text, cast, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,6 +35,7 @@ from omniosint.database.models import (
     InvestigationEvidence,
     InvestigationMember,
     InvestigationScope,
+    Relationship,
     Scope,
     User,
 )
@@ -576,6 +577,14 @@ async def purge_due_cases(session: AsyncSession, *, now: datetime | None = None)
         .all()
     )
     for case in due:
+        # The case's own assertions of relationships go with it (and their
+        # decisions, which the append-only guard lets this purge remove).
+        await session.execute(text("SET LOCAL omniosint.evidence_purge = 'on'"))
+        await session.execute(
+            delete(Relationship).where(
+                Relationship.origin == "analyst", Relationship.investigation_id == case.id
+            )
+        )
         record(
             session,
             action="case.purged",

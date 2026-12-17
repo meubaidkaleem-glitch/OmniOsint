@@ -1243,6 +1243,307 @@ Requires permission: `evidence:read`
 
 Responses: `200` `SourceList`, `401` `ErrorResponse`, `403` `ErrorResponse`
 
+### `PUT /api/v1/sources/{source_id}/reliability`
+
+**Assess a source's reliability**
+
+Records how reliable the source is, with the reason, kept with its history. Relationship confidence reports it; nothing is scored from it.
+
+Requires permission: `sources:assess`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `source_id` | path | yes |  |
+
+Request body: `ReliabilityIn`
+
+Responses: `200` `SourceOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+## graph
+
+### `GET /api/v1/graph/relation-types`
+
+**Relationship types and statuses**
+
+What each relationship type means, read in both directions.
+
+Requires permission: `cases:read`
+
+Responses: `200` `RelationTypeList`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/graph/investigations/{case}`
+
+**The investigation's graph**
+
+The case's entities (its indicators and attached evidence) and the relationships between them and their neighbours, `depth` relationships out. Each edge says whether it is derived, a candidate, observed, supported by independent sources, or reviewed.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `depth` | query | no | Relationships out. |
+| `scope` | query | no | case: only evidence attached to the case; visible: all evidence you may see. |
+| `entity_types` | query | no |  |
+| `relation_types` | query | no |  |
+| `statuses` | query | no |  |
+| `include_rejected` | query | no |  |
+| `include_derived` | query | no |  |
+| `include_simulated` | query | no |  |
+| `since` | query | no |  |
+| `until` | query | no |  |
+| `min_sources` | query | no |  |
+| `max_nodes` | query | no |  |
+
+Responses: `200` `GraphOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/graph/investigations/{case}/export`
+
+**Export the investigation's graph**
+
+JSON, GraphML, or the nodes or edges as CSV. Exports are audited.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `format` | query | no |  |
+| `depth` | query | no | Relationships out. |
+| `scope` | query | no | case: only evidence attached to the case; visible: all evidence you may see. |
+| `entity_types` | query | no |  |
+| `relation_types` | query | no |  |
+| `statuses` | query | no |  |
+| `include_rejected` | query | no |  |
+| `include_derived` | query | no |  |
+| `include_simulated` | query | no |  |
+| `since` | query | no |  |
+| `until` | query | no |  |
+| `min_sources` | query | no |  |
+| `max_nodes` | query | no |  |
+
+Responses: `200`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/graph/investigations/{case}/relationships/{relationship_id}`
+
+**A relationship in the investigation**
+
+The edge, the evidence behind it, the cases' assertions of it, its review history and its confidence, dimension by dimension.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `relationship_id` | path | yes |  |
+
+Responses: `200` `RelationshipDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/graph/investigations/{case}/relationships`
+
+**Assert a relationship**
+
+An analyst's hypothesis, recorded in this case: it is a candidate until reviewed as verified against evidence.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `AssertIn`
+
+Responses: `201` `AssertOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/graph/investigations/{case}/relationships/{relationship_id}/reviews`
+
+**Review a relationship**
+
+Record verified, conflicting, rejected or needs_review (or cleared, to return to what the evidence says). Verified needs cited evidence that was itself reviewed as verified. Needs evidence:review and an editor role.
+
+Requires permission: `evidence:review`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `relationship_id` | path | yes |  |
+
+Request body: `RelationshipReviewIn`
+
+Responses: `201` array of `RelationshipReviewOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/graph/investigations/{case}/relationships/{relationship_id}/confidence`
+
+**Assess one confidence dimension of a relationship**
+
+Kept with its history next to the computed value; never blended into a score.
+
+Requires permission: `evidence:review`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `relationship_id` | path | yes |  |
+
+Request body: `AssessIn`
+
+Responses: `204`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/graph/investigations/{case}/candidates`
+
+**Possible duplicate entities in the investigation**
+
+Pairs of the case's entities that may be the same thing, awaiting review. The identifier rules run first when you may resolve entities.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Responses: `200` `MergeCandidateList`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/graph/investigations/{case}/candidates`
+
+**Propose that two entities are the same**
+
+Requires permission: `entities:resolve`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `ProposeIn`
+
+Responses: `201` `MergeCandidateOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/graph/investigations/{case}/candidates/{candidate_id}/decision`
+
+**Merge or reject a candidate pair**
+
+A merge needs a rationale and evidence about the entities (unless an identifier rule found the pair); names, usernames, images and locations need evidence reviewed as verified. Merges apply in every case and can be undone.
+
+Requires permission: `entities:resolve`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `candidate_id` | path | yes |  |
+
+Request body: `DecideIn`
+
+Responses: `200` `MergeCandidateOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/graph/investigations/{case}/entities/{entity_id}/unmerge`
+
+**Separate a merged entity again**
+
+Requires permission: `entities:resolve`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `entity_id` | path | yes |  |
+
+Request body: `UnmergeIn`
+
+Responses: `200` `UnmergeOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/graph/investigations/{case}/snapshots`
+
+**Saved graph snapshots**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Responses: `200` `SnapshotList`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/graph/investigations/{case}/snapshots`
+
+**Save the graph as a snapshot**
+
+Keeps the graph as it is now, with the filters used and the layout.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+
+Request body: `SnapshotIn`
+
+Responses: `201` `SnapshotOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/graph/snapshots/{snapshot_id}`
+
+**A saved graph snapshot**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `snapshot_id` | path | yes |  |
+
+Responses: `200` `SnapshotDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/graph/entities/{entity_id}`
+
+**An entity's neighbourhood**
+
+Relationships around one entity, from all the evidence you may see.
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `entity_id` | path | yes |  |
+| `depth` | query | no | Relationships out. |
+| `scope` | query | no | case: only evidence attached to the case; visible: all evidence you may see. |
+| `entity_types` | query | no |  |
+| `relation_types` | query | no |  |
+| `statuses` | query | no |  |
+| `include_rejected` | query | no |  |
+| `include_derived` | query | no |  |
+| `include_simulated` | query | no |  |
+| `since` | query | no |  |
+| `until` | query | no |  |
+| `min_sources` | query | no |  |
+| `max_nodes` | query | no |  |
+
+Responses: `200` `GraphOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/graph/paths`
+
+**Shortest paths between two entities**
+
+Up to five shortest paths, relationships read in either direction, at most `depth` (up to 6) relationships long. With `investigation`, only that case's evidence counts.
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `from` | query | yes |  |
+| `to` | query | yes |  |
+| `investigation` | query | no |  |
+| `max_depth` | query | no |  |
+| `depth` | query | no | Relationships out. |
+| `scope` | query | no | case: only evidence attached to the case; visible: all evidence you may see. |
+| `entity_types` | query | no |  |
+| `relation_types` | query | no |  |
+| `statuses` | query | no |  |
+| `include_rejected` | query | no |  |
+| `include_derived` | query | no |  |
+| `include_simulated` | query | no |  |
+| `since` | query | no |  |
+| `until` | query | no |  |
+| `min_sources` | query | no |  |
+| `max_nodes` | query | no |  |
+
+Responses: `200` `PathOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
 ## scopes
 
 ### `GET /api/v1/scopes`

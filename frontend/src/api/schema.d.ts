@@ -557,6 +557,282 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/graph/entities/{entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An entity's neighbourhood
+         * @description Relationships around one entity, from all the evidence you may see.
+         */
+        get: operations["entity_graph_api_v1_graph_entities__entity_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/investigations/{case}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The investigation's graph
+         * @description The case's entities (its indicators and attached evidence) and the relationships between them and their neighbours, `depth` relationships out. Each edge says whether it is derived, a candidate, observed, supported by independent sources, or reviewed.
+         */
+        get: operations["case_graph_api_v1_graph_investigations__case__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/investigations/{case}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Possible duplicate entities in the investigation
+         * @description Pairs of the case's entities that may be the same thing, awaiting review. The identifier rules run first when you may resolve entities.
+         */
+        get: operations["case_candidates_api_v1_graph_investigations__case__candidates_get"];
+        put?: never;
+        /** Propose that two entities are the same */
+        post: operations["propose_merge_api_v1_graph_investigations__case__candidates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/investigations/{case}/candidates/{candidate_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge or reject a candidate pair
+         * @description A merge needs a rationale and evidence about the entities (unless an identifier rule found the pair); names, usernames, images and locations need evidence reviewed as verified. Merges apply in every case and can be undone.
+         */
+        post: operations["decide_merge_api_v1_graph_investigations__case__candidates__candidate_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/investigations/{case}/entities/{entity_id}/unmerge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Separate a merged entity again */
+        post: operations["unmerge_api_v1_graph_investigations__case__entities__entity_id__unmerge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/investigations/{case}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export the investigation's graph
+         * @description JSON, GraphML, or the nodes or edges as CSV. Exports are audited.
+         */
+        get: operations["export_case_graph_api_v1_graph_investigations__case__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/investigations/{case}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assert a relationship
+         * @description An analyst's hypothesis, recorded in this case: it is a candidate until reviewed as verified against evidence.
+         */
+        post: operations["assert_relationship_api_v1_graph_investigations__case__relationships_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/investigations/{case}/relationships/{relationship_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A relationship in the investigation
+         * @description The edge, the evidence behind it, the cases' assertions of it, its review history and its confidence, dimension by dimension.
+         */
+        get: operations["relationship_detail_api_v1_graph_investigations__case__relationships__relationship_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/investigations/{case}/relationships/{relationship_id}/confidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assess one confidence dimension of a relationship
+         * @description Kept with its history next to the computed value; never blended into a score.
+         */
+        post: operations["assess_relationship_api_v1_graph_investigations__case__relationships__relationship_id__confidence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/investigations/{case}/relationships/{relationship_id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review a relationship
+         * @description Record verified, conflicting, rejected or needs_review (or cleared, to return to what the evidence says). Verified needs cited evidence that was itself reviewed as verified. Needs evidence:review and an editor role.
+         */
+        post: operations["review_relationship_api_v1_graph_investigations__case__relationships__relationship_id__reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/investigations/{case}/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved graph snapshots */
+        get: operations["list_snapshots_api_v1_graph_investigations__case__snapshots_get"];
+        put?: never;
+        /**
+         * Save the graph as a snapshot
+         * @description Keeps the graph as it is now, with the filters used and the layout.
+         */
+        post: operations["save_snapshot_api_v1_graph_investigations__case__snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shortest paths between two entities
+         * @description Up to five shortest paths, relationships read in either direction, at most `depth` (up to 6) relationships long. With `investigation`, only that case's evidence counts.
+         */
+        get: operations["paths_api_v1_graph_paths_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/relation-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Relationship types and statuses
+         * @description What each relationship type means, read in both directions.
+         */
+        get: operations["relation_types_api_v1_graph_relation_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graph/snapshots/{snapshot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A saved graph snapshot */
+        get: operations["get_snapshot_api_v1_graph_snapshots__snapshot_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/intelligence/modules": {
         parameters: {
             query?: never;
@@ -1544,6 +1820,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sources/{source_id}/reliability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Assess a source's reliability
+         * @description Records how reliable the source is, with the reason, kept with its history. Relationship confidence reports it; nothing is scored from it.
+         */
+        put: operations["assess_source_api_v1_sources__source_id__reliability_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/features": {
         parameters: {
             query?: never;
@@ -1748,6 +2044,93 @@ export interface components {
             verified_live: boolean;
             /** Version */
             version: string;
+        };
+        /** AliasOut */
+        AliasOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Type */
+            type: string;
+        };
+        /** AssertIn */
+        AssertIn: {
+            /** Note */
+            note: string;
+            /**
+             * Source Entity Id
+             * Format: uuid
+             */
+            source_entity_id: string;
+            /**
+             * Target Entity Id
+             * Format: uuid
+             */
+            target_entity_id: string;
+            /** Type */
+            type: string;
+        };
+        /** AssertOut */
+        AssertOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+        };
+        /** AssertionOut */
+        AssertionOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Id */
+            id: string;
+            /** Investigation Id */
+            investigation_id: string | null;
+            /** Note */
+            note: string | null;
+        };
+        /** AssessIn */
+        AssessIn: {
+            /**
+             * Dimension
+             * @enum {string}
+             */
+            dimension: "source_reliability" | "identity_match" | "relationship" | "factual_verification" | "freshness" | "completeness";
+            /** Rationale */
+            rationale: string;
+            /**
+             * Value
+             * @enum {string}
+             */
+            value: "high" | "medium" | "low" | "unknown";
+        };
+        /** AssessmentOut */
+        AssessmentOut: {
+            /** Assessed At */
+            assessed_at: string | null;
+            /** Assessed By */
+            assessed_by: string | null;
+            /** Dimension */
+            dimension: string;
+            /** Label */
+            label: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "computed" | "analyst";
+            /** Rationale */
+            rationale: string;
+            /** Value */
+            value: string;
         };
         /** AttachIn */
         AttachIn: {
@@ -2217,6 +2600,13 @@ export interface components {
              */
             status: "ok" | "degraded" | "unavailable" | "not_configured";
         };
+        /** ConfidenceOut */
+        ConfidenceOut: {
+            /** Analyst */
+            analyst: components["schemas"]["AssessmentOut"][];
+            /** Computed */
+            computed: components["schemas"]["AssessmentOut"][];
+        };
         /** CountsOut */
         CountsOut: {
             /** Evidence */
@@ -2347,10 +2737,59 @@ export interface components {
              */
             recent_investigations?: components["schemas"]["CaseShortcut"][];
         };
+        /** DecideIn */
+        DecideIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "merge" | "reject";
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            /** Rationale */
+            rationale: string;
+            /** Survivor Id */
+            survivor_id?: string | null;
+        };
         /** DuplicateIn */
         DuplicateIn: {
             /** Title */
             title?: string | null;
+        };
+        /** EdgeEvidenceOut */
+        EdgeEvidenceOut: {
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /** Entity Id */
+            entity_id: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Observed At */
+            observed_at: string | null;
+            /** Simulated */
+            simulated: boolean;
+            /** Source Id */
+            source_id: string;
+            /** Source Url */
+            source_url: string | null;
+            /** Verification */
+            verification: string;
+        };
+        /** EndOut */
+        EndOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Type */
+            type: string;
         };
         /** EntityList */
         EntityList: {
@@ -2390,6 +2829,8 @@ export interface components {
             readonly label: string;
             /** Last Observed At */
             last_observed_at: string | null;
+            /** Merged Into Id */
+            merged_into_id?: string | null;
             /** Type */
             type: string;
         };
@@ -2692,6 +3133,143 @@ export interface components {
             title?: string | null;
             /** Vulnerability */
             vulnerability?: string | null;
+        };
+        /** GraphEdgeOut */
+        GraphEdgeOut: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "evidence" | "analyst" | "identifier";
+            /**
+             * Confirmed
+             * @description Verified by an analyst against verified evidence.
+             */
+            confirmed: boolean;
+            /** Decision */
+            decision: string | null;
+            /** Description */
+            description: string | null;
+            /** Evidence Count */
+            evidence_count: number;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** First Seen */
+            first_seen: string | null;
+            /**
+             * Id
+             * @description A relationship id, or `derived:...` for an identifier edge.
+             */
+            id: string;
+            /** Independent Sources */
+            independent_sources: number;
+            /** Inferred */
+            inferred: boolean;
+            /** Inverse Label */
+            inverse_label: string;
+            /** Label */
+            label: string;
+            /** Last Seen */
+            last_seen: string | null;
+            /** Reason */
+            reason: string;
+            /** Relationship Ids */
+            relationship_ids: string[];
+            /** Simulated */
+            simulated: boolean;
+            /** Source */
+            source: string;
+            /** Sources */
+            sources: string[];
+            /**
+             * Status
+             * @description derived, candidate, observed, supported, verified, needs_review, conflicting or rejected
+             */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Target */
+            target: string;
+            /** Type */
+            type: string;
+        };
+        /** GraphFiltersOut */
+        GraphFiltersOut: {
+            /** Entity Types */
+            entity_types: string[];
+            /** Include Derived */
+            include_derived: boolean;
+            /** Include Rejected */
+            include_rejected: boolean;
+            /** Min Independent Sources */
+            min_independent_sources: number;
+            /** Relation Types */
+            relation_types: string[];
+            /** Statuses */
+            statuses: string[];
+        };
+        /** GraphNodeOut */
+        GraphNodeOut: {
+            /** Aliases */
+            aliases: components["schemas"]["AliasOut"][];
+            /** Degree */
+            degree: number;
+            /** Depth */
+            depth: number;
+            /** First Seen */
+            first_seen: string | null;
+            /** Id */
+            id: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Last Seen */
+            last_seen: string | null;
+            /** Seed */
+            seed: boolean;
+            /** Simulated */
+            simulated: boolean;
+            /** Type */
+            type: string;
+            /** Type Label */
+            type_label: string;
+        };
+        /** GraphOut */
+        GraphOut: {
+            /** Edges */
+            edges: components["schemas"]["GraphEdgeOut"][];
+            filters: components["schemas"]["GraphFiltersOut"];
+            /** Nodes */
+            nodes: components["schemas"]["GraphNodeOut"][];
+            /** Notes */
+            notes: string[];
+            stats: components["schemas"]["GraphStatsOut"];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** GraphStatsOut */
+        GraphStatsOut: {
+            /** Components */
+            components: number;
+            /** Edge Statuses */
+            edge_statuses: {
+                [key: string]: number;
+            };
+            /** Edges */
+            edges: number;
+            /** Node Types */
+            node_types: {
+                [key: string]: number;
+            };
+            /** Nodes */
+            nodes: number;
+            /** Relation Types */
+            relation_types: {
+                [key: string]: number;
+            };
+            /** Simulated Nodes */
+            simulated_nodes: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3008,6 +3586,54 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** MergeCandidateEntityOut */
+        MergeCandidateEntityOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Type */
+            type: string;
+        };
+        /** MergeCandidateList */
+        MergeCandidateList: {
+            /** Can Resolve */
+            can_resolve: boolean;
+            /** Items */
+            items: components["schemas"]["MergeCandidateOut"][];
+        };
+        /** MergeCandidateOut */
+        MergeCandidateOut: {
+            a: components["schemas"]["MergeCandidateEntityOut"];
+            b: components["schemas"]["MergeCandidateEntityOut"];
+            /** Features */
+            features: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: string;
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            /** Proposed By */
+            proposed_by: string;
+            /** Rationale */
+            rationale: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Rule */
+            rule: string;
+            /** Rule Label */
+            rule_label: string;
+            /** Status */
+            status: string;
+            /** Survivor Id */
+            survivor_id: string | null;
+        };
         /** Metric */
         Metric: {
             /**
@@ -3152,6 +3778,19 @@ export interface components {
             must_change_password: boolean;
             /** New Password */
             new_password: string;
+        };
+        /** PathOut */
+        PathOut: {
+            /** Explored */
+            explored: number;
+            graph: components["schemas"]["GraphOut"];
+            /** Limited */
+            limited: boolean;
+            /**
+             * Paths
+             * @description Each path alternates node and edge ids, from the first entity to the second.
+             */
+            paths: string[][];
         };
         /** PermissionOut */
         PermissionOut: {
@@ -3338,6 +3977,21 @@ export interface components {
              */
             simulated_left_out: number;
         };
+        /** ProposeIn */
+        ProposeIn: {
+            /**
+             * Entity A Id
+             * Format: uuid
+             */
+            entity_a_id: string;
+            /**
+             * Entity B Id
+             * Format: uuid
+             */
+            entity_b_id: string;
+            /** Rationale */
+            rationale: string;
+        };
         /** ProviderCounts */
         ProviderCounts: {
             /** Available */
@@ -3448,6 +4102,87 @@ export interface components {
         ReasonIn: {
             /** Reason */
             reason?: string | null;
+        };
+        /** RelationTypeList */
+        RelationTypeList: {
+            /** Items */
+            items: components["schemas"]["RelationTypeOut"][];
+            /** Statuses */
+            statuses: {
+                [key: string]: string;
+            };
+        };
+        /** RelationTypeOut */
+        RelationTypeOut: {
+            /** Analyst */
+            analyst: boolean;
+            /** Description */
+            description: string | null;
+            /** Inferred */
+            inferred: boolean;
+            /** Inverse */
+            inverse: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Structural */
+            structural: boolean;
+        };
+        /** RelationshipDetailOut */
+        RelationshipDetailOut: {
+            /** Assertions */
+            assertions: components["schemas"]["AssertionOut"][];
+            confidence: components["schemas"]["ConfidenceOut"];
+            edge: components["schemas"]["GraphEdgeOut"];
+            /** Evidence */
+            evidence: components["schemas"]["EdgeEvidenceOut"][];
+            /** Reviews */
+            reviews: components["schemas"]["RelationshipReviewOut"][];
+            source: components["schemas"]["EndOut"];
+            target: components["schemas"]["EndOut"];
+        };
+        /** RelationshipReviewIn */
+        RelationshipReviewIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "verified" | "conflicting" | "rejected" | "needs_review" | "cleared";
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            /** Rationale */
+            rationale: string;
+        };
+        /** RelationshipReviewOut */
+        RelationshipReviewOut: {
+            /** Decision */
+            decision: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Id */
+            id: string;
+            /** Rationale */
+            rationale: string;
+            /** Relationship Id */
+            relationship_id: string;
+            /**
+             * Reviewed At
+             * Format: date-time
+             */
+            reviewed_at: string;
+            /** Reviewer */
+            reviewer: string;
+        };
+        /** ReliabilityIn */
+        ReliabilityIn: {
+            /** Rationale */
+            rationale: string;
+            /**
+             * Reliability
+             * @enum {string}
+             */
+            reliability: "unassessed" | "high" | "medium" | "low";
         };
         /** RequestDetailOut */
         RequestDetailOut: {
@@ -4033,6 +4768,109 @@ export interface components {
              */
             token_file?: string | null;
         };
+        /** SnapshotDetailOut */
+        SnapshotDetailOut: {
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Label */
+            created_by_label: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /** Label */
+            label: string;
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            };
+        };
+        /** SnapshotIn */
+        SnapshotIn: {
+            /**
+             * Case Only
+             * @default true
+             */
+            case_only: boolean;
+            /**
+             * Depth
+             * @default 1
+             */
+            depth: number;
+            /** Entity Types */
+            entity_types?: string[];
+            /**
+             * Include Derived
+             * @default true
+             */
+            include_derived: boolean;
+            /**
+             * Include Rejected
+             * @default false
+             */
+            include_rejected: boolean;
+            /**
+             * Include Simulated
+             * @default true
+             */
+            include_simulated: boolean;
+            /** Label */
+            label: string;
+            /** Positions */
+            positions?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Relation Types */
+            relation_types?: string[];
+            /** Statuses */
+            statuses?: string[];
+        };
+        /** SnapshotList */
+        SnapshotList: {
+            /** Items */
+            items: components["schemas"]["SnapshotOut"][];
+        };
+        /** SnapshotOut */
+        SnapshotOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Label */
+            created_by_label: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /** Label */
+            label: string;
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            };
+        };
         /** SourceList */
         SourceList: {
             /** Items */
@@ -4155,6 +4993,21 @@ export interface components {
         TimelineOut: {
             /** Items */
             items: components["schemas"]["TimelineItemOut"][];
+        };
+        /** UnmergeIn */
+        UnmergeIn: {
+            /** Rationale */
+            rationale: string;
+        };
+        /** UnmergeOut */
+        UnmergeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Merged Into Id */
+            merged_into_id: string | null;
         };
         /** UserCreate */
         UserCreate: {
@@ -6178,6 +7031,1073 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    entity_graph_api_v1_graph_entities__entity_id__get: {
+        parameters: {
+            query?: {
+                /** @description Relationships out. */
+                depth?: number;
+                /** @description case: only evidence attached to the case; visible: all evidence you may see. */
+                scope?: "case" | "visible";
+                entity_types?: string[] | null;
+                relation_types?: string[] | null;
+                statuses?: string[] | null;
+                include_rejected?: boolean;
+                include_derived?: boolean;
+                include_simulated?: boolean;
+                since?: string | null;
+                until?: string | null;
+                min_sources?: number;
+                max_nodes?: number;
+            };
+            header?: never;
+            path: {
+                entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    case_graph_api_v1_graph_investigations__case__get: {
+        parameters: {
+            query?: {
+                /** @description Relationships out. */
+                depth?: number;
+                /** @description case: only evidence attached to the case; visible: all evidence you may see. */
+                scope?: "case" | "visible";
+                entity_types?: string[] | null;
+                relation_types?: string[] | null;
+                statuses?: string[] | null;
+                include_rejected?: boolean;
+                include_derived?: boolean;
+                include_simulated?: boolean;
+                since?: string | null;
+                until?: string | null;
+                min_sources?: number;
+                max_nodes?: number;
+            };
+            header?: never;
+            path: {
+                case: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    case_candidates_api_v1_graph_investigations__case__candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeCandidateList"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_merge_api_v1_graph_investigations__case__candidates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeCandidateOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_merge_api_v1_graph_investigations__case__candidates__candidate_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case: string;
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeCandidateOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unmerge_api_v1_graph_investigations__case__entities__entity_id__unmerge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case: string;
+                entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnmergeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnmergeOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_case_graph_api_v1_graph_investigations__case__export_get: {
+        parameters: {
+            query?: {
+                format?: "json" | "graphml" | "nodes.csv" | "edges.csv";
+                /** @description Relationships out. */
+                depth?: number;
+                /** @description case: only evidence attached to the case; visible: all evidence you may see. */
+                scope?: "case" | "visible";
+                entity_types?: string[] | null;
+                relation_types?: string[] | null;
+                statuses?: string[] | null;
+                include_rejected?: boolean;
+                include_derived?: boolean;
+                include_simulated?: boolean;
+                since?: string | null;
+                until?: string | null;
+                min_sources?: number;
+                max_nodes?: number;
+            };
+            header?: never;
+            path: {
+                case: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/graphml+xml": unknown;
+                    "application/json": unknown;
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assert_relationship_api_v1_graph_investigations__case__relationships_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssertIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssertOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    relationship_detail_api_v1_graph_investigations__case__relationships__relationship_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case: string;
+                relationship_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationshipDetailOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assess_relationship_api_v1_graph_investigations__case__relationships__relationship_id__confidence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case: string;
+                relationship_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_relationship_api_v1_graph_investigations__case__relationships__relationship_id__reviews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case: string;
+                relationship_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelationshipReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationshipReviewOut"][];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_snapshots_api_v1_graph_investigations__case__snapshots_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotList"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_snapshot_api_v1_graph_investigations__case__snapshots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnapshotIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    paths_api_v1_graph_paths_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                investigation?: string | null;
+                max_depth?: number;
+                /** @description Relationships out. */
+                depth?: number;
+                /** @description case: only evidence attached to the case; visible: all evidence you may see. */
+                scope?: "case" | "visible";
+                entity_types?: string[] | null;
+                relation_types?: string[] | null;
+                statuses?: string[] | null;
+                include_rejected?: boolean;
+                include_derived?: boolean;
+                include_simulated?: boolean;
+                since?: string | null;
+                until?: string | null;
+                min_sources?: number;
+                max_nodes?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    relation_types_api_v1_graph_relation_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationTypeList"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_snapshot_api_v1_graph_snapshots__snapshot_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                snapshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotDetailOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -10089,6 +12009,68 @@ export interface operations {
             };
             /** @description Not permitted. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assess_source_api_v1_sources__source_id__reliability_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

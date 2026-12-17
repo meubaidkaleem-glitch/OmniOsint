@@ -1,0 +1,126 @@
+"""What each relationship type means.
+
+Providers name the relation of every entity an observation mentions
+(``RelatedEntity.relation``); analysts can assert a small set of their own.
+Each type has a reading in both directions, so an edge can be described from
+either end. Types not listed here are still shown, under their own name.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class RelationType:
+    name: str
+    label: str
+    inverse: str
+    # A provider's inference rather than something it observed: such an edge
+    # stays a candidate however many sources report it.
+    inferred: bool = False
+    analyst: bool = False
+    description: str = ""
+
+
+_TYPES = (
+    RelationType("resolves_to", "resolves to", "is resolved from"),
+    RelationType("resolved_to", "resolved to (historically)", "was resolved from"),
+    RelationType("alias_of", "is an alias of", "has the alias"),
+    RelationType("mail_exchanger", "has the mail exchanger", "is the mail exchanger of"),
+    RelationType("nameserver", "has the name server", "is a name server of"),
+    RelationType("reverse_dns", "has the reverse name", "is the reverse name of"),
+    RelationType("spf_include", "includes in SPF", "is included in the SPF of"),
+    RelationType("registrar", "is registered through", "is the registrar of"),
+    RelationType("registrant", "is registered to", "is the registrant of"),
+    RelationType("within_network", "is within the network", "contains"),
+    RelationType("network_holder", "is held by", "holds"),
+    RelationType("origin_as", "is routed by", "routes"),
+    RelationType("as_holder", "is held by", "holds the AS"),
+    RelationType("announced_in", "is announced in", "covers"),
+    RelationType("originated_by", "is originated by", "originates"),
+    RelationType("announces", "announces", "is announced by"),
+    RelationType("announced_by", "is announced by", "announces"),
+    RelationType("certificate", "has the certificate", "is a certificate of"),
+    RelationType("presented", "presented the certificate", "was presented by"),
+    RelationType("named_in_certificate", "shares a certificate with the name", "is named with"),
+    RelationType("shares_certificate", "shares a certificate with", "shares a certificate with"),
+    RelationType("subdomain_seen", "has the subdomain", "is a subdomain seen under"),
+    RelationType("found_for_domain", "was found for", "has the asset"),
+    RelationType(
+        "reported_vulnerability",
+        "may be vulnerable to",
+        "may affect",
+        inferred=True,
+        description=(
+            "A provider's inference from product and version banners; the vulnerability "
+            "is not verified."
+        ),
+    ),
+    RelationType(
+        "candidate_account",
+        "may have the account",
+        "may be an account of",
+        inferred=True,
+        description="The same username exists on the site; that does not show one owner.",
+    ),
+    RelationType("linked_from_profile", "links from its profile to", "is linked from the profile"),
+    RelationType("keybase_signed_proof", "has a signed proof at", "is a signed proof of"),
+    RelationType("affected_by", "is affected by", "affects"),
+    RelationType("affects", "affects", "is affected by"),
+    RelationType("found_in_sbom", "was found in the SBOM", "lists"),
+    RelationType("component", "has the component", "is a component of"),
+    RelationType("listed_in_sbom", "is listed in the SBOM", "lists"),
+    RelationType("depends_on", "depends on", "is a dependency of"),
+    RelationType(
+        "number_range_holder",
+        "is in a number range allocated to",
+        "was allocated the number range of",
+        inferred=True,
+        description=(
+            "The carrier the number's range was allocated to; the number may have been "
+            "ported to another carrier."
+        ),
+    ),
+    RelationType("observed_alongside", "was observed alongside", "was observed alongside"),
+    RelationType("probed_at", "was probed at", "was the probe target of"),
+    # Relationships that follow from the identifiers themselves.
+    RelationType(
+        "address_at",
+        "is an address at",
+        "receives mail for",
+        description="The domain of an email address.",
+    ),
+    RelationType(
+        "subdomain_of",
+        "is a subdomain of",
+        "has the subdomain",
+        description="A name under a registrable domain.",
+    ),
+    RelationType("hosted_at", "is hosted at", "hosts", description="The host of a URL."),
+    # Relationships analysts assert.
+    RelationType("associated_with", "is associated with", "is associated with", analyst=True),
+    RelationType("owned_by", "is owned by", "owns", analyst=True),
+    RelationType("operated_by", "is operated by", "operates", analyst=True),
+    RelationType("used_by", "is used by", "uses", analyst=True),
+    RelationType("contact_for", "is a contact for", "has the contact", analyst=True),
+    RelationType("communicated_with", "communicated with", "communicated with", analyst=True),
+    RelationType("hosts", "hosts", "is hosted by", analyst=True),
+)
+
+RELATION_TYPES: dict[str, RelationType] = {item.name: item for item in _TYPES}
+ANALYST_RELATIONS: tuple[str, ...] = tuple(item.name for item in _TYPES if item.analyst)
+STRUCTURAL_RELATIONS: tuple[str, ...] = ("address_at", "subdomain_of", "hosted_at")
+
+
+def relation(name: str) -> RelationType:
+    """The registered meaning of ``name``, or a neutral reading of an unknown one."""
+    known = RELATION_TYPES.get(name)
+    if known is not None:
+        return known
+    words = name.replace("_", " ")
+    return RelationType(name, words, f"(inverse of) {words}")
+
+
+def is_inferred(name: str) -> bool:
+    return relation(name).inferred

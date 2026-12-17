@@ -18,6 +18,7 @@ from omniosint.api.deps import (
     require,
 )
 from omniosint.api.schemas.common import ERROR_RESPONSES
+from omniosint.api.schemas.graph import ReliabilityIn
 from omniosint.api.schemas.intel import (
     CaseRefOut,
     EntityList,
@@ -52,6 +53,7 @@ from omniosint.evidence import entities as entity_registry
 from omniosint.evidence import reviews as review_service
 from omniosint.evidence import service as evidence_service
 from omniosint.evidence.objectstore import ObjectStoreError
+from omniosint.graph_engine import confidence
 from omniosint.indicators.types import EntityType
 
 router = APIRouter(tags=["evidence"])
@@ -345,3 +347,27 @@ async def get_entity(entity_id: uuid.UUID, principal: CanRead, session: SessionD
 async def list_sources(_principal: CanRead, session: SessionDep) -> SourceList:
     rows = (await session.execute(select(EvidenceSource).order_by(EvidenceSource.name))).scalars()
     return SourceList(items=[SourceOut.model_validate(row) for row in rows])
+
+
+@router.put(
+    "/sources/{source_id}/reliability",
+    response_model=SourceOut,
+    summary="Assess a source's reliability",
+    description=(
+        "Records how reliable the source is, with the reason, kept with its history. "
+        "Relationship confidence reports it; nothing is scored from it."
+    ),
+    openapi_extra=permission_doc(Permission.SOURCES_ASSESS),
+    responses={**_ONE, 422: ERROR_RESPONSES[422]},
+)
+async def assess_source(
+    source_id: str,
+    body: ReliabilityIn,
+    principal: Annotated[Principal, Depends(require(Permission.SOURCES_ASSESS))],
+    session: SessionDep,
+    info: RequestInfoDep,
+) -> SourceOut:
+    source = await confidence.set_source_reliability(
+        session, source_id, body.reliability, body.rationale, actor=principal.actor, request=info
+    )
+    return SourceOut.model_validate(source)

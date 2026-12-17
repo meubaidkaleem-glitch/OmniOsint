@@ -31,6 +31,12 @@ from omniosint.core.timeutil import isoformat
 from omniosint.database.models import Evidence, RawObject
 from omniosint.evidence.entities import canonical_value, upsert_entity
 from omniosint.evidence.objectstore import ObjectMissing, ObjectStore, ObjectStoreError
+from omniosint.graph_engine.edges import (
+    Edge,
+    ensure_relationship,
+    link_evidence,
+    register_edges_in_order,
+)
 from omniosint.indicators.types import EntityType
 from omniosint.providers.base import Observation
 
@@ -91,11 +97,29 @@ async def register_entities_in_order(
         add(observation.entity_type, observation.entity_value, observation.entity_display, when)
         for item in observation.related:
             add(item.type, item.value, item.display, when)
+    ids: dict[tuple[str, str], uuid.UUID] = {}
     for entity_type_value, key in sorted(wanted):
         entity_type, display, when = wanted[(entity_type_value, key)]
-        await upsert_entity(
+        ids[(entity_type_value, key)] = await upsert_entity(
             session, entity_type, key, display, observed_at=when, simulated=simulated
         )
+    # Then the edges between them, also in one global order (graph_engine.edges).
+    edges: list[Edge] = []
+    for observation, _collected_at in observations:
+        subject = _slot(observation.entity_type, observation.entity_value)
+        for item in observation.related:
+            target = _slot(item.type, item.value)
+            if subject in ids and target in ids:
+                edges.append((ids[subject], ids[target], item.relation))
+    await register_edges_in_order(session, edges)
+
+
+def _slot(entity_type: EntityType, value: str) -> tuple[str, str] | None:
+    try:
+        key, _display = canonical_value(entity_type, value)
+    except ValueError:
+        return None
+    return entity_type.value, key
 
 
 async def record_observation(
@@ -186,6 +210,14 @@ async def record_observation(
     )
     session.add(evidence)
     await session.flush()
+    for entry in related:
+        target = entry.get("entity_id")
+        if target is None or target == str(entity_id):
+            continue
+        relationship_id = await ensure_relationship(
+            session, entity_id, uuid.UUID(target), entry["relation"]
+        )
+        await link_evidence(session, relationship_id, evidence.id)
     return evidence
 
 
