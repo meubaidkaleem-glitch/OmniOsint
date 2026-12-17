@@ -90,7 +90,7 @@ platforms (for example `colorama` on Windows) are not listed here.
 | tailwindcss | 4.3.3 | MIT | no (build/test) |
 | typescript | 5.9.3 | Apache-2.0 | no (build/test) |
 | typescript-eslint | 8.73.0 | MIT | no (build/test) |
-| vite | 8.3.5 | MIT | no (build/test) |
+| vite | 8.3.8 | MIT | no (build/test) |
 | vitest | 5.1.0 | MIT | no (build/test) |
 | zustand | 5.0.16 | MIT | yes |
 

@@ -81,9 +81,9 @@ def test_simulated_provider_is_disabled_unless_enabled() -> None:
 
 def test_catalogue_entries_without_adapters_are_planned_or_excluded() -> None:
     states = {state.id: state for state in registry().states()}
-    virustotal = states["virustotal"]
-    assert virustotal.status == "planned" and virustotal.message == PLANNED_MESSAGE
-    assert virustotal.adapter is None and not virustotal.runnable
+    misp = states["misp"]
+    assert misp.status == "planned" and misp.message == PLANNED_MESSAGE
+    assert misp.adapter is None and not misp.runnable
     excluded = [state for state in states.values() if state.status == "excluded"]
     assert excluded and all(state.adapter is None for state in excluded)
     # Whatever is available is so because an adapter exists.
@@ -159,6 +159,10 @@ def test_options_for_an_indicator_type() -> None:
         "fofa.domain",
         "zoomeye.domain",
         "onyphe.domain",
+        "otx.general",
+        "virustotal.report",
+        "urlhaus.lookup",
+        "threatfox.search",
     }
     assert {option.capability.id for option in registry().options_for(IndicatorType.USERNAME)} >= {
         "github.profile",
@@ -168,13 +172,18 @@ def test_options_for_an_indicator_type() -> None:
     assert {option.capability.id for option in registry().options_for(IndicatorType.CVE)} == {
         "simulated.lookup",
         "simulated.paid_lookup",
+        "nvd.cve",
+        "cisa_kev.cve",
+        "epss.cve",
+        "cwe.cve",
+        "osv.vulnerability",
     }
     assert registry().options_for(IndicatorType.QUESTION) == []
 
 
 def test_planned_providers_by_module() -> None:
     planned = {state.id for state in registry().planned_for(["threat"])}
-    assert {"virustotal", "abuseipdb"} <= planned
+    assert {"misp", "opencti"} <= planned and "virustotal" not in planned
 
 
 # --------------------------------------------------------------------------- simulated
@@ -407,7 +416,7 @@ async def test_identical_calls_in_flight_are_joined() -> None:
 async def test_health_check() -> None:
     health = await manager().health("simulated")
     assert health.status == "ok"
-    assert (await manager().health("virustotal")).detail == PLANNED_MESSAGE
+    assert (await manager().health("misp")).detail == PLANNED_MESSAGE
 
 
 # --------------------------------------------------------------------------- rate limiter

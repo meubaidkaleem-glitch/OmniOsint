@@ -140,12 +140,13 @@ providers:
     auth: api_key
     docs_url: https://docs.virustotal.com/reference/overview
     phase: 6
-    status: planned
-    modules: [threat, domain, ip]
+    status: available
+    modules: [threat]
     notes: >-
-      The public API is rate-limited and for non-commercial use. Lookups by
-      hash, domain, IP and URL only; files are never uploaded without explicit
-      approval because submitted samples are shared with other subscribers.
+      Lookups of addresses, domains, URLs and file hashes; nothing is ever
+      submitted or uploaded. The public API allows 500 requests a day and 4 a
+      minute and is for non-commercial use. Built from the documentation; not
+      verified against the live service.
 
   - id: abuseipdb
     name: AbuseIPDB
@@ -154,9 +155,12 @@ providers:
     auth: api_key
     docs_url: https://docs.abuseipdb.com/
     phase: 6
-    status: planned
-    modules: [threat, ip]
-    notes: Daily check allowance depends on the plan.
+    status: available
+    modules: [threat]
+    notes: >-
+      Abuse reports about an address over 90 days; 1,000 checks a day on the
+      Standard plan. Built from the documentation; not verified against the live
+      service.
 
   - id: greynoise
     name: GreyNoise
@@ -165,20 +169,26 @@ providers:
     auth: api_key
     docs_url: https://docs.greynoise.io/
     phase: 6
-    status: planned
-    modules: [threat, ip]
-    notes: The community endpoint returns a reduced record; full context is paid.
+    status: available
+    modules: [threat]
+    notes: >-
+      Community API: whether an address was seen scanning the internet or is a
+      known business service. Works without a key for a few lookups a day. Built
+      from the documentation; not verified against the live service.
 
   - id: otx
     name: AlienVault OTX
     category: threat
-    access: free_key
+    access: free
     auth: api_key
     docs_url: https://otx.alienvault.com/api
     phase: 6
-    status: planned
+    status: available
     modules: [threat]
-    notes: Free registration required.
+    notes: >-
+      Community pulses that mention an indicator. Lookups work without a key
+      (verified); a free key can be added. Pulses include benign infrastructure,
+      so a count is context, not a verdict.
 
   - id: urlhaus
     name: URLhaus (abuse.ch)
@@ -187,9 +197,12 @@ providers:
     auth: api_key
     docs_url: https://urlhaus-api.abuse.ch/
     phase: 6
-    status: planned
+    status: available
     modules: [threat]
-    notes: abuse.ch services require a free authentication key.
+    notes: >-
+      Malware distribution URLs by URL or host. Needs the shared abuse.ch Auth-
+      Key; non-commercial use only. Built from the documentation; not verified
+      against the live service.
 
   - id: threatfox
     name: ThreatFox (abuse.ch)
@@ -198,9 +211,12 @@ providers:
     auth: api_key
     docs_url: https://threatfox.abuse.ch/api/
     phase: 6
-    status: planned
+    status: available
     modules: [threat]
-    notes: abuse.ch services require a free authentication key.
+    notes: >-
+      Indicators of compromise by address, domain, URL or hash; entries expire
+      after six months. Needs the shared abuse.ch Auth-Key; non-commercial use
+      only. Built from the documentation; not verified against the live service.
 
   - id: malwarebazaar
     name: MalwareBazaar (abuse.ch)
@@ -209,10 +225,12 @@ providers:
     auth: api_key
     docs_url: https://bazaar.abuse.ch/api/
     phase: 6
-    status: planned
+    status: available
     modules: [threat]
     notes: >-
-      Metadata lookups by hash only. Samples are never downloaded or executed.
+      Sample metadata by hash only. Samples are never downloaded or executed.
+      Needs the shared abuse.ch Auth-Key; non-commercial use only. Built from
+      the documentation; not verified against the live service.
 
   - id: spamhaus
     name: Spamhaus
@@ -220,7 +238,7 @@ providers:
     access: freemium
     auth: api_key
     docs_url: https://docs.spamhaus.com/
-    phase: 6
+    phase: 11
     status: planned
     modules: [threat, ip, domain, email]
     notes: >-
@@ -246,7 +264,7 @@ providers:
     access: self_hosted
     auth: api_key
     docs_url: https://www.misp-project.org/documentation/
-    phase: 6
+    phase: 13
     status: planned
     modules: [threat]
     notes: Connects to an instance the user operates or is authorised to use.
@@ -257,7 +275,7 @@ providers:
     access: self_hosted
     auth: token
     docs_url: https://docs.opencti.io/
-    phase: 6
+    phase: 13
     status: planned
     modules: [threat]
     notes: Connects to an instance the user operates or is authorised to use.
@@ -391,7 +409,7 @@ providers:
     access: freemium
     auth: api_key
     docs_url: https://urlscan.io/docs/api/
-    phase: 6
+    phase: 11
     status: planned
     modules: [domain, threat, brand_protection]
     notes: >-
@@ -501,7 +519,7 @@ providers:
     access: local_tool
     auth: none
     docs_url: https://github.com/gitleaks/gitleaks
-    phase: 6
+    phase: 12
     status: planned
     modules: [software_supply_chain]
     notes: >-
@@ -514,7 +532,7 @@ providers:
     access: local_tool
     auth: none
     docs_url: https://github.com/trufflesecurity/trufflehog
-    phase: 6
+    phase: 12
     status: planned
     modules: [software_supply_chain]
     notes: >-
@@ -529,9 +547,12 @@ providers:
     auth: api_key
     docs_url: https://nvd.nist.gov/developers
     phase: 6
-    status: planned
+    status: available
     modules: [vulnerability]
-    notes: A free key is optional and raises the rate limit.
+    notes: >-
+      CVE records: description, CVSS scores by source, weaknesses, affected
+      products (CPE) and references. A free key is optional and raises the limit
+      from 5 to 50 requests in 30 seconds.
 
   - id: cisa_kev
     name: CISA Known Exploited Vulnerabilities
@@ -540,9 +561,11 @@ providers:
     auth: none
     docs_url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
     phase: 6
-    status: planned
+    status: available
     modules: [vulnerability]
-    notes: Published as a downloadable feed.
+    notes: >-
+      The catalogue is downloaded as one JSON feed and kept for six hours.
+      Absence from the catalogue does not mean a vulnerability is not exploited.
 
   - id: epss
     name: FIRST EPSS
@@ -551,9 +574,11 @@ providers:
     auth: none
     docs_url: https://api.first.org/epss/
     phase: 6
-    status: planned
+    status: available
     modules: [vulnerability]
-    notes: Probability scores; not a statement that a system is exploitable.
+    notes: >-
+      Probability of exploitation activity in the next 30 days, from a model;
+      not a statement that any system is exploitable.
 
   - id: cwe
     name: MITRE CWE
@@ -562,9 +587,12 @@ providers:
     auth: none
     docs_url: https://cwe.mitre.org/
     phase: 6
-    status: planned
+    status: available
     modules: [vulnerability]
-    notes: Weakness catalogue, downloaded and cached locally.
+    upstream: [nvd]
+    notes: >-
+      Weakness names and descriptions from the MITRE CWE API, for the weaknesses
+      NVD assigns to a CVE.
 
   - id: osv
     name: OSV
@@ -573,9 +601,11 @@ providers:
     auth: none
     docs_url: https://google.github.io/osv.dev/
     phase: 6
-    status: planned
+    status: available
     modules: [vulnerability, software_supply_chain]
-    notes: Package-version vulnerability queries.
+    notes: >-
+      Vulnerability records by identifier, by package version and in batches for
+      SBOM components (package URLs).
 
   - id: github_advisories
     name: GitHub Advisory Database
@@ -583,7 +613,7 @@ providers:
     access: free_key
     auth: token
     docs_url: https://docs.github.com/en/rest/security-advisories/global-advisories
-    phase: 6
+    phase: 12
     status: planned
     modules: [vulnerability, software_supply_chain]
     notes: Uses the GitHub credential.
@@ -594,7 +624,7 @@ providers:
     access: free
     auth: none
     docs_url: https://docs.pypi.org/api/json/
-    phase: 6
+    phase: 12
     status: planned
     modules: [software_supply_chain]
     notes: Public package metadata; each registry is a separate small adapter.
@@ -791,7 +821,7 @@ providers:
     access: paid
     auth: api_key
     docs_url: https://haveibeenpwned.com/API/v3
-    phase: 6
+    phase: 11
     status: planned
     modules: [email]
     notes: >-
@@ -804,7 +834,7 @@ providers:
     access: free_key
     auth: api_key
     docs_url: https://emailrep.io/
-    phase: 6
+    phase: 11
     status: planned
     modules: [email]
     notes: Keys are issued on request; availability to be confirmed.

@@ -144,10 +144,14 @@ class CollectionPlan:
         }
 
 
-def options_for_provider(options: PlanOptions, simulated: bool) -> dict[str, Any]:
-    """Free-form options reach only the simulated provider; real adapters accept
-    no options they have not declared."""
-    return dict(options.provider_options) if simulated else {}
+def options_for_provider(
+    options: PlanOptions, simulated: bool, accepted: frozenset[str] = frozenset()
+) -> dict[str, Any]:
+    """Free-form options reach only the simulated provider; real adapters get
+    only the options their capability declares (``Capability.options``)."""
+    if simulated:
+        return dict(options.provider_options)
+    return {key: value for key, value in options.provider_options.items() if key in accepted}
 
 
 def cache_key_for(
@@ -293,7 +297,10 @@ class Planner:
         metadata = state.metadata
         assert metadata is not None
         cache_key = cache_key_for(
-            state.id, capability.id, indicator, options_for_provider(options, metadata.simulated)
+            state.id,
+            capability.id,
+            indicator,
+            options_for_provider(options, metadata.simulated, capability.options),
         )
         base: dict[str, Any] = {
             "provider_id": state.id,

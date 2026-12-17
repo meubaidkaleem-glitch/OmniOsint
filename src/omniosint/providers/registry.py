@@ -20,21 +20,30 @@ from dataclasses import dataclass
 
 from omniosint.core.errors import NOT_CONFIGURED_MESSAGE, PLANNED_MESSAGE
 from omniosint.indicators.types import IndicatorType
+from omniosint.providers.abusech import MalwareBazaarProvider, ThreatFoxProvider, UrlhausProvider
 from omniosint.providers.base import Capability, IntelligenceProvider, ProviderMetadata
 from omniosint.providers.catalog import ProviderCatalogue, ProviderEntry
 from omniosint.providers.censys import CensysProvider
 from omniosint.providers.ct import CertSpotterProvider, CrtShProvider
+from omniosint.providers.cwe import CweProvider
 from omniosint.providers.dns import DnsProvider
+from omniosint.providers.epss import EpssProvider
 from omniosint.providers.fofa import FofaProvider
 from omniosint.providers.internetdb import InternetDbProvider
+from omniosint.providers.kev import KevProvider
 from omniosint.providers.netlas import NetlasProvider
+from omniosint.providers.nvd import NvdProvider
 from omniosint.providers.onyphe import OnypheProvider
+from omniosint.providers.osv import OsvProvider
+from omniosint.providers.otx import OtxProvider
 from omniosint.providers.phone import PhoneNumberProvider
 from omniosint.providers.profiles import PROFILE_PROVIDERS
 from omniosint.providers.rdap import RdapProvider
+from omniosint.providers.reputation import AbuseIpdbProvider, GreyNoiseProvider
 from omniosint.providers.ripestat import RipeStatProvider
 from omniosint.providers.shodan import ShodanProvider
 from omniosint.providers.simulated import SimulatedProvider
+from omniosint.providers.virustotal import VirusTotalProvider
 from omniosint.providers.wayback import WaybackProvider
 from omniosint.providers.zoomeye import ZoomEyeProvider
 
@@ -58,6 +67,20 @@ BUILTIN_ADAPTERS: tuple[type[IntelligenceProvider], ...] = (
     ZoomEyeProvider,
     NetlasProvider,
     OnypheProvider,
+    # Threat intelligence (Phase 6); the keyless source first.
+    OtxProvider,
+    GreyNoiseProvider,
+    VirusTotalProvider,
+    AbuseIpdbProvider,
+    UrlhausProvider,
+    ThreatFoxProvider,
+    MalwareBazaarProvider,
+    # Vulnerabilities and software (Phase 6)
+    NvdProvider,
+    KevProvider,
+    EpssProvider,
+    CweProvider,
+    OsvProvider,
 )
 
 STATUS_MESSAGES = {

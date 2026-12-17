@@ -89,6 +89,8 @@ class Capability:
     timeout_seconds: float = 30.0
     max_pages: int = 5
     max_results: int = 500
+    # Request options this capability accepts (by name); any other is dropped.
+    options: frozenset[str] = frozenset()
 
     @property
     def active(self) -> bool:

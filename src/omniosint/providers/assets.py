@@ -362,6 +362,9 @@ def provider_message(response: HttpResponse) -> str | None:
         return None
     if not isinstance(body, Mapping):
         return None
+    errors = body.get("errors")
+    if isinstance(errors, list) and errors and isinstance(errors[0], Mapping):
+        body = errors[0]  # AbuseIPDB: {"errors": [{"detail": ..., "status": ...}]}
     for key in ("error", "errmsg", "message", "detail", "text", "title"):
         value = body.get(key)
         if isinstance(value, Mapping):

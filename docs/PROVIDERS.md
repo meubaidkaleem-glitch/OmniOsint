@@ -269,7 +269,7 @@ when the file was written; each entry is re-verified against official
 documentation when its adapter is built.
 
 <!-- BEGIN GENERATED: provider-catalogue -->
-84 entries: 21 available, 59 planned, 4 excluded.
+84 entries: 33 available, 47 planned, 4 excluded.
 
 ### Internet asset intelligence
 
@@ -287,17 +287,17 @@ documentation when its adapter is built.
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| [VirusTotal](https://docs.virustotal.com/reference/overview) | Limited free tier | api key | 6 | Planned | The public API is rate-limited and for non-commercial use. Lookups by hash, domain, IP and URL only; files are never uploaded without explicit approval because submitted samples are shared with other subscribers. |
-| [AbuseIPDB](https://docs.abuseipdb.com/) | Limited free tier | api key | 6 | Planned | Daily check allowance depends on the plan. |
-| [GreyNoise](https://docs.greynoise.io/) | Limited free tier | api key | 6 | Planned | The community endpoint returns a reduced record; full context is paid. |
-| [AlienVault OTX](https://otx.alienvault.com/api) | Free, key required | api key | 6 | Planned | Free registration required. |
-| [URLhaus (abuse.ch)](https://urlhaus-api.abuse.ch/) | Free, key required | api key | 6 | Planned | abuse.ch services require a free authentication key. |
-| [ThreatFox (abuse.ch)](https://threatfox.abuse.ch/api/) | Free, key required | api key | 6 | Planned | abuse.ch services require a free authentication key. |
-| [MalwareBazaar (abuse.ch)](https://bazaar.abuse.ch/api/) | Free, key required | api key | 6 | Planned | Metadata lookups by hash only. Samples are never downloaded or executed. |
-| [Spamhaus](https://docs.spamhaus.com/) | Limited free tier | api key | 6 | Planned | Blocklist lookups need a registered query key; the intelligence API is a paid product. |
+| [VirusTotal](https://docs.virustotal.com/reference/overview) | Limited free tier | api key | 6 | Available | Lookups of addresses, domains, URLs and file hashes; nothing is ever submitted or uploaded. The public API allows 500 requests a day and 4 a minute and is for non-commercial use. Built from the documentation; not verified against the live service. |
+| [AbuseIPDB](https://docs.abuseipdb.com/) | Limited free tier | api key | 6 | Available | Abuse reports about an address over 90 days; 1,000 checks a day on the Standard plan. Built from the documentation; not verified against the live service. |
+| [GreyNoise](https://docs.greynoise.io/) | Limited free tier | api key | 6 | Available | Community API: whether an address was seen scanning the internet or is a known business service. Works without a key for a few lookups a day. Built from the documentation; not verified against the live service. |
+| [AlienVault OTX](https://otx.alienvault.com/api) | Free | api key | 6 | Available | Community pulses that mention an indicator. Lookups work without a key (verified); a free key can be added. Pulses include benign infrastructure, so a count is context, not a verdict. |
+| [URLhaus (abuse.ch)](https://urlhaus-api.abuse.ch/) | Free, key required | api key | 6 | Available | Malware distribution URLs by URL or host. Needs the shared abuse.ch Auth- Key; non-commercial use only. Built from the documentation; not verified against the live service. |
+| [ThreatFox (abuse.ch)](https://threatfox.abuse.ch/api/) | Free, key required | api key | 6 | Available | Indicators of compromise by address, domain, URL or hash; entries expire after six months. Needs the shared abuse.ch Auth-Key; non-commercial use only. Built from the documentation; not verified against the live service. |
+| [MalwareBazaar (abuse.ch)](https://bazaar.abuse.ch/api/) | Free, key required | api key | 6 | Available | Sample metadata by hash only. Samples are never downloaded or executed. Needs the shared abuse.ch Auth-Key; non-commercial use only. Built from the documentation; not verified against the live service. |
+| [Spamhaus](https://docs.spamhaus.com/) | Limited free tier | api key | 11 | Planned | Blocklist lookups need a registered query key; the intelligence API is a paid product. |
 | [Cisco Talos](https://talosintelligence.com/) | No official API | none | 6 | Excluded | No official public API for reputation lookups. Not integrated unless licensed access is supplied; the website is not scraped. |
-| [MISP](https://www.misp-project.org/documentation/) | Your own instance | api key | 6 | Planned | Connects to an instance the user operates or is authorised to use. |
-| [OpenCTI](https://docs.opencti.io/) | Your own instance | token | 6 | Planned | Connects to an instance the user operates or is authorised to use. |
+| [MISP](https://www.misp-project.org/documentation/) | Your own instance | api key | 13 | Planned | Connects to an instance the user operates or is authorised to use. |
+| [OpenCTI](https://docs.opencti.io/) | Your own instance | token | 13 | Planned | Connects to an instance the user operates or is authorised to use. |
 
 ### DNS and domains
 
@@ -318,7 +318,7 @@ documentation when its adapter is built.
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| [urlscan.io](https://urlscan.io/docs/api/) | Limited free tier | api key | 6 | Planned | Searching existing scans is passive. Submitting a URL is an active operation that discloses the target to a third party and needs approval. |
+| [urlscan.io](https://urlscan.io/docs/api/) | Limited free tier | api key | 11 | Planned | Searching existing scans is passive. Submitting a URL is an active operation that discloses the target to a third party and needs approval. |
 | [Wayback Machine](https://archive.org/help/wayback_api.php) | Free | none | 4 | Available | Availability API: the earliest and the latest capture of a site. Full capture history (CDX) belongs to historical intelligence (Phase 11). |
 | [Common Crawl](https://commoncrawl.org/) | Free | none | 9 | Planned | Index server is heavily rate-limited. |
 | [BuiltWith](https://api.builtwith.com/) | Limited free tier | api key | 8 | Planned | The free API returns only summary counts; detail is paid. |
@@ -332,21 +332,21 @@ documentation when its adapter is built.
 | [GitHub](https://docs.github.com/en/rest) | Free, key required | token | 4 | Available | Account lookups through the public users API since Phase 4 (60 an hour without a token; the secret github.token raises it). Repository and code intelligence arrive in Phase 6. |
 | [GitLab](https://docs.gitlab.com/api/rest/) | Free, key required | token | 4 | Available | Account lookups on gitlab.com through the public users API since Phase 4. Repository intelligence, and self-managed instances, in Phase 6. |
 | [grep.app](https://grep.app/) | No official API | none | 6 | Excluded | No documented, stable public API. Excluded until one is documented. |
-| [Gitleaks](https://github.com/gitleaks/gitleaks) | Tool you install | none | 6 | Planned | MIT licence. Run only on authorised repositories or supplied material. Findings are redacted; secrets are never used. |
-| [TruffleHog](https://github.com/trufflesecurity/trufflehog) | Tool you install | none | 6 | Planned | AGPL-3.0 licence, so it is never bundled. Verification against live services is disabled: a detected secret is never sent anywhere. |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | Tool you install | none | 12 | Planned | MIT licence. Run only on authorised repositories or supplied material. Findings are redacted; secrets are never used. |
+| [TruffleHog](https://github.com/trufflesecurity/trufflehog) | Tool you install | none | 12 | Planned | AGPL-3.0 licence, so it is never bundled. Verification against live services is disabled: a detected secret is never sent anywhere. |
 | [Codeberg](https://codeberg.org/api/swagger) | Free | none | 4 | Available | Public Forgejo API of codeberg.org, run by a non-profit association. Account lookups only; asked gently. |
 
 ### Vulnerability and software
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| [NVD](https://nvd.nist.gov/developers) | Free | api key | 6 | Planned | A free key is optional and raises the rate limit. |
-| [CISA Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | Free | none | 6 | Planned | Published as a downloadable feed. |
-| [FIRST EPSS](https://api.first.org/epss/) | Free | none | 6 | Planned | Probability scores; not a statement that a system is exploitable. |
-| [MITRE CWE](https://cwe.mitre.org/) | Free | none | 6 | Planned | Weakness catalogue, downloaded and cached locally. |
-| [OSV](https://google.github.io/osv.dev/) | Free | none | 6 | Planned | Package-version vulnerability queries. |
-| [GitHub Advisory Database](https://docs.github.com/en/rest/security-advisories/global-advisories) | Free, key required | token | 6 | Planned | Uses the GitHub credential. |
-| [Package registries (PyPI, npm and others)](https://docs.pypi.org/api/json/) | Free | none | 6 | Planned | Public package metadata; each registry is a separate small adapter. |
+| [NVD](https://nvd.nist.gov/developers) | Free | api key | 6 | Available | CVE records: description, CVSS scores by source, weaknesses, affected products (CPE) and references. A free key is optional and raises the limit from 5 to 50 requests in 30 seconds. |
+| [CISA Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | Free | none | 6 | Available | The catalogue is downloaded as one JSON feed and kept for six hours. Absence from the catalogue does not mean a vulnerability is not exploited. |
+| [FIRST EPSS](https://api.first.org/epss/) | Free | none | 6 | Available | Probability of exploitation activity in the next 30 days, from a model; not a statement that any system is exploitable. |
+| [MITRE CWE](https://cwe.mitre.org/) | Free | none | 6 | Available | Weakness names and descriptions from the MITRE CWE API, for the weaknesses NVD assigns to a CVE. |
+| [OSV](https://google.github.io/osv.dev/) | Free | none | 6 | Available | Vulnerability records by identifier, by package version and in batches for SBOM components (package URLs). |
+| [GitHub Advisory Database](https://docs.github.com/en/rest/security-advisories/global-advisories) | Free, key required | token | 12 | Planned | Uses the GitHub credential. |
+| [Package registries (PyPI, npm and others)](https://docs.pypi.org/api/json/) | Free | none | 12 | Planned | Public package metadata; each registry is a separate small adapter. |
 
 ### Network and IP data
 
@@ -392,8 +392,8 @@ documentation when its adapter is built.
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| [Have I Been Pwned](https://haveibeenpwned.com/API/v3) | Paid | api key | 6 | Planned | Breached-account search needs a paid key. Domain search needs verified control of the domain. Passwords are never handled. |
-| [EmailRep](https://emailrep.io/) | Free, key required | api key | 6 | Planned | Keys are issued on request; availability to be confirmed. |
+| [Have I Been Pwned](https://haveibeenpwned.com/API/v3) | Paid | api key | 11 | Planned | Breached-account search needs a paid key. Domain search needs verified control of the domain. Passwords are never handled. |
+| [EmailRep](https://emailrep.io/) | Free, key required | api key | 11 | Planned | Keys are issued on request; availability to be confirmed. |
 
 ### Username
 

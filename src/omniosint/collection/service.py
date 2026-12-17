@@ -81,6 +81,12 @@ async def preview(
     return await runtime.planner.plan(session, indicator, options, scope=scope, now=now or utcnow())
 
 
+def _accepted(runtime: IntelRuntime, provider_id: str, capability_id: str) -> frozenset[str]:
+    state = runtime.registry.state(provider_id)
+    capability = state.metadata.capability(capability_id) if state and state.metadata else None
+    return capability.options if capability is not None else frozenset()
+
+
 async def submit(
     session: AsyncSession,
     runtime: IntelRuntime,
@@ -160,7 +166,11 @@ async def submit(
             status=status,
             max_attempts=settings.max_attempts,
             options={
-                "provider_options": options_for_provider(options, step.simulated),
+                "provider_options": options_for_provider(
+                    options,
+                    step.simulated,
+                    _accepted(runtime, step.provider_id, step.capability_id),
+                ),
                 "force_refresh": options.force_refresh,
                 "operation": step.operation,
                 "indicator": {
