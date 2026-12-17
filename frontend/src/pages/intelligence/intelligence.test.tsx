@@ -302,6 +302,122 @@ describe("intelligence sections", () => {
     expect(within(other?.closest("li") as HTMLElement).queryByText("Simulated")).toBeNull();
   });
 
+  it("software: imports an SBOM, says what is sent and opens its profile", async () => {
+    const DOCUMENT_ID = "00000000-0000-7000-8000-0000000000f1";
+    const { calls } = mockApi({
+      ...shellHandlers(),
+      "GET /intelligence/modules": { body: { offline_mode: false, items: [] } },
+      "GET /entities": { body: { items: [], next_cursor: null } },
+      "GET /software/sboms": {
+        body: {
+          items: [
+            {
+              evidence_id: "ev-1",
+              document_entity_id: DOCUMENT_ID,
+              sha256: "c".repeat(64),
+              name: "demo-app 1.0",
+              file_name: "bom.json",
+              format: "CycloneDX",
+              components: 4,
+              investigation_id: null,
+              imported_at: NOW,
+            },
+          ],
+        },
+      },
+      "POST /software/sboms": {
+        status: 201,
+        body: {
+          sha256: "c".repeat(64),
+          document_entity_id: DOCUMENT_ID,
+          evidence_count: 4,
+          format: "CycloneDX",
+          spec_version: "1.5",
+          name: "demo-app 1.0",
+          components: 4,
+          with_purl: 3,
+          checkable: 3,
+          warnings: [],
+          check_request_id: "req-9",
+          check_message: null,
+        },
+      },
+      [`GET /intelligence/profiles/${DOCUMENT_ID}`]: { body: profile() },
+      "GET /collection/requests/req-9": { body: { request: { status: "running" }, jobs: [] } },
+    });
+    const { router } = renderApp("/software-supply-chain");
+    expect(await screen.findByRole("link", { name: "demo-app 1.0" })).toBeInTheDocument();
+    expect(screen.getByText(/CycloneDX · 4 components/)).toBeInTheDocument();
+    expect(screen.getByText(/package URLs and versions of its components \(not the file\) are sent to OSV/)).toBeInTheDocument();
+    const importButton = screen.getByRole("button", { name: "Import" });
+    expect(importButton).toBeDisabled();
+
+    await userEvent.click(screen.getByLabelText("Check the components against OSV"));
+    expect(screen.queryByText(/are sent to OSV/)).toBeNull();
+    await userEvent.click(screen.getByLabelText("Check the components against OSV"));
+    const file = new File(['{"bomFormat": "CycloneDX"}'], "bom.json", { type: "application/json" });
+    await userEvent.upload(screen.getByLabelText("SBOM file"), file);
+    await userEvent.click(importButton);
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/software-supply-chain/${DOCUMENT_ID}`),
+    );
+    const sent = calls.find((call) => call.method === "POST" && call.path === "/software/sboms");
+    expect(sent?.url.searchParams.get("file_name")).toBe("bom.json");
+    expect(sent?.url.searchParams.get("check")).toBe("true");
+    expect(sent?.body).toBeInstanceOf(Blob);
+  });
+
+  it("software: says why the OSV check was not queued instead of moving on", async () => {
+    const DOCUMENT_ID = "00000000-0000-7000-8000-0000000000f2";
+    mockApi({
+      ...shellHandlers(),
+      "GET /intelligence/modules": { body: { offline_mode: true, items: [] } },
+      "GET /entities": { body: { items: [], next_cursor: null } },
+      "GET /software/sboms": { body: { items: [] } },
+      "POST /software/sboms": {
+        status: 201,
+        body: {
+          sha256: "d".repeat(64),
+          document_entity_id: DOCUMENT_ID,
+          evidence_count: 2,
+          format: "SPDX",
+          spec_version: "SPDX-2.3",
+          name: "demo-image",
+          components: 2,
+          with_purl: 2,
+          checkable: 2,
+          warnings: [],
+          check_request_id: null,
+          check_message: "The OSV check was not queued: Offline mode is on.",
+        },
+      },
+    });
+    const { router } = renderApp("/software-supply-chain");
+    const file = new File(['{"spdxVersion": "SPDX-2.3"}'], "image.spdx.json", { type: "application/json" });
+    await userEvent.upload(await screen.findByLabelText("SBOM file"), file);
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    expect(await screen.findByText("Imported without an OSV check")).toBeInTheDocument();
+    expect(screen.getByText(/Offline mode is on\./)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/software-supply-chain");
+    expect(screen.getByRole("link", { name: "Open the SBOM" })).toHaveAttribute(
+      "href",
+      `/software-supply-chain/${DOCUMENT_ID}`,
+    );
+  });
+
+  it("software: needs collection:run to import", async () => {
+    mockApi({
+      ...shellHandlers(authState({ permissions: ["evidence:read", "cases:read"], user: { roles: ["viewer"] } })),
+      "GET /intelligence/modules": { body: { offline_mode: false, items: [] } },
+      "GET /entities": { body: { items: [], next_cursor: null } },
+      "GET /software/sboms": { body: { items: [] } },
+    });
+    renderApp("/software-supply-chain");
+    expect(await screen.findByText("Importing an SBOM needs the collection:run permission.")).toBeInTheDocument();
+    expect(await screen.findByText("No SBOM imported yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
+  });
+
   it("is hidden from users who may not read evidence", async () => {
     mockApi({ ...shellHandlers(authState({ permissions: ["cases:read"], user: { roles: ["viewer"] } })) });
     renderApp("/");

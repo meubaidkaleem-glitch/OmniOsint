@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import type { CaseDetailOut, CaseEvidenceDetailOut, CaseOut, ResultRowOut } from "@/api/types";
+import type { CaseDetailOut, CaseEvidenceDetailOut, CaseOut, FindingOut, ResultRowOut } from "@/api/types";
 import { authState, shellHandlers } from "@/test/fixtures";
 import { mockApi, renderApp } from "@/test/utils";
 
@@ -209,6 +209,67 @@ describe("investigation workspace", () => {
       expect(calls.find((call) => call.method === "POST" && call.path.endsWith("/indicators"))?.body).toEqual({
         input: "192.0.2.10",
       }),
+    );
+  });
+
+  it("keeps product observed apart from vulnerability verified", async () => {
+    const finding = (overrides: Partial<FindingOut>): FindingOut => ({
+      id: "f1",
+      title: "Old web server",
+      summary: "The banner shows an affected version.",
+      severity: "high",
+      status: "supported",
+      category: null,
+      cites_simulated: false,
+      created_at: NOW,
+      updated_at: NOW,
+      created_by: null,
+      evidence_ids: [EVIDENCE_ID],
+      kind: "product_observed",
+      vulnerability: "CVE-2021-44228",
+      verified_evidence_ids: [],
+      kind_warning: null,
+      ...overrides,
+    });
+    const { calls } = mockApi({
+      ...shellHandlers(),
+      ...CASE_HANDLERS,
+      [`GET /investigations/${CASE_ID}/findings`]: {
+        body: {
+          items: [
+            finding({}),
+            finding({
+              id: "f2",
+              title: "Confirmed on the host",
+              kind: "vulnerability_verified",
+              kind_warning: "No cited evidence is reviewed as verified any more.",
+            }),
+          ],
+        },
+      },
+      [`POST /investigations/${CASE_ID}/findings`]: { status: 201, body: finding({ id: "f3" }) },
+    });
+    renderApp(`/investigations/${CASE_ID}`);
+    expect(await screen.findByText("Product observed: CVE-2021-44228")).toBeInTheDocument();
+    expect(
+      screen.getByText("A product or version affected by CVE-2021-44228 was observed; the vulnerability is not verified."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Vulnerability verified: CVE-2021-44228")).toBeInTheDocument();
+    expect(screen.getByText("No cited evidence is reviewed as verified any more.")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /New finding/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByLabelText("Vulnerability")).toBeNull();
+    await userEvent.type(within(dialog).getByLabelText("Title"), "Log4j in the SBOM");
+    await userEvent.type(within(dialog).getByLabelText("Summary"), "The SBOM lists an affected log4j-core.");
+    await userEvent.selectOptions(within(dialog).getByLabelText("Kind"), "product_observed");
+    expect(within(dialog).getByText(/The vulnerability itself is not confirmed/)).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText("Vulnerability"), "CVE-2021-44228");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save finding" }));
+    await waitFor(() =>
+      expect(
+        calls.find((call) => call.method === "POST" && call.path === `/investigations/${CASE_ID}/findings`)?.body,
+      ).toMatchObject({ kind: "product_observed", vulnerability: "CVE-2021-44228" }),
     );
   });
 

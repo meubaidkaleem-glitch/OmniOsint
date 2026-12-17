@@ -31,7 +31,7 @@ from omniosint.providers.common import compact, http_of, json_of, page_of
 from omniosint.providers.errors import ProviderError, ProviderMalformedResponse
 from omniosint.providers.nvd import KEY as NVD_KEY
 from omniosint.providers.nvd import URL as NVD_URL
-from omniosint.providers.nvd import weaknesses
+from omniosint.providers.nvd import nvd_placeholders, weaknesses
 
 API = "https://cwe-api.mitre.org/api/v1/cwe/weakness/"
 NAME = "CWE"
@@ -122,8 +122,15 @@ class CweProvider(IntelligenceProvider):
                 )
             )
         attributes: dict[str, Any] = {"weaknesses": found}
+        placeholders = nvd_placeholders(
+            mapping(mapping(records[0]).get("cve")).get("weaknesses") if records else None
+        )
+        if placeholders:
+            attributes["nvd_placeholders"] = placeholders
         if not ids:
-            attributes["note"] = "NVD assigns no CWE weakness to this CVE."
+            attributes["note"] = "NVD names no specific CWE weakness for this CVE" + (
+                f" (it records {', '.join(placeholders)})." if placeholders else "."
+            )
         return [
             Observation(
                 kind="vuln.cwe",

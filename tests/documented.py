@@ -1,8 +1,10 @@
-"""Provider answers built from published documentation (Phase 5).
+"""Provider answers built from published documentation (Phases 5 and 6).
 
-No account was available for Shodan, Censys, FOFA, ZoomEye, Netlas or ONYPHE,
-so their adapters are tested against answers constructed from each provider's
-documented response shapes and field names, not against recorded answers.
+No account was available for Shodan, Censys, FOFA, ZoomEye, Netlas or ONYPHE
+(Phase 5), or for VirusTotal, AbuseIPDB, GreyNoise and abuse.ch's URLhaus,
+ThreatFox and MalwareBazaar (Phase 6), so their adapters are tested against
+answers constructed from each provider's documented response shapes and field
+names, not against recorded answers.
 They show that the adapters read what the documentation describes; they do not
 show what the services really return, which is why those adapters say "not
 verified live".
@@ -15,7 +17,11 @@ in each provider's documented error format; their wording is illustrative.
 Sources: developer.shodan.io/api and its OpenAPI description;
 docs.censys.com (Platform API reference); FOFA's official clients
 (fofapro/fofa-py, fofapro/fofa-go) and en.fofa.info/api; www.zoomeye.ai/doc
-(API v2 reference); docs.netlas.io/automation; search.onyphe.io/docs.
+(API v2 reference); docs.netlas.io/automation; search.onyphe.io/docs;
+docs.virustotal.com/reference (API v3 objects and errors);
+docs.abuseipdb.com (CHECK endpoint); docs.greynoise.io (Community API);
+urlhaus-api.abuse.ch, threatfox.abuse.ch/api and bazaar.abuse.ch/api.
+Malware names, tags and hashes below are invented placeholders.
 """
 
 from __future__ import annotations
@@ -375,6 +381,256 @@ ONYPHE_ERROR: dict[str, Any] = {"error": 1, "status": "nok", "text": "Invalid qu
 ONYPHE_USER: dict[str, Any] = {**ONYPHE_EMPTY, "count": 1, "results": [{"@category": "user"}]}
 
 
+# ------------------------------------------------------------------ VirusTotal (API v3)
+SAMPLE_SHA256 = "deadbeef" * 8
+UNKNOWN_SHA256 = "0" * 64
+VT_IP: dict[str, Any] = {
+    "data": {
+        "id": HOST_IP,
+        "type": "ip_address",
+        "links": {"self": f"https://www.virustotal.com/api/v3/ip_addresses/{HOST_IP}"},
+        "attributes": {
+            "as_owner": "Example Hosting",
+            "asn": 64500,
+            "country": "ZZ",
+            "network": "192.0.2.0/24",
+            "reputation": -12,
+            "total_votes": {"harmless": 1, "malicious": 4},
+            "last_analysis_date": 1764576000,
+            "last_analysis_stats": {
+                "malicious": 5,
+                "suspicious": 1,
+                "harmless": 60,
+                "undetected": 24,
+                "timeout": 0,
+            },
+            "tags": ["example-tag"],
+        },
+    }
+}
+VT_DOMAIN: dict[str, Any] = {
+    "data": {
+        "id": DOMAIN,
+        "type": "domain",
+        "attributes": {
+            "registrar": "Example Registrar",
+            "creation_date": 694224000,
+            "categories": {"Example vendor": "reference"},
+            "reputation": 0,
+            "total_votes": {"harmless": 3, "malicious": 0},
+            "last_analysis_stats": {
+                "malicious": 0,
+                "suspicious": 0,
+                "harmless": 70,
+                "undetected": 20,
+                "timeout": 0,
+            },
+        },
+    }
+}
+VT_NOT_FOUND: dict[str, Any] = {
+    "error": {"code": "NotFoundError", "message": f'File "{UNKNOWN_SHA256}" not found'}
+}
+VT_WRONG_KEY: dict[str, Any] = {
+    "error": {"code": "WrongCredentialsError", "message": "Wrong API key"}
+}
+VT_QUOTA: dict[str, Any] = {"error": {"code": "QuotaExceededError", "message": "Quota exceeded"}}
+
+# ------------------------------------------------------------------ AbuseIPDB (API v2)
+ABUSEIPDB_CHECK: dict[str, Any] = {
+    "data": {
+        "ipAddress": HOST_IP,
+        "isPublic": True,
+        "ipVersion": 4,
+        "isWhitelisted": False,
+        "abuseConfidenceScore": 87,
+        "countryCode": "ZZ",
+        "usageType": "Data Center/Web Hosting/Transit",
+        "isp": "Example Hosting",
+        "domain": "example.net",
+        "hostnames": [],
+        "isTor": False,
+        "totalReports": 42,
+        "numDistinctUsers": 9,
+        "lastReportedAt": "2026-11-30T21:15:02+00:00",
+    }
+}
+ABUSEIPDB_CLEAN: dict[str, Any] = {
+    "data": {
+        **ABUSEIPDB_CHECK["data"],
+        "ipAddress": OTHER_IP,
+        "abuseConfidenceScore": 0,
+        "totalReports": 0,
+        "numDistinctUsers": 0,
+        "lastReportedAt": None,
+        "isWhitelisted": True,
+    }
+}
+ABUSEIPDB_UNAUTHORISED: dict[str, Any] = {
+    "errors": [
+        {
+            "detail": "Authentication failed. Your API key is either missing, incorrect, "
+            "or revoked.",
+            "status": 401,
+        }
+    ]
+}
+
+# ------------------------------------------------------------------ GreyNoise (Community API)
+GREYNOISE_NOISE: dict[str, Any] = {
+    "ip": HOST_IP,
+    "noise": True,
+    "riot": False,
+    "classification": "malicious",
+    "name": "unknown",
+    "link": f"https://viz.greynoise.io/ip/{HOST_IP}",
+    "last_seen": "2026-12-01",
+    "message": "Success",
+}
+GREYNOISE_RIOT: dict[str, Any] = {
+    "ip": OTHER_IP,
+    "noise": False,
+    "riot": True,
+    "classification": "benign",
+    "name": "Example Public DNS",
+    "link": f"https://viz.greynoise.io/ip/{OTHER_IP}",
+    "last_seen": "2026-12-01",
+    "message": "Success",
+}
+GREYNOISE_UNKNOWN: dict[str, Any] = {
+    "ip": EMPTY_IP,
+    "noise": False,
+    "riot": False,
+    "message": "IP not observed scanning the internet or contained in RIOT data set.",
+}
+
+# ------------------------------------------------------------------ abuse.ch
+MALWARE_URL = "http://malware.example.net/payload.bin"
+URLHAUS_HOST: dict[str, Any] = {
+    "query_status": "ok",
+    "urlhaus_reference": "https://urlhaus.abuse.ch/host/malware.example.net/",
+    "host": "malware.example.net",
+    "firstseen": "2026-11-20 10:00:00 UTC",
+    "url_count": "2",
+    "blacklists": {"spamhaus_dbl": "abused_legit_malware", "surbl": "not listed"},
+    "urls": [
+        {
+            "id": "1000001",
+            "urlhaus_reference": "https://urlhaus.abuse.ch/url/1000001/",
+            "url": MALWARE_URL,
+            "url_status": "online",
+            "date_added": "2026-11-20 10:00:00 UTC",
+            "threat": "malware_download",
+            "reporter": "example_reporter",
+            "larted": "true",
+            "takedown_time_seconds": None,
+            "tags": ["exampleloader", "elf"],
+        },
+        {
+            "id": "1000002",
+            "urlhaus_reference": "https://urlhaus.abuse.ch/url/1000002/",
+            "url": "http://malware.example.net/old.bin",
+            "url_status": "offline",
+            "date_added": "2026-11-21 10:00:00 UTC",
+            "threat": "malware_download",
+            "reporter": "example_reporter",
+            "larted": "true",
+            "takedown_time_seconds": 3600,
+            "tags": ["exampleloader"],
+        },
+    ],
+}
+URLHAUS_URL: dict[str, Any] = {
+    "query_status": "ok",
+    "id": "1000001",
+    "urlhaus_reference": "https://urlhaus.abuse.ch/url/1000001/",
+    "url": MALWARE_URL,
+    "url_status": "online",
+    "host": "malware.example.net",
+    "date_added": "2026-11-20 10:00:00 UTC",
+    "last_online": None,
+    "threat": "malware_download",
+    "blacklists": {"spamhaus_dbl": "not listed", "surbl": "not listed"},
+    "reporter": "example_reporter",
+    "larted": "true",
+    "takedown_time_seconds": None,
+    "tags": ["exampleloader"],
+    "payloads": [
+        {
+            "firstseen": "2026-11-20",
+            "filename": "payload.bin",
+            "file_type": "elf",
+            "response_size": "1024",
+            "response_md5": "d" * 32,
+            "response_sha256": SAMPLE_SHA256,
+            "urlhaus_download": f"https://urlhaus-api.abuse.ch/v1/download/{SAMPLE_SHA256}/",
+            "signature": "ExampleLoader",
+            "virustotal": None,
+            "imphash": None,
+            "ssdeep": None,
+            "tlsh": None,
+        }
+    ],
+}
+THREATFOX_IOCS: dict[str, Any] = {
+    "query_status": "ok",
+    "data": [
+        {
+            "id": "900001",
+            "ioc": f"{HOST_IP}:8443",
+            "threat_type": "botnet_cc",
+            "threat_type_desc": "Indicator that identifies a botnet command&control server (C&C)",
+            "ioc_type": "ip:port",
+            "ioc_type_desc": "ip:port combination that is used for botnet Command&control (C&C)",
+            "malware": "win.example_rat",
+            "malware_printable": "ExampleRAT",
+            "malware_alias": None,
+            "malware_malpedia": "https://malpedia.caad.fkie.fraunhofer.de/details/win.example_rat",
+            "confidence_level": 75,
+            "first_seen": "2026-11-25 08:00:00 UTC",
+            "last_seen": "2026-11-29 08:00:00 UTC",
+            "reference": None,
+            "reporter": "example_reporter",
+            "tags": ["ExampleRAT"],
+        },
+        {
+            "id": "900002",
+            "ioc": f"{HOST_IP}0:443",
+            "threat_type": "botnet_cc",
+            "ioc_type": "ip:port",
+            "malware_printable": "OtherRAT",
+            "confidence_level": 50,
+            "first_seen": "2026-11-26 08:00:00 UTC",
+            "tags": None,
+        },
+    ],
+}
+THREATFOX_NONE: dict[str, Any] = {
+    "query_status": "no_result",
+    "data": "Your search did not yield any results",
+}
+MALWAREBAZAAR_SAMPLE: dict[str, Any] = {
+    "query_status": "ok",
+    "data": [
+        {
+            "sha256_hash": SAMPLE_SHA256,
+            "sha1_hash": "e" * 40,
+            "md5_hash": "d" * 32,
+            "first_seen": "2026-11-20 10:05:00",
+            "last_seen": None,
+            "file_name": "payload.bin",
+            "file_size": 1024,
+            "file_type_mime": "application/x-executable",
+            "file_type": "elf",
+            "reporter": "example_reporter",
+            "delivery_method": "web_download",
+            "signature": "ExampleLoader",
+            "tags": ["elf", "exampleloader"],
+        }
+    ],
+}
+
+
 # ------------------------------------------------------------------ serving them
 Answer = tuple[int, Any] | tuple[int, Any, dict[str, str]]
 Route = Answer | Callable[[httpx.Request], Answer]
@@ -408,7 +664,72 @@ def default_routes() -> dict[tuple[str, str], Route]:
             return 200, ZOOMEYE_BY_IP
         return 200, {"code": 60000, "message": "success", "total": 0, "data": []}
 
+    def virustotal(answer: Answer) -> Callable[[httpx.Request], Answer]:
+        def route(request: httpx.Request) -> Answer:
+            if request.headers.get("x-apikey") != TEST_KEY:
+                return 401, VT_WRONG_KEY
+            return answer
+
+        return route
+
+    def abuseipdb(request: httpx.Request) -> Answer:
+        if request.headers.get("key") != TEST_KEY:
+            return 401, ABUSEIPDB_UNAUTHORISED
+        address = request.url.params.get("ipAddress")
+        return 200, ABUSEIPDB_CHECK if address == HOST_IP else ABUSEIPDB_CLEAN
+
+    def abusech(answer: Callable[[httpx.Request], Answer]) -> Callable[[httpx.Request], Answer]:
+        def route(request: httpx.Request) -> Answer:
+            if request.headers.get("auth-key") != TEST_KEY:
+                return 401, {"error": "Unauthorized"}
+            return answer(request)
+
+        return route
+
+    def form(request: httpx.Request) -> dict[str, str]:
+        from urllib.parse import parse_qsl
+
+        return dict(parse_qsl(request.content.decode()))
+
+    def urlhaus_host(request: httpx.Request) -> Answer:
+        if form(request).get("host") == "malware.example.net":
+            return 200, URLHAUS_HOST
+        return 200, {"query_status": "no_results"}
+
+    def urlhaus_url(request: httpx.Request) -> Answer:
+        if form(request).get("url") == MALWARE_URL:
+            return 200, URLHAUS_URL
+        return 200, {"query_status": "no_results"}
+
+    def threatfox(request: httpx.Request) -> Answer:
+        body = json.loads(request.content)
+        if body.get("query") == "search_ioc" and body.get("search_term") == HOST_IP:
+            return 200, THREATFOX_IOCS
+        return 200, THREATFOX_NONE
+
+    def malwarebazaar(request: httpx.Request) -> Answer:
+        fields = form(request)
+        if fields.get("query") != "get_info":
+            return 200, {"query_status": "unknown_operation"}
+        if fields.get("hash") == SAMPLE_SHA256:
+            return 200, MALWAREBAZAAR_SAMPLE
+        if fields.get("hash") == "x":
+            return 200, {"query_status": "illegal_hash"}
+        return 200, {"query_status": "hash_not_found"}
+
     return {
+        ("www.virustotal.com", f"/api/v3/ip_addresses/{HOST_IP}"): virustotal((200, VT_IP)),
+        ("www.virustotal.com", f"/api/v3/domains/{DOMAIN}"): virustotal((200, VT_DOMAIN)),
+        ("www.virustotal.com", f"/api/v3/files/{UNKNOWN_SHA256}"): virustotal((404, VT_NOT_FOUND)),
+        ("www.virustotal.com", f"/api/v3/files/{SAMPLE_SHA256}"): virustotal((429, VT_QUOTA)),
+        ("api.abuseipdb.com", "/api/v2/check"): abuseipdb,
+        ("api.greynoise.io", f"/v3/community/{HOST_IP}"): (200, GREYNOISE_NOISE),
+        ("api.greynoise.io", f"/v3/community/{OTHER_IP}"): (200, GREYNOISE_RIOT),
+        ("api.greynoise.io", f"/v3/community/{EMPTY_IP}"): (404, GREYNOISE_UNKNOWN),
+        ("urlhaus-api.abuse.ch", "/v1/host/"): abusech(urlhaus_host),
+        ("urlhaus-api.abuse.ch", "/v1/url/"): abusech(urlhaus_url),
+        ("threatfox-api.abuse.ch", "/api/v1/"): abusech(threatfox),
+        ("mb-api.abuse.ch", "/api/v1/"): abusech(malwarebazaar),
         ("api.shodan.io", f"/shodan/host/{HOST_IP}"): shodan_host,
         ("api.shodan.io", f"/shodan/host/{EMPTY_IP}"): (
             404,

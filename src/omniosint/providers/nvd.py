@@ -96,6 +96,18 @@ def weaknesses(items: Any) -> list[str]:
     return found
 
 
+def nvd_placeholders(items: Any) -> list[str]:
+    """NVD's stand-ins for a weakness: NVD-CWE-noinfo (too little information)
+    and NVD-CWE-Other (no CWE fits)."""
+    found: list[str] = []
+    for weakness in items or []:
+        for description in mapping(weakness).get("description") or []:
+            value = text_of(mapping(description).get("value"), 32)
+            if value and value.startswith("NVD-CWE-") and value not in found:
+                found.append(value)
+    return found
+
+
 def products(configurations: Any) -> list[dict[str, Any]]:
     """The CPE match criteria NVD marks vulnerable, with their version bounds."""
     found: list[dict[str, Any]] = []

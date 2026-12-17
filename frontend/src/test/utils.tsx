@@ -34,7 +34,8 @@ export function mockApi(handlers: Record<string, Handler>) {
       method,
       path,
       url,
-      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      // JSON bodies are parsed; a file upload is kept as the Blob that was sent.
+      body: typeof init?.body === "string" ? JSON.parse(init.body) : (init?.body ?? undefined),
       headers: { ...((init?.headers as Record<string, string> | undefined) ?? {}) },
     };
     calls.push(request);

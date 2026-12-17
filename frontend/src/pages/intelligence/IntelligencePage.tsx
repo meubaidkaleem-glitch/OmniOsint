@@ -255,15 +255,22 @@ function SbomImport() {
   const upload = useImportSbom();
   const [file, setFile] = useState<File | null>(null);
   const [check, setCheck] = useState(true);
+  const [notQueued, setNotQueued] = useState<{ message: string; path: string } | null>(null);
 
   function send(event: FormEvent) {
     event.preventDefault();
     if (!file) return;
+    setNotQueued(null);
     upload.mutate(
       { file, check },
       {
         onSuccess: (result) => {
           const path = sectionProfilePath("software_supply_chain", result.document_entity_id);
+          if (check && !result.check_request_id && result.check_message) {
+            // Imported, but the check could not be queued: say why before moving on.
+            setNotQueued({ message: result.check_message, path });
+            return;
+          }
           void navigate(result.check_request_id ? `${path}?request=${result.check_request_id}` : path);
         },
       },
@@ -300,6 +307,14 @@ function SbomImport() {
             Import
           </Button>
           <FormError error={upload.error} />
+          {notQueued ? (
+            <Notice tone="warn" title="Imported without an OSV check">
+              {notQueued.message}{" "}
+              <Link className="text-accent hover:underline" to={notQueued.path}>
+                Open the SBOM
+              </Link>
+            </Notice>
+          ) : null}
         </form>
       ) : (
         <p className="text-sm text-fg-muted">Importing an SBOM needs the collection:run permission.</p>

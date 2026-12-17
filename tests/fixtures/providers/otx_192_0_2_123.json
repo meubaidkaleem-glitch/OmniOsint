@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-12-17T08:47:06.481010Z",
+ "adapter": "otx",
+ "capability": "otx.general",
+ "input": "192.0.2.123",
+ "type": "ipv4",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://otx.alienvault.com/api/v1/indicators/IPv4/192.0.2.123/general",
+   "status": 200,
+   "content_type": "application/json",
+   "body_text": "{\"whois\": \"http://whois.domaintools.com/192.0.2.123\", \"reputation\": 0, \"indicator\": \"192.0.2.123\", \"type\": \"IPv4\", \"type_title\": \"IPv4\", \"base_indicator\": {\"id\": 4661755200, \"indicator\": \"192.0.2.123\", \"type\": \"IPv4\", \"title\": \"\", \"description\": \"\", \"content\": \"\", \"access_type\": \"public\", \"access_reason\": \"\"}, \"pulse_info\": {\"count\": 0, \"pulses\": [], \"references\": [], \"related\": {\"alienvault\": {\"adversary\": [], \"malware_families\": [], \"industries\": []}, \"other\": {\"adversary\": [], \"malware_families\": [], \"industries\": []}}}, \"false_positive\": [], \"validation\": [{\"source\": \"whitelist\", \"message\": \"contained in whitelisted prefix\", \"name\": \"Whitelisted IP\"}], \"sections\": [\"general\", \"geo\", \"reputation\", \"url_list\", \"passive_dns\", \"malware\", \"nids_list\", \"http_scans\"]}"
+  }
+ ]
+}

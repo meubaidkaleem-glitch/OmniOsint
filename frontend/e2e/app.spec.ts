@@ -19,6 +19,10 @@ import { expect, test, type Page } from "@playwright/test";
  * Phase 5: internet asset providers. Still offline: the section says no source
  * can run and labels the adapters built from documentation; an administrator
  * stores a provider key, which is never shown again, and removes it.
+ * Phase 6: an SBOM is imported (offline, so the OSV check is not queued and the
+ * page says so) and its components and dependency map are shown; the
+ * vulnerability section says offline mode stops its sources; a finding records
+ * a product observed for a vulnerability.
  */
 
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
@@ -68,23 +72,23 @@ test.describe.serial("Phase 1 interface", () => {
     const notYet = page.locator("section", { has: page.getByRole("heading", { name: "Not yet available" }) });
     await expect(notYet.getByText("Verified findings")).toBeVisible();
     await expect(notYet.getByText("Phase 7").first()).toBeVisible();
-    // Real adapters only: 14 from Phase 4 and 7 from Phase 5, out of the whole catalogue.
-    await expect(page.getByText("21 integrations available.")).toBeVisible();
+    // Real adapters only: 14 from Phase 4, 7 from Phase 5 and 12 from Phase 6.
+    await expect(page.getByText("33 integrations available.")).toBeVisible();
   });
 
   test("navigation has twenty sections and planned ones say so", async ({ page }) => {
     await signIn(page, ADMIN.username, ADMIN.password);
     const nav = page.getByRole("navigation", { name: "Main navigation" });
     await expect(nav.getByRole("link")).toHaveCount(20);
-    await nav.getByRole("link", { name: /Threat Intelligence/ }).click();
-    await expect(page.getByRole("heading", { name: "Threat Intelligence" })).toBeVisible();
+    await nav.getByRole("link", { name: /Geospatial Intelligence/ }).click();
+    await expect(page.getByRole("heading", { name: "Geospatial Intelligence" })).toBeVisible();
     await expect(page.getByRole("main").getByText("Planned — not yet implemented").first()).toBeVisible();
     await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
     await capture(page, "03-planned-section");
 
     await nav.getByRole("link", { name: "Integrations" }).click();
     await expect(page.getByRole("heading", { name: /catalogued sources/ })).toBeVisible();
-    await expect(page.getByText(/^21 available · \d+ planned · \d+ excluded$/)).toBeVisible();
+    await expect(page.getByText(/^33 available · \d+ planned · \d+ excluded$/)).toBeVisible();
     await capture(page, "04-integrations");
   });
 
@@ -463,5 +467,59 @@ test.describe.serial("Phase 5 internet asset providers", () => {
     await page.goto("/admin/audit");
     await expect(page.getByText("provider.credential.removed").first()).toBeVisible();
     await expect(page.getByText("provider.credential.set").first()).toBeVisible();
+  });
+});
+
+const SBOM = {
+  bomFormat: "CycloneDX",
+  specVersion: "1.5",
+  metadata: { component: { "bom-ref": "app", name: "demo-app", version: "1.0" } },
+  components: [
+    { "bom-ref": "lodash", name: "lodash", version: "4.17.20", purl: "pkg:npm/lodash@4.17.20" },
+    { "bom-ref": "jinja", name: "Jinja2", version: "3.1.6", purl: "pkg:pypi/jinja2@3.1.6" },
+    { "bom-ref": "markupsafe", name: "MarkupSafe", version: "2.1.5", purl: "pkg:pypi/markupsafe@2.1.5" },
+  ],
+  dependencies: [
+    { ref: "app", dependsOn: ["lodash", "jinja"] },
+    { ref: "jinja", dependsOn: ["markupsafe"] },
+  ],
+};
+
+test.describe.serial("Phase 6 threat, vulnerability and software", () => {
+  test("an SBOM is imported and its components and dependencies are shown", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /Software and Supply Chain/ }).click();
+    await expect(page.getByText("No SBOM imported yet.")).toBeVisible();
+    await expect(page.getByText(/package URLs and versions of its components \(not the file\) are sent to OSV/)).toBeVisible();
+    await page.getByLabel("SBOM file").setInputFiles({
+      name: "bom.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(SBOM)),
+    });
+    await page.getByRole("button", { name: "Import" }).click();
+    // Offline: the SBOM is kept, the check is not queued, and the page says why.
+    await expect(page.getByText("Imported without an OSV check")).toBeVisible();
+    await expect(page.getByText(/Offline mode is on/).last()).toBeVisible();
+    await capture(page, "27-sbom-import");
+    await page.getByRole("link", { name: "Open the SBOM" }).click();
+    await page.waitForURL(/\/software-supply-chain\/[0-9a-f-]+$/);
+    await expect(page.getByText("pkg:npm/lodash@4.17.20").first()).toBeVisible();
+    await expect(page.getByText("pkg:pypi/markupsafe@2.1.5").first()).toBeVisible();
+    await capture(page, "28-sbom-profile");
+    await page.goto("/software-supply-chain");
+    await expect(page.getByRole("link", { name: "demo-app 1.0" })).toBeVisible();
+  });
+
+  test("the vulnerability section says offline mode stops its sources", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /Vulnerability Intelligence/ }).click();
+    await expect(page.getByText("Offline mode is on")).toBeVisible();
+    await page.getByLabel("Indicator to look up").fill("CVE-2021-44228");
+    await page.getByRole("button", { name: "Look up" }).click();
+    await expect(page.getByText("No source for this module can run in this installation.")).toBeVisible();
+    await capture(page, "29-vulnerability-offline");
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /Threat Intelligence/ }).click();
+    await expect(page.getByText("Offline mode is on")).toBeVisible();
+    await expect(page.getByText("Not verified live").first()).toBeVisible();
   });
 });

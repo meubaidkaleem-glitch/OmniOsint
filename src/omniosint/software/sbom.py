@@ -496,7 +496,17 @@ async def import_sbom(
                     request=request,
                 )
             except ValidationFailed as error:
-                message = error.message
+                # The plan's own reasons (offline mode, OSV disabled) say why.
+                reasons = [
+                    str(item["message"])
+                    for item in error.details or []
+                    if isinstance(item, dict) and item.get("message")
+                ]
+                message = (
+                    "The OSV check was not queued: " + " ".join(dict.fromkeys(reasons))
+                    if reasons
+                    else error.message
+                )
             if len(parsed.checkable) > MAX_PURLS:
                 message = f"Only the first {MAX_PURLS} components are checked."
     return ImportResult(

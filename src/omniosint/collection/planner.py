@@ -32,7 +32,7 @@ from omniosint.database.models import CollectionJob, CollectionResult
 from omniosint.indicators.types import MODULES_BY_ID, TYPE_INFO
 from omniosint.providers.base import Capability, CostKind, Indicator, Operation
 from omniosint.providers.manager import call_key
-from omniosint.providers.registry import ProviderRegistry, ProviderState
+from omniosint.providers.registry import STATUS_MESSAGES, ProviderRegistry, ProviderState
 from omniosint.scopes.manager import ScopeView, evaluate
 from omniosint.scopes.rules import target_for
 
@@ -270,10 +270,21 @@ class Planner:
         if any(step.simulated and step.selected for step in steps):
             warnings.append(SIMULATED_WARNING)
         if not any(step.selected for step in steps):
-            warnings.append(
-                "Nothing can be collected for this indicator yet. The providers that will "
-                "serve it are listed with the phase that delivers them."
-            )
+            built = [step for step in steps if step.capability_id is not None]
+            if any(step.message == STATUS_MESSAGES["offline"] for step in built):
+                warnings.append(
+                    "Offline mode is on, so nothing is sent to network services (set "
+                    "collection.offline_mode to false to collect)."
+                )
+            elif built:
+                warnings.append(
+                    "None of the sources for this indicator can run now; each step says why."
+                )
+            else:
+                warnings.append(
+                    "Nothing can be collected for this indicator yet. The providers that will "
+                    "serve it are listed with the phase that delivers them."
+                )
         return CollectionPlan(
             indicator=indicator,
             options=options,

@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-12-17T08:47:03.604711Z",
+ "adapter": "osv",
+ "capability": "osv.vulnerability",
+ "input": "CVE-1999-9999",
+ "type": "cve",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://api.osv.dev/v1/vulns/CVE-1999-9999",
+   "status": 404,
+   "content_type": "application/json",
+   "body_text": "{\"code\":5,\"message\":\"Vulnerability not found\"}"
+  }
+ ]
+}

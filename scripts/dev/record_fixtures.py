@@ -149,6 +149,7 @@ CASSETTES: dict[
     "kev_catalogue": (kev.KevProvider(), None, "CVE-2021-44228", None, {}),
     "epss_cve_2021_44228": (epss.EpssProvider(), None, "CVE-2021-44228", None, {}),
     "cwe_cve_2019_10906": (cwe.CweProvider(), None, "CVE-2019-10906", None, {}),
+    "cwe_cve_2021_44228": (cwe.CweProvider(), None, "CVE-2021-44228", None, {}),
     "osv_cve_2021_44228": (osv.OsvProvider(), osv.VULNERABILITY, "CVE-2021-44228", None, {}),
     "osv_unknown": (osv.OsvProvider(), osv.VULNERABILITY, "CVE-1999-9999", None, {}),
     "osv_package_lodash": (osv.OsvProvider(), osv.PACKAGE, "pkg:npm/lodash@4.17.20", None, {}),
@@ -166,6 +167,10 @@ CASSETTES: dict[
 # The KEV feed lists well over a thousand vulnerabilities; the cassette keeps the
 # looked-up one and a few others, and says so.
 KEV_KEPT = 5
+# OTX returns every pulse in full; the adapter reads the twenty most recent and
+# none of their descriptions, references or authors.
+OTX_KEPT = 20
+OTX_DROPPED = frozenset({"description", "references", "author"})
 
 
 class RecordingTransport(httpx.AsyncBaseTransport):
@@ -284,6 +289,8 @@ def postprocess(name: str, cassette: dict[str, Any]) -> dict[str, Any]:
         for interaction in kept:
             document = json.loads(interaction["body_text"])
             entries = document["vulnerabilities"]
+            if len(entries) <= KEV_KEPT:
+                continue
             wanted = [item for item in entries if item.get("cveID") == cassette["input"]]
             others = [item for item in entries if item.get("cveID") != cassette["input"]]
             document["vulnerabilities"] = wanted + others[: KEV_KEPT - len(wanted)]
@@ -291,6 +298,24 @@ def postprocess(name: str, cassette: dict[str, Any]) -> dict[str, Any]:
             cassette["trimmed"] = (
                 f"The feed listed {len(entries)} vulnerabilities; {KEV_KEPT} are kept, "
                 "including the one looked up. Everything kept is as CISA published it."
+            )
+    if name.startswith("otx_"):
+        for interaction in kept:
+            document = json.loads(interaction["body_text"])
+            pulses = document.get("pulse_info", {}).get("pulses") or []
+            if len(pulses) <= OTX_KEPT:
+                continue
+            pulses.sort(key=lambda pulse: str(pulse.get("modified") or ""), reverse=True)
+            document["pulse_info"]["pulses"] = [
+                {key: value for key, value in pulse.items() if key not in OTX_DROPPED}
+                for pulse in pulses[:OTX_KEPT]
+            ]
+            interaction["body_text"] = json.dumps(document, ensure_ascii=False)
+            cassette["trimmed"] = (
+                f"OTX listed {len(pulses)} pulses; the {OTX_KEPT} most recently modified "
+                "are kept (the adapter reads no more), without their "
+                + ", ".join(sorted(OTX_DROPPED))
+                + ", which the adapter does not read. Everything else is as OTX sent it."
             )
     if redacted:
         cassette["redacted"] = (

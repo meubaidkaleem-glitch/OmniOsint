@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-12-17T08:47:02.635172Z",
+ "adapter": "nvd",
+ "capability": "nvd.cve",
+ "input": "CVE-1999-9999",
+ "type": "cve",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-1999-9999",
+   "status": 200,
+   "content_type": "application/json",
+   "body_text": "{\"resultsPerPage\":0,\"startIndex\":0,\"totalResults\":0,\"format\":\"NVD_CVE\",\"version\":\"2.0\",\"timestamp\":\"2026-12-17T08:47:02.562\",\"vulnerabilities\":[]}"
+  }
+ ]
+}

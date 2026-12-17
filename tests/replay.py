@@ -18,7 +18,7 @@ import dns.message
 import httpx
 
 from omniosint.indicators.classifier import classify
-from omniosint.indicators.types import IndicatorType
+from omniosint.indicators.types import EntityType, IndicatorType
 from omniosint.net.http import SafeHttpClient
 from omniosint.providers.base import Indicator
 
@@ -78,6 +78,15 @@ def replay_client(*names: str) -> tuple[SafeHttpClient, ReplayTransport]:
 
 
 def indicator(text: str, wanted: IndicatorType | None = None) -> Indicator:
+    if wanted is IndicatorType.DOCUMENT:
+        # Documents (imported SBOMs) are keyed by their SHA-256; the classifier
+        # reads such text as a file hash.
+        return Indicator(
+            type=IndicatorType.DOCUMENT,
+            value=text.lower(),
+            display=text.lower(),
+            entity_type=EntityType.DOCUMENT,
+        )
     result = classify(text)
     candidate = result.find(wanted) if wanted else result.best
     assert candidate is not None, text
