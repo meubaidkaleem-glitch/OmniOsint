@@ -507,7 +507,7 @@ test.describe.serial("Phase 6 threat, vulnerability and software", () => {
     await expect(page.getByText("pkg:pypi/markupsafe@2.1.5").first()).toBeVisible();
     await capture(page, "28-sbom-profile");
     await page.goto("/software-supply-chain");
-    await expect(page.getByRole("link", { name: "demo-app 1.0" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "demo-app 1.0", exact: true })).toBeVisible();
   });
 
   test("the vulnerability section says offline mode stops its sources", async ({ page }) => {
