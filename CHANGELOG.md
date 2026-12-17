@@ -65,6 +65,114 @@ development brief asks for (section 29).
 * Module sources in the API carry `verified_live` and their cost; lookups
   with a cost show it and say they wait for approval.
 
+### Phase 5 report
+
+```
+PHASE:            5 - Internet asset providers
+STATUS:           Complete. Every acceptance criterion is met (docs/ROADMAP.md, Phase 5).
+                  The six keyed adapters await live verification with real accounts.
+FILES CREATED:    17 files:
+                    src/omniosint/providers/   assets.py, internetdb.py, shodan.py, censys.py,
+                                               fofa.py, zoomeye.py, netlas.py, onyphe.py
+                    src/omniosint/intelligence/ exposure.py
+                    tests/                     documented.py, unit/test_phase5_providers.py,
+                                               integration/test_exposure_api.py,
+                                               live/test_live_providers.py (+ __init__),
+                                               fixtures/providers/internetdb_*.json (2)
+                    frontend/src/pages/        integrations.test.tsx
+FILES MODIFIED:   67 files: adapter metadata (credential help), circuit breaker, registry,
+                  catalogue (7 entries available, 14 moved to later phases), modules
+                  (source categories, exposure module), profile builder (module choice),
+                  provider, intelligence and dashboard routers and schemas, feature
+                  registry, profile command, test helpers and existing tests, record
+                  script; frontend client, types, generated contract, router, navigation,
+                  intelligence, profile, integrations and dashboard pages, fixtures, tests
+                  and browser journeys; dependency pins (Vite, cross-spawn, minimatch,
+                  filelock); version 0.5.0 across the Python package, web interface and
+                  desktop shell; README, CHANGELOG, SECURITY, PRIVACY and the guides.
+FEATURES IMPLEMENTED:
+                  Shodan, Censys, FOFA, ZoomEye, Netlas and ONYPHE, plus the keyless
+                  Shodan InternetDB; key configuration (administrators, secret store,
+                  audited without values); health checks with quota where documented;
+                  normalisation into one asset shape; provider comparison port by port
+                  counting independent sources; asset relationships (names, certificates,
+                  autonomous system, reported vulnerability identifiers, as candidates);
+                  historical observations (Shodan banners, Censys events); the Internet
+                  Asset Intelligence section; provider usage and quota on the dashboard.
+TESTS EXECUTED:   Backend:  ruff, ruff format, mypy --strict, pytest (unit, PostgreSQL
+                            integration, security, process lifecycle) with coverage,
+                            pip-audit (runtime and development locks)
+                  Live:     tests/live (opt-in): InternetDB against the live service; the
+                            keyed providers skipped (no keys)
+                  Frontend: eslint, tsc, vitest, production build, npm audit (web interface
+                            and desktop shell)
+                  Browser:  Playwright, 17 journeys (15 from Phases 1 to 4, 2 new), offline,
+                            against a freshly started instance with its worker
+                  Desktop:  cargo test on Linux and Windows in CI; the CI desktop job builds
+                            the 0.5.0 installer
+                  Windows:  the CI windows job on Windows Server 2025 (install, start, health,
+                            stop, backup, restore, doctor, pytest, uninstall)
+TEST RESULTS:     Backend   598 passed, 8 skipped (7 opt-in live tests, 1 Windows-only DPAPI
+                            test), 85% coverage of lines and branches including
+                            subprocesses; lint and types clean; no known vulnerabilities
+                            after updating filelock (development tools)
+                  Live      InternetDB passed; Shodan, Censys, FOFA, ZoomEye, Netlas and
+                            ONYPHE not run (no accounts)
+                  Frontend  54 passed; lint and types clean; 0 vulnerabilities after
+                            updating Vite, cross-spawn and minimatch
+                  Browser   17 passed
+                  Windows   595 passed, 11 skipped (Redis not configured, POSIX-only checks,
+                            opt-in live tests); doctor 14 ok / 0 warnings / 0 failures
+                  CI        all five jobs passed on the code this report describes (this
+                            commit changes only the changelog)
+                            (https://github.com/meubaidkaleem-glitch/OmniOsint/actions/runs/49997940910)
+KNOWN LIMITATIONS:
+                  * Shodan, Censys, FOFA, ZoomEye, Netlas and ONYPHE were built from their
+                    documentation and tested on answers constructed in the documented
+                    shapes; they have not been run against the live services and are
+                    labelled "Not verified live". Their live tests need your keys.
+                  * Documentation gaps: FOFA's pages need a browser (its official clients
+                    were used instead); ZoomEye shows no search by ip or domain; Netlas
+                    and ONYPHE do not name their quota fields (no quota is read); Censys
+                    vulnerabilities and HTTP titles are not read.
+                  * Lookups are by address and domain; free-form searches (a product
+                    across the Internet) are not offered. Netlas covers IPv4 only.
+                  * Vulnerability identifiers are the providers' unverified inferences;
+                    ranking exposures by risk needs vulnerability intelligence (Phase 6).
+                  * Fourteen catalogue entries that planning had put in Phase 5 are outside
+                    its scope and moved: SecurityTrails and WhoisXML API to Phase 11;
+                    DNSDumpster, ViewDNS, DNSlytics, RapidDNS (excluded), BuiltWith and
+                    Wappalyzer to 8; urlscan.io, Have I Been Pwned and EmailRep to 6;
+                    IPinfo, MaxMind GeoLite and the carrier lookup to 9.
+                  * Backups are not encrypted (Phase 13). Windows is verified on Windows
+                    Server 2025 in CI, not on a Windows 10 or 11 desktop. The project has
+                    no licence yet (owner decision).
+SECURITY CONSIDERATIONS:
+                  Provider keys are set by administrators only, stored in the protected
+                  secret store, never returned, logged or audited (the audit trail
+                  records who changed which credential), and sent only to their
+                  provider. Keys that Shodan and FOFA take in the URL are replaced in
+                  every URL kept with the evidence; tests check that no key reaches
+                  stored evidence or raw responses. Every lookup is passive: providers
+                  answer from their own records and nothing is sent to the host.
+                  Lookups that cost credits, or whose cost is not stated, wait for
+                  approval, and usage is on the dashboard. Private and reserved
+                  addresses are never sent. Provider inferences are labelled unverified.
+                  Details in SECURITY.md, PRIVACY.md and docs/ARCHITECTURE.md (ADR-031 to
+                  ADR-033).
+NEXT PHASE:       6 - Threat, vulnerability and software intelligence: VirusTotal,
+                  AbuseIPDB, GreyNoise, OTX, URLhaus, ThreatFox, MalwareBazaar, NVD,
+                  CISA KEV, EPSS, CWE, OSV; SBOM ingestion and dependency mapping.
+```
+
+During the phase, the integration tests found that Shodan's history made a port
+look open when its only banner was old (a port is now current only if Shodan
+still lists it), and that the test cleanup kept the providers' stored health
+from one test to the next. Reading the screenshots found raw cost codes on the
+Integrations page. Updating the browser journeys found that the Phase 1 journey
+used Internet Asset Intelligence as its example of a planned section. Each was
+fixed.
+
 ## [0.4.0] - Unreleased - Phase 4: first intelligence modules
 
 ### Added
