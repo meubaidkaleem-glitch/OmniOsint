@@ -35,12 +35,17 @@ from omniosint.core.timeutil import utcnow
 from omniosint.database.models import Entity, EntityCandidate, Evidence, Relationship
 from omniosint.evidence.reviews import current_verification
 from omniosint.indicators.types import EntityType
+from omniosint.net.context import DEVICE_TYPE_VALUES, address_key, split_key, zone_of
 
 IDENTIFIER_RULES = {
     "same_name_domain_and_subdomain": (
         "The same host name is registered once as a domain and once as a subdomain."
     ),
     "ipv4_mapped_address": "An IPv4-mapped IPv6 address and the IPv4 address it maps.",
+    "same_device_identifier": (
+        "The same device identifier (chassis MAC or name) in the same network, recorded "
+        "as two different kinds of device."
+    ),
 }
 ANALYST_RULE = "analyst_proposed"
 RULE_LABELS = {**IDENTIFIER_RULES, ANALYST_RULE: "Proposed by an analyst."}
@@ -59,7 +64,17 @@ MAX_CITED = 20
 
 
 def compatible(a: str, b: str) -> bool:
-    return a == b or {a, b} == HOST_TYPES
+    return a == b or {a, b} == HOST_TYPES or {a, b} <= DEVICE_TYPE_VALUES
+
+
+def crosses_zones(a: Entity, b: Entity) -> bool:
+    """One is on the public Internet and the other inside an internal network."""
+    kinds = {
+        zone.kind
+        for zone in (zone_of(a.type, a.canonical_key), zone_of(b.type, b.canonical_key))
+        if zone is not None
+    }
+    return kinds == {"internet", "internal"}
 
 
 def _ordered(a: uuid.UUID, b: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
@@ -67,16 +82,20 @@ def _ordered(a: uuid.UUID, b: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
 
 
 def _mapped_forms(entity: Entity) -> list[str]:
-    """The other spelling of an address: IPv4 for a mapped IPv6, and back."""
+    """The other spelling of an address: IPv4 for a mapped IPv6, and back (in
+    the same network context, if the address has one)."""
+    identifier, context = split_key(entity.canonical_key)
     try:
-        address = ipaddress.ip_address(entity.canonical_key)
+        address = ipaddress.ip_address(identifier)
     except ValueError:
         return []
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
-        return [address.ipv4_mapped.compressed]
-    if isinstance(address, ipaddress.IPv4Address):
-        return [ipaddress.IPv6Address(f"::ffff:{address}").compressed]
-    return []
+        other = address.ipv4_mapped.compressed
+    elif isinstance(address, ipaddress.IPv4Address):
+        other = ipaddress.IPv6Address(f"::ffff:{address}").compressed
+    else:
+        return []
+    return [address_key(other, context)]
 
 
 async def _upsert_candidate(
@@ -139,6 +158,10 @@ async def detect(session: AsyncSession, entity_ids: Collection[uuid.UUID]) -> in
         elif entity.type == EntityType.IP_ADDRESS.value:
             for form in _mapped_forms(entity):
                 wanted.append((entity, EntityType.IP_ADDRESS.value, form, "ipv4_mapped_address"))
+        elif entity.type in DEVICE_TYPE_VALUES:
+            # A device is one thing whatever kind each source took it for.
+            for other_type in sorted(DEVICE_TYPE_VALUES - {entity.type}):
+                wanted.append((entity, other_type, entity.canonical_key, "same_device_identifier"))
     if not wanted:
         return 0
     condition = or_(
@@ -238,7 +261,13 @@ async def propose(
         raise Conflict("One of the entities is already merged into another.")
     if not compatible(a.type, b.type):
         raise ValidationFailed(
-            "Only entities of the same type (or a domain and a subdomain) can be the same thing."
+            "Only entities of the same type (or a domain and a subdomain, or two kinds of "
+            "device) can be the same thing."
+        )
+    if crosses_zones(a, b):
+        raise ValidationFailed(
+            "A public Internet asset and something inside an internal network are never "
+            "the same thing."
         )
     if a.is_simulated or b.is_simulated:
         raise Conflict("Simulated entities describe nothing real; they cannot be resolved.")
@@ -314,6 +343,11 @@ async def decide(
     if decision == "merge":
         if a.merged_into_id or b.merged_into_id:
             raise Conflict("One of the entities is already merged into another.")
+        if crosses_zones(a, b):
+            raise ValidationFailed(
+                "A public Internet asset and something inside an internal network are never "
+                "the same thing."
+            )
         if survivor_id not in (a.id, b.id):
             raise ValidationFailed(
                 "Choose which of the two entities survives.",

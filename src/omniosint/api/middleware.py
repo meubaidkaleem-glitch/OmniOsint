@@ -206,13 +206,20 @@ class BodySizeLimitMiddleware:
         self.app = app
         self._default = max_bytes
         self._upload = upload_max_bytes or max_bytes
-        self._upload_paths = upload_paths
+        # A path may name parameters ("/api/v1/x/{id}/imports"): one segment each.
+        self._upload_paths = [
+            re.compile("^" + re.sub(r"\\\{[^/]+?\\\}", "[^/]+", re.escape(path)) + "$")
+            for path in upload_paths
+        ]
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        upload = scope.get("method") == "POST" and scope.get("path") in self._upload_paths
+        path = str(scope.get("path", ""))
+        upload = scope.get("method") == "POST" and any(
+            pattern.match(path) for pattern in self._upload_paths
+        )
         limit = self._upload if upload else self._default
 
         request_id = scope.get("state", {}).get("request_id")

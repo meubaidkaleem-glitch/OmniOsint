@@ -32,6 +32,7 @@ from omniosint.api.routers.v1 import (
     search,
     software,
     system,
+    topology,
 )
 from omniosint.api.static import mount_frontend
 from omniosint.collection.runtime import IntelRuntime
@@ -196,6 +197,7 @@ def create_app(
     v1.include_router(intelligence.router)
     v1.include_router(software.router)
     v1.include_router(graph.router)
+    v1.include_router(topology.router)
     app.include_router(v1)
 
     if resolved_settings.server.serve_frontend:
@@ -218,7 +220,7 @@ def create_app(
         BodySizeLimitMiddleware,
         max_bytes=server.max_request_body_bytes,
         upload_max_bytes=server.max_upload_bytes,
-        upload_paths=software.UPLOAD_PATHS,
+        upload_paths=(*software.UPLOAD_PATHS, topology.IMPORT_PATH),
     )
     app.add_middleware(
         SecurityHeadersMiddleware,

@@ -163,6 +163,9 @@ class PlanStepOut(BaseModel):
     cached_result_id: str | None
     cache_fresh_until: str | None
     scope_decision: dict[str, Any] | None
+    ports: list[int] | None = Field(
+        default=None, description="The ports an active step contacts, checked against the scope."
+    )
 
 
 class PlanModuleOut(BaseModel):

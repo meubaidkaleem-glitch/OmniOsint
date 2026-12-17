@@ -285,6 +285,7 @@ def neighbour_observations(
             attributes={
                 "neighbors": [item.record() for item in kept],
                 "count": len(kept),
+                "network_context": context,
                 "note": source_note,
             },
             related=tuple(related),
@@ -314,6 +315,7 @@ def neighbour_observations(
                         "heard_on_port": item.local_port,
                         "port_id": item.port_id,
                         "port_description": item.port_description,
+                        "network_context": context,
                         "note": "What the neighbour advertised about itself, as heard by "
                         f"{local.display}.",
                     }

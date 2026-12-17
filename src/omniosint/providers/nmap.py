@@ -332,6 +332,7 @@ def observations(
                 "open_ports": sorted(item["port"] for item in ports if item["state"] == "open"),
                 "technique": run.technique,
                 "nmap_version": run.version,
+                "network_context": network_context,
             }
         )
         if any(item.get("service_basis") == "guessed" for item in ports):
@@ -362,6 +363,7 @@ def observations(
                         "summary": run.summary,
                         "nmap_version": run.version,
                         "arguments": run.args,
+                        "network_context": network_context,
                         "note": ABSENCE,
                     }
                 ),

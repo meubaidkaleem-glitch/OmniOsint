@@ -377,6 +377,7 @@ def snmp_observations(varbinds: list[list[Any]], agent: str, context: str) -> li
     uptime = _int(report.scalar(f"{SYS}.3.0"))
     attributes = compact(
         {
+            "network_context": context,
             "system_name": _text(report.scalar(f"{SYS}.5.0"), 200),
             "description": _text(report.scalar(f"{SYS}.1.0"), 1024),
             "object_id": object_id[1] if object_id else None,

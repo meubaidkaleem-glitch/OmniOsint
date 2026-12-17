@@ -19,9 +19,11 @@ is recorded as their statement.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
@@ -36,7 +38,7 @@ from omniosint.cases.service import attach_collected, ensure_writable, open_case
 from omniosint.collection.runtime import IntelRuntime
 from omniosint.core.errors import Conflict, ValidationFailed
 from omniosint.core.timeutil import utcnow
-from omniosint.database.models import RawObject
+from omniosint.database.models import RawObject, ScopeRule
 from omniosint.evidence.objectstore import ENCRYPTION, sha256_hex
 from omniosint.evidence.service import Provenance, record_observation, register_entities_in_order
 from omniosint.evidence.sources import TOPOLOGY_IMPORT
@@ -46,6 +48,7 @@ from omniosint.providers.base import Observation
 from omniosint.providers.errors import ProviderError
 from omniosint.providers.nmap import observations as nmap_observations
 from omniosint.providers.nmap import parse_nmap_xml
+from omniosint.scopes.rules import Target, covers, touches
 from omniosint.scopes.service import get_scope, scope_status
 from omniosint.topology.devices import (
     DeviceRef,
@@ -412,7 +415,7 @@ async def import_network_data(
     request: RequestInfo | None = None,
 ) -> ImportResult:
     """Store a network data file as evidence in the scope's network. Commits."""
-    scope, _rules = await get_scope(session, scope_id)
+    scope, rules = await get_scope(session, scope_id)
     status = scope_status(scope)
     if status != "active":
         raise Conflict(
@@ -424,6 +427,20 @@ async def import_network_data(
     name = " ".join((device_name or "").split())[:200] or None
     context = context_for_scope(scope.id)
     items = import_observations(parsed, context, device_name=name, device_kind=device_kind)
+    warnings = list(parsed.warnings)
+    if parsed.format == "nmap_xml":
+        # A scan file is attributed to the scope's network: hosts the scope does
+        # not cover (or excludes) are left out rather than placed in it.
+        kept = [
+            item
+            for item in items
+            if item.kind != "network.host" or _covered(rules, str(item.entity_display))
+        ]
+        if dropped := len(items) - len(kept):
+            warnings.append(
+                f"{dropped} host(s) in the file are outside the scope and were not recorded."
+            )
+        items = kept
     if not items:
         raise _refused("Nothing in the file describes a host or a neighbour.")
     if investigation_id is not None:
@@ -503,5 +520,15 @@ async def import_network_data(
         devices=len(devices),
         hosts=hosts,
         neighbours=len(parsed.neighbours),
-        warnings=parsed.warnings,
+        warnings=warnings,
     )
+
+
+def _covered(rules: Sequence[ScopeRule], address: str) -> bool:
+    try:
+        target = Target("ip", address, address=ipaddress.ip_address(address))
+    except ValueError:
+        return False
+    if any(rule.is_exclusion and touches(rule.kind, rule.value, target) for rule in rules):
+        return False
+    return any(not rule.is_exclusion and covers(rule.kind, rule.value, target) for rule in rules)
