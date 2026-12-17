@@ -108,6 +108,12 @@ omniosint secrets set shodan.api_key
 | `zoomeye.api_key` | ZoomEye | required | From your ZoomEye profile page |
 | `netlas.api_key` | Netlas | required | From your Netlas profile page |
 | `onyphe.api_key` | ONYPHE | required | From your ONYPHE account page |
+| `nvd.api_key` | NVD | optional | 50 requests in 30 seconds instead of 5 (nvd.nist.gov/developers/request-an-api-key) |
+| `otx.api_key` | AlienVault OTX | optional | Indicator lookups work without one |
+| `virustotal.api_key` | VirusTotal | required | From your VirusTotal profile (API key). The public API allows 500 lookups a day and 4 a minute, for non-commercial use |
+| `abuseipdb.api_key` | AbuseIPDB | required | From your AbuseIPDB account (API tab) |
+| `greynoise.api_key` | GreyNoise | optional | The Community API answers a few lookups a day without one |
+| `abusech.auth_key` | URLhaus, ThreatFox, MalwareBazaar | required | One free abuse.ch Auth-Key (auth.abuse.ch) serves all three; non-commercial use |
 
 A key identifies your account to that provider, and is sent only to it. The
 value is never shown again, logged or written to the audit trail; the audit
@@ -120,8 +126,9 @@ left where the provider documents it.
 Lookups that cost credits wait for approval above
 `collection.approval_credit_threshold` (default 0, so all of them); lookups
 whose cost the provider does not state always wait. The six keyed internet
-asset adapters were built from documentation and are labelled "Not verified
-live". To verify one with your key, run its live test (see the developer
+asset adapters and the six keyed threat adapters (VirusTotal, AbuseIPDB,
+GreyNoise, URLhaus, ThreatFox, MalwareBazaar) were built from documentation and
+are labelled "Not verified live". To verify one with your key, run its live test (see the developer
 guide, "Live provider tests").
 
 ### The simulated provider
@@ -242,6 +249,7 @@ secrets masked. Notable ones:
 | `auth.session_ttl_hours` / `auth.session_idle_minutes` | 12 / 120 | |
 | `auth.cookie_secure` | false | Set to true only behind an HTTPS reverse proxy |
 | `logging.level` | `INFO` | |
+| `server.max_upload_bytes` | `20971520` (20 MB) | Largest SBOM file accepted; other requests keep the general body limit |
 
 ### Exposing the interface to other machines
 

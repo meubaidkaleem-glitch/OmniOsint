@@ -173,8 +173,10 @@ providers:
     modules: [threat]
     notes: >-
       Community API: whether an address was seen scanning the internet or is a
-      known business service. Works without a key for a few lookups a day. Built
-      from the documentation; not verified against the live service.
+      known business service. Works without a key for a few lookups a day. Only
+      the keyless "not observed" answer has been checked against the live
+      service; answers for scanners and known services, and use with a key,
+      are built from the documentation.
 
   - id: otx
     name: AlienVault OTX

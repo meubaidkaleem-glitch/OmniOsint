@@ -63,9 +63,9 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 | 10 | Image | 9 | Planned | Similarity is not proof of identity |
 | 11 | Document | 9 | Planned | Safe parsing, size limits |
 | 12 | Geospatial | 9 | Planned | No live tracking |
-| 13 | Threat | 6 | Planned | Submitted files are never executed |
-| 14 | Vulnerability | 6 | Planned | Name similarity is not evidence of vulnerability |
-| 15 | Software and supply chain | 6 | Planned | Secret detection only on authorised material; secrets redacted, never used |
+| 13 | Threat | 6 | Partial — each service's own verdict on an address, domain, URL or file hash, kept side by side and never combined into a score: AlienVault OTX (keyless, verified live), VirusTotal, AbuseIPDB, GreyNoise, URLhaus, ThreatFox, MalwareBazaar (keyed, built from documentation, not yet verified live); tags, reports and earlier verdicts. MISP and OpenCTI in Phase 13 | Lookups only: nothing submitted, uploaded, downloaded or executed |
+| 14 | Vulnerability | 6 | Partial — a CVE's NVD record (description, CVSS scores, affected CPEs, references), CISA KEV listing, EPSS probability, CWE weaknesses from MITRE, and OSV records with affected packages (following GHSA aliases); hosts and packages where a matching product was observed are listed as observed, not verified; findings in visible cases. Every fact cites its source | Name or version similarity is not evidence of vulnerability: observed products are labelled "not verified" |
+| 15 | Software and supply chain | 6 | Partial — CycloneDX (1.2 to 1.6) and SPDX (2.2, 2.3) JSON SBOMs imported as encrypted evidence with components, licences and the dependency map (direct and transitive); package versions checked against OSV (opt-in per import); package lookups by package URL. Registry metadata and secret detection in Phase 12; XML and tag-value SBOMs not read | Nothing in an SBOM is executed or fetched; only package URLs and versions are sent, to OSV |
 | 16 | Brand abuse and impersonation | 11 | Planned | |
 | 17 | News and events | 9 | Planned | |
 | 18 | Academic and research | 9 | Planned | |
@@ -106,7 +106,11 @@ guarded HTTP client. Phase 4 integrated 14 providers that need no paid account
 seven platform profile APIs). Phase 5 integrated seven internet asset
 providers: Shodan InternetDB (keyless, verified live) and Shodan, Censys, FOFA,
 ZoomEye, Netlas and ONYPHE (keyed; built from documentation and labelled "Not
-verified live" until their opt-in live tests pass with real keys). Keys are
+verified live" until their opt-in live tests pass with real keys). Phase 6
+integrated twelve threat and vulnerability sources: AlienVault OTX, NVD, CISA
+KEV, EPSS, CWE and OSV (keyless, verified live and tested on recorded answers)
+and VirusTotal, AbuseIPDB, GreyNoise, URLhaus, ThreatFox and MalwareBazaar
+(keyed; built from documentation, not yet verified live). Keys are
 stored by administrators from the Integrations page. Offline mode turns off
 everything that uses the network. The rest of the catalogue is shown as
 planned. The simulated provider used for testing remains, off by default.
@@ -115,7 +119,7 @@ planned. The simulated provider used for testing remains, off by default.
 
 | Feature | Phase | Status |
 |---|---|---|
-| Cases with members, scopes, indicators, evidence, findings and notes | 3 | Available — the case's graph snapshot arrives in Phase 7 and its reports in Phase 13 |
+| Cases with members, scopes, indicators, evidence, findings and notes | 3 | Available — since Phase 6 a finding about a vulnerability says whether a vulnerable product was observed or the vulnerability verified, and a verified one needs evidence reviewed as verified; the case's graph snapshot arrives in Phase 7 and its reports in Phase 13 |
 | Case status: draft, planned, running, paused, awaiting review, completed, archived | 3 | Available — collection starts a draft or planned case; completed and archived cases are read-only until an owner reopens them |
 | Create, duplicate, archive, reopen, compare, search, filter by date and status, assign analyst | 3 | Available |
 | Case export | 3 | Available — one JSON document whose SHA-256 is recorded in the audit trail; raw responses only on request and only masked; PDF, HTML and STIX reports in Phase 13 |
@@ -137,11 +141,11 @@ planned. The simulated provider used for testing remains, off by default.
 | First-run setup, sign-in, account settings | 1 | Available |
 | Dashboard | 1 to 5 | Partial — system health, module availability, activity, collection, evidence and investigation figures, recent investigations, provider calls and credits today and each provider's last known quota (Phase 5); verified findings and reviews in Phase 7, alerts in Phase 11 |
 | Administration: users, roles, scopes, audit log, system status | 1 and 2 | Available |
-| Integrations (provider control centre) | 1 to 5 | Partial — catalogue, the 21 adapters with their state, health checks with quota where the provider documents it, keys stored and removed by administrators (never shown again), "Not verified live" labels; the rest of the catalogue with Phases 6 to 9 and 11 |
+| Integrations (provider control centre) | 1 to 6 | Partial — catalogue, the 33 adapters with their state, health checks with quota where the provider documents it, keys stored and removed by administrators (never shown again), "Not verified live" labels; the rest of the catalogue with Phases 8 to 13 |
 | Universal search, collection history, evidence pages | 2 | Partial — collects from the 14 Phase 4 providers; more sources arrive with Phases 5 to 9, uploads in Phase 9 and questions in Phase 10 |
 | Investigation workspace | 3 | Partial — eight of the ten tabs work (Overview, Entities, Results, Timeline, Evidence, Notes, Tasks, Activity); Graph arrives in Phase 7 and Reports in Phase 13 |
 | Result views | 3 | Partial — table, card, timeline and evidence views with search, filters, sorting, pagination, column selection, CSV export and comparison of investigations; graph view in Phase 7, map view in Phase 9 |
-| Module workspaces | 4 to 9 | Partial — Identity Intelligence (email, phone, username) and Infrastructure Intelligence (domain, IP, autonomous system) in Phase 4; Internet Asset Intelligence (internet exposure of an address or a domain) in Phase 5: lookup, collection from the module's own sources with costs shown, and profiles whose every statement cites its evidence; the other sections in their phases |
+| Module workspaces | 4 to 9 | Partial — Identity Intelligence (email, phone, username) and Infrastructure Intelligence (domain, IP, autonomous system) in Phase 4; Internet Asset Intelligence (internet exposure of an address or a domain) in Phase 5; Threat Intelligence, Vulnerability Intelligence and Software and Supply Chain (with SBOM import) in Phase 6: lookup, collection from the module's own sources with costs shown, and profiles whose every statement cites its evidence; the other sections in their phases |
 | Relationship graph workspace | 7 | Planned |
 | Map workspace | 9 | Planned |
 | AI investigation centre | 10 | Planned |

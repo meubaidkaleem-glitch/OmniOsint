@@ -3,13 +3,16 @@
 How OmniOSINT integrates external data sources and tools, and the inventory of
 what is planned.
 
-**Current state (Phase 5): 21 real providers are integrated.** Phase 4 added
+**Current state (Phase 6): 33 real providers are integrated.** Phase 4 added
 14 that need no paid account, for the domain, IP, autonomous system, email,
 phone and username modules. Phase 5 added seven internet asset providers:
 Shodan InternetDB (keyless) and six that need an account (Shodan, Censys,
-FOFA, ZoomEye, Netlas, ONYPHE). **The six keyed adapters were built from each
-provider's documentation and have not been run against the live services**:
-no account was available. They say "Not verified live" until a live check
+FOFA, ZoomEye, Netlas, ONYPHE). Phase 6 added twelve threat and vulnerability
+sources: AlienVault OTX, NVD, CISA KEV, EPSS, CWE and OSV (no key needed) and
+VirusTotal, AbuseIPDB, GreyNoise, URLhaus, ThreatFox and MalwareBazaar.
+**The twelve keyed adapters were built from each provider's documentation and
+have not been run against the live services with a key**: no account was
+available. They say "Not verified live" until a live check
 passes (see [Testing](#testing)). Every other catalogue entry is shown as
 "Planned — integration not yet implemented." until its adapter exists. The
 [simulated provider](#the-simulated-provider) remains, for testing, off by
@@ -108,6 +111,52 @@ view of an address) and `asset.service` (one port as one provider saw it), plus
 are recorded as the provider's report, "not verified", never as a finding.
 The exposure profile compares providers port by port. InternetDB is counted
 with Shodan, whose data it repeats (`upstream: [shodan]` in the catalogue).
+
+## Threat and vulnerability sources (Phase 6)
+
+Threat services answer whether an address, domain, URL or file hash is known
+to them; vulnerability sources describe a vulnerability or check a package
+version. Every lookup is passive: nothing is submitted for scanning, no file
+is uploaded and no sample downloaded.
+
+| Provider | Capabilities | Sends | Key | Verified live |
+|---|---|---|---|---|
+| AlienVault OTX (`otx`) | `otx.general`: pulses that mention an address, domain, URL or file hash; OTX's allowlist and validation notes | The indicator to otx.alienvault.com | optional `otx.api_key` | yes |
+| VirusTotal (`virustotal`) | `virustotal.report`: engine detections, reputation, votes and object details | The address, domain, file hash or URL identifier (the URL in base64) to www.virustotal.com | `virustotal.api_key` (header) | no |
+| AbuseIPDB (`abuseipdb`) | `abuseipdb.check`: abuse confidence, reports and reporters in 90 days, allowlisting, usage type | The address to api.abuseipdb.com | `abuseipdb.api_key` (header) | no |
+| GreyNoise (`greynoise`) | `greynoise.community`: seen scanning the internet, or a known business service | The address to api.greynoise.io | optional `greynoise.api_key` | the keyless "not observed" answer only |
+| URLhaus (`urlhaus`) | `urlhaus.lookup`: malware URLs on a host, or one URL's status, payloads and other blocklists | The URL, domain or address to urlhaus-api.abuse.ch | `abusech.auth_key` | no |
+| ThreatFox (`threatfox`) | `threatfox.search`: indicators of compromise matching the address, domain, URL or hash (entries expire after six months) | The indicator to threatfox-api.abuse.ch | `abusech.auth_key` | no |
+| MalwareBazaar (`malwarebazaar`) | `malwarebazaar.info`: the sample record for a hash (signature, type, tags, dates) | The MD5, SHA-1 or SHA-256 to mb-api.abuse.ch | `abusech.auth_key` | no |
+| NVD (`nvd`) | `nvd.cve`: description, CVSS scores and vectors, affected CPE ranges, references | The CVE identifier to services.nvd.nist.gov | optional `nvd.api_key` | yes |
+| CISA KEV (`cisa_kev`) | `cisa_kev.cve`: whether CISA lists the CVE as known exploited, with dates and required action | Nothing about the CVE: the whole catalogue is downloaded from www.cisa.gov and searched locally | none | yes |
+| EPSS (`epss`) | `epss.cve`: probability of exploitation activity in the next 30 days, and its percentile | The CVE identifier to api.first.org | none | yes |
+| CWE (`cwe`) | `cwe.cve`: the weaknesses NVD assigns, named and described from MITRE's catalogue | The CVE identifier to NVD, then each CWE identifier to cwe-api.mitre.org | none | yes |
+| OSV (`osv`) | `osv.vulnerability` (affected packages, following up to three aliases such as GHSA), `osv.package` (vulnerabilities of a package version), `osv.sbom` (a batch for an imported SBOM) | The identifier, or package URLs with versions, to api.osv.dev | none | yes |
+
+How these keep their meaning:
+
+* **One verdict per service, never one score** (ADR-034). Each threat adapter
+  records `threat.verdict`: flagged, not flagged, benign (an allowlist entry or
+  a known business service), or no record, with the service's own summary.
+  OTX's popularity notes (a rank in a top-sites list) are context: they stop a
+  domain being read as flagged by its pulse count, but do not make it benign.
+* **Absence is stated, not inferred.** Not listed in KEV means CISA has not
+  listed it, not that it is unexploited; EPSS is a probability, not a
+  severity; NVD's placeholders (`NVD-CWE-noinfo`, `NVD-CWE-Other`) are shown,
+  not looked up.
+* **Affected is not verified.** A package version in an OSV affected range is
+  recorded as `software.affected`, "affected according to OSV; whether the
+  vulnerable code is present or reachable is not verified".
+* **Keys.** abuse.ch requires its Auth-Key (a keyless request was refused with
+  401 when checked); one key serves URLhaus, ThreatFox and MalwareBazaar.
+  VirusTotal's public API allows 4 lookups a minute and 500 a day for
+  non-commercial use; the adapter keeps to 4 a minute.
+
+What the documentation left open: VirusTotal's error codes are read from its
+documented `error.code`/`error.message`; AbuseIPDB's error list
+(`errors[].detail`) is read as documented; abuse.ch's `query_status` values
+other than the documented ones fail the job with the value.
 
 ## Principles
 
@@ -235,8 +284,12 @@ It is **off by default** (`collection.enable_simulated_provider`) and:
   rate limits, an opted-out Mastodon account), and the integration tests run
   the whole pipeline (API, plan, queue, worker, adapters, evidence, profiles)
   on them. No routine test calls a live service.
+* Large recordings are trimmed and say so in the cassette (`trimmed`): the
+  KEV catalogue keeps five entries including the one looked up, and OTX keeps
+  the twenty most recent pulses without the fields the adapter does not read.
 * Keyed adapters without an account to record from (Phase 5: Shodan, Censys,
-  FOFA, ZoomEye, Netlas, ONYPHE) are tested against **answers constructed from
+  FOFA, ZoomEye, Netlas, ONYPHE; Phase 6: VirusTotal, AbuseIPDB, GreyNoise,
+  URLhaus, ThreatFox, MalwareBazaar) are tested against **answers constructed from
   the documentation** (`tests/documented.py`). Each follows the provider's
   documented response shape and field names and is about documentation
   addresses (RFC 5737) and reserved names (RFC 2606). These tests show that
@@ -248,7 +301,10 @@ It is **off by default** (`collection.enable_simulated_provider`) and:
   environment variable (`OMNIOSINT_LIVE_SHODAN_KEY` and so on). They run the
   health check and one lookup of 8.8.8.8, and check that no key is kept. A
   keyed adapter is marked `verified_live` only after its live test passes.
-  InternetDB's passes without a key.
+  InternetDB's passes without a key; so do OTX, NVD, CISA KEV, EPSS, CWE, OSV
+  and GreyNoise's keyless lookup (`tests/live/test_live_phase6.py`, which also
+  takes `OMNIOSINT_LIVE_VIRUSTOTAL_KEY`, `OMNIOSINT_LIVE_ABUSEIPDB_KEY`,
+  `OMNIOSINT_LIVE_GREYNOISE_KEY` and `OMNIOSINT_LIVE_ABUSECH_KEY`).
 * `verified_live` is in each adapter's metadata, in `GET /api/v1/providers/adapters`
   and in the module list. The interface shows "Not verified live" next to
   every adapter without it.
@@ -289,7 +345,7 @@ documentation when its adapter is built.
 |---|---|---|---|---|---|
 | [VirusTotal](https://docs.virustotal.com/reference/overview) | Limited free tier | api key | 6 | Available | Lookups of addresses, domains, URLs and file hashes; nothing is ever submitted or uploaded. The public API allows 500 requests a day and 4 a minute and is for non-commercial use. Built from the documentation; not verified against the live service. |
 | [AbuseIPDB](https://docs.abuseipdb.com/) | Limited free tier | api key | 6 | Available | Abuse reports about an address over 90 days; 1,000 checks a day on the Standard plan. Built from the documentation; not verified against the live service. |
-| [GreyNoise](https://docs.greynoise.io/) | Limited free tier | api key | 6 | Available | Community API: whether an address was seen scanning the internet or is a known business service. Works without a key for a few lookups a day. Built from the documentation; not verified against the live service. |
+| [GreyNoise](https://docs.greynoise.io/) | Limited free tier | api key | 6 | Available | Community API: whether an address was seen scanning the internet or is a known business service. Works without a key for a few lookups a day. Only the keyless "not observed" answer has been checked against the live service; answers for scanners and known services, and use with a key, are built from the documentation. |
 | [AlienVault OTX](https://otx.alienvault.com/api) | Free | api key | 6 | Available | Community pulses that mention an indicator. Lookups work without a key (verified); a free key can be added. Pulses include benign infrastructure, so a count is context, not a verdict. |
 | [URLhaus (abuse.ch)](https://urlhaus-api.abuse.ch/) | Free, key required | api key | 6 | Available | Malware distribution URLs by URL or host. Needs the shared abuse.ch Auth- Key; non-commercial use only. Built from the documentation; not verified against the live service. |
 | [ThreatFox (abuse.ch)](https://threatfox.abuse.ch/api/) | Free, key required | api key | 6 | Available | Indicators of compromise by address, domain, URL or hash; entries expire after six months. Needs the shared abuse.ch Auth-Key; non-commercial use only. Built from the documentation; not verified against the live service. |

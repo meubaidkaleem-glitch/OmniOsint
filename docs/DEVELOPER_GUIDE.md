@@ -195,7 +195,9 @@ through the guarded HTTP client and writes every exchange to
 python scripts/dev/record_fixtures.py 'rdap_*'
 ```
 
-DNS is recorded over DNS over HTTPS. The IANA RDAP bootstrap files are kept
+A recording too large to keep whole is trimmed in `postprocess()`, which
+writes a `trimmed` note into the cassette saying what was removed (the KEV
+catalogue, OTX pulses). DNS is recorded over DNS over HTTPS. The IANA RDAP bootstrap files are kept
 once, in `rdap_bootstrap.json`. Before a recording is written, the names and
 contact details of individuals in RDAP answers are replaced; check every new
 recording before committing it, and record only reserved names,
@@ -229,8 +231,11 @@ OMNIOSINT_LIVE_TESTS=1 OMNIOSINT_LIVE_SHODAN_KEY=... .venv/bin/pytest tests/live
 The variables are `OMNIOSINT_LIVE_SHODAN_KEY`, `OMNIOSINT_LIVE_CENSYS_TOKEN`
 (and `OMNIOSINT_LIVE_CENSYS_ORGANIZATION_ID` for organisation accounts),
 `OMNIOSINT_LIVE_FOFA_KEY`, `OMNIOSINT_LIVE_ZOOMEYE_KEY`,
-`OMNIOSINT_LIVE_NETLAS_KEY` and `OMNIOSINT_LIVE_ONYPHE_KEY`. A lookup may
-cost a credit. When a keyed adapter's live test passes, record its answers
+`OMNIOSINT_LIVE_NETLAS_KEY` and `OMNIOSINT_LIVE_ONYPHE_KEY`; for the Phase 6
+threat services (`tests/live/test_live_phase6.py`, which also runs the
+keyless vulnerability sources) `OMNIOSINT_LIVE_VIRUSTOTAL_KEY`,
+`OMNIOSINT_LIVE_ABUSEIPDB_KEY`, `OMNIOSINT_LIVE_GREYNOISE_KEY` and
+`OMNIOSINT_LIVE_ABUSECH_KEY`. A lookup may cost a credit. When a keyed adapter's live test passes, record its answers
 with `scripts/dev/record_fixtures.py`, replace the constructed ones, and set
 `verified_live=True`.
 
@@ -257,7 +262,12 @@ They do not call providers directly, and store nothing of their own.
 4. In the interface, the section's route is in `app/router.tsx`
    (`BUILT_SECTIONS`); set the section's status in `core/features.py`.
 5. Test the profile through the real pipeline on recordings
-   (`tests/integration/test_intelligence_api.py`).
+   (`tests/integration/test_intelligence_api.py`, and for Phase 6
+   `tests/integration/test_phase6_api.py`).
+
+A capability that needs input besides the indicator declares it in
+`Capability.options` (OSV's SBOM batch takes `purls`); the planner passes a
+real adapter only the options its capability declares.
 
 ## Dependency management
 

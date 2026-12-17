@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-12-17T09:02:58.859803Z",
+ "adapter": "greynoise",
+ "capability": "greynoise.community",
+ "input": "8.8.8.8",
+ "type": "ipv4",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://api.greynoise.io/v3/community/8.8.8.8",
+   "status": 404,
+   "content_type": "application/json; charset=utf-8",
+   "body_text": "{\n    \"ip\": \"8.8.8.8\",\n    \"noise\": false,\n    \"riot\": false,\n    \"message\": \"IP not observed scanning the internet.\"\n}"
+  }
+ ]
+}

@@ -46,6 +46,7 @@ from omniosint.providers import (  # noqa: E402
     otx,
     profiles,
     rdap,
+    reputation,
     ripestat,
     wayback,
 )
@@ -161,6 +162,7 @@ CASSETTES: dict[
         {"purls": ["pkg:npm/lodash@4.17.20", "pkg:pypi/markupsafe@2.1.5", "pkg:pypi/jinja2@3.1.6"]},
     ),
     "otx_example_com": (otx.OtxProvider(), None, "example.com", None, {}),
+    "greynoise_8_8_8_8": (reputation.GreyNoiseProvider(), None, "8.8.8.8", None, {}),
     "otx_192_0_2_123": (otx.OtxProvider(), None, "192.0.2.123", None, {}),
 }
 

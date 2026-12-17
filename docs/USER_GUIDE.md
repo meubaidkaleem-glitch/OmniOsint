@@ -272,6 +272,65 @@ An address also has its main profile under Infrastructure Intelligence
 (registration, routing, reverse DNS). The two use different sources and link
 to the same evidence store.
 
+## Threat Intelligence
+
+What reputation and threat services say about an **address, domain, URL or
+file hash**: AlienVault OTX (no key needed), VirusTotal, AbuseIPDB,
+GreyNoise, URLhaus, ThreatFox and MalwareBazaar (keys stored by an
+administrator; abuse.ch's one key serves URLhaus, ThreatFox and MalwareBazaar).
+The keyed adapters were built from documentation and say "Not verified live".
+
+The profile lists **each service's own verdict** in its own words, with the
+tags, reports and dates it gave and a link to its page: *flagged*, *not
+flagged*, *benign* (on the service's allowlist, or a known business service)
+or *no record*. The verdicts are **never combined into a score**: services
+measure different things, and a count of how many flag the indicator is all
+that is derived. Only lookups are made: nothing is submitted for scanning,
+uploaded or downloaded.
+
+## Vulnerability Intelligence
+
+Look up a **CVE identifier** (or an OSV or GHSA identifier). The profile
+gathers, each statement linked to its source:
+
+* **Record** (NVD): description, status, dates, CVSS scores with their vectors
+  and who scored them, the products and version ranges NVD lists (CPEs), and
+  the references.
+* **Known exploitation** (CISA KEV): whether CISA lists it, with the date added,
+  the remediation due date and the required action. Not being listed means
+  CISA has not listed it, not that it is unexploited.
+* **Exploitation probability** (EPSS): a model's estimate for the next 30 days,
+  with its percentile and date. It is not a severity.
+* **Weaknesses** (CWE): the weaknesses NVD assigns, named and described from
+  MITRE's catalogue; NVD's placeholders (NVD-CWE-noinfo) are shown as such.
+* **Affected packages** (OSV): ecosystems, package names and fixed versions,
+  including those listed under the vulnerability's GitHub advisory alias.
+* **Observed products**: hosts whose provider-reported software names this
+  vulnerability, and packages from your SBOMs in an affected range. These are
+  labelled **Product observed — not verified**.
+* **Findings** about it in the investigations you can see.
+
+## Software and Supply Chain
+
+Look up a **package** by its package URL (`pkg:npm/lodash@4.17.20`) to see
+the OSV vulnerabilities for that version, or **import an SBOM**:
+
+1. Open **Software and Supply Chain**, choose a CycloneDX (1.2 to 1.6) or SPDX
+   (2.2, 2.3) file in **JSON** form, and decide whether to **check the
+   components against OSV**. The page says what is sent: only the package
+   URLs and versions of the components, never the file.
+2. **Import**. The file is kept encrypted as evidence; nothing in it is run or
+   fetched. With the check on, a collection request runs it; the SBOM's
+   profile opens and fills in when the check finishes. If the check cannot
+   run (offline mode, for example), the page says why.
+
+The SBOM's profile shows what it describes, its format and tools, the
+**components** (version, package URL, licences, whether each is a direct
+dependency, and the vulnerabilities OSV lists for it), the **dependency map**
+and the newest OSV check. A component in an affected range is affected
+*according to OSV*: whether the vulnerable code is present or reachable is not
+verified. From the command line: `omniosint sbom import bom.json`.
+
 ## Investigations
 
 Every investigation is a **case**: an independent record with its own members,
@@ -369,6 +428,17 @@ A **finding** states a conclusion: a title, a summary, a severity and a status
 on, from the evidence's page. A finding can be **supported** only while it
 cites at least one piece of evidence. Confidence assessment arrives in Phase 7.
 
+A finding about a vulnerability has a **kind** and the vulnerability's
+identifier:
+
+* **Product observed**: a product, version or package that the vulnerability
+  affects was seen (a banner, an SBOM line). It must cite the evidence of the
+  observation. The vulnerability itself is not confirmed.
+* **Vulnerability verified**: the vulnerability was confirmed. It must cite
+  evidence that an analyst has reviewed as **verified** (on the evidence's
+  page); a version match is not enough. If that review is later replaced, the
+  finding shows a warning, and its last basis cannot be uncited.
+
 **Notes** are free text about the case or about one of its indicators, pieces
 of evidence, findings or entities. Their author and the case owners can edit or
 delete them.
@@ -451,6 +521,7 @@ omniosint investigate INPUT [--type T] [--mode passive|active] [--scope ID]
 omniosint jobs list | show | approve | cancel | retry
 omniosint evidence list | show [--raw]
 omniosint profile INPUT [--type T] [--module M] [--json]
+omniosint sbom import PATH [--check | --no-check] [--run-here] [--case CASE] [--json]
 omniosint scopes list | create | revoke
 omniosint cases list | show | create | status | archive | reopen | duplicate
                 add-indicator | note | attach | member | remove-member | scope

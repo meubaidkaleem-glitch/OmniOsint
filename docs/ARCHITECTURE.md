@@ -796,6 +796,44 @@ providers rather than sources.
 *Reason.* Mixed profiles bury what each provider said, and a provider that
 repeats another's data would otherwise look like corroboration.
 
+### ADR-034 Threat services give verdicts side by side, never one score
+*Decision.* Each threat intelligence adapter records one `threat.verdict`
+observation: the service's own status (flagged, not flagged, benign, no
+record), its own summary in its own terms, tags, dates and a link to its page.
+The Threat Intelligence profile lists the verdicts by service and counts how
+many flag the indicator; it never combines them into a score. An allowlist
+entry (OTX, AbuseIPDB, GreyNoise's known services) is "benign"; a popularity
+rank is context, not innocence.
+*Alternatives.* A weighted reputation score; only the worst verdict.
+*Reason.* Services measure different things (engine detections, abuse
+reports, scanning, community pulses); a combined number would state a
+confidence no source gave.
+
+### ADR-035 An SBOM is evidence; checking it sends only package URLs
+*Decision.* An imported SBOM (CycloneDX or SPDX, JSON) is stored encrypted
+with its raw bytes and recorded as a DOCUMENT keyed by its SHA-256, with one
+observation per component that has a package URL and the dependency edges
+between them. Nothing in it is executed or fetched. The optional OSV check is
+an ordinary collection request for the document whose only option is the list
+of versioned package URLs. File bodies have their own size limit
+(`server.max_upload_bytes`, 20 MB) on the upload path only.
+*Alternatives.* Keeping SBOMs outside the evidence store; resolving
+dependencies from registries.
+*Reason.* The brief asks for SBOM ingestion with evidence-backed results and
+no data sent beyond what a lookup needs; registry resolution belongs to
+Phase 12.
+
+### ADR-036 Findings say whether a vulnerability was observed or verified
+*Decision.* A finding has a kind: general, product observed or vulnerability
+verified, with the vulnerability identifier for the last two. Product observed
+needs real evidence of the observation; vulnerability verified needs cited
+evidence whose latest review is "verified". Evidence that stops being verified
+leaves the kind as the analyst set it, with a warning on the finding.
+*Alternatives.* A free-text tag; inferring verification from version matches.
+*Reason.* The acceptance criterion: a version in an affected range, a banner or
+an SBOM line shows a product was observed; only an analyst's review of the
+evidence shows the vulnerability is real.
+
 ## 16. Runtime dependencies
 
 The exact, hash-pinned set is in `requirements.txt` (backend) and

@@ -3,6 +3,67 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
+## [0.6.0] - Unreleased - Phase 6: threat, vulnerability and software intelligence
+
+### Added
+
+* **Twelve threat and vulnerability adapters** (`providers/`):
+  * Vulnerability sources, keyless, run against the live services and tested
+    on recorded answers: `nvd` (CVE record, CVSS scores and vectors, affected
+    CPE ranges, references), `cisa_kev` (known exploited listing, dates,
+    required action; absence reads "not listed"), `epss` (probability and
+    percentile, "not a severity"), `cwe` (the weaknesses NVD assigns, named
+    from MITRE's CWE API; NVD's placeholders reported, not looked up) and `osv`
+    (a vulnerability's affected packages, following up to three aliases such
+    as GHSA; a package version's vulnerabilities; an SBOM batch check).
+  * Threat services, each writing one `threat.verdict` with its own status and
+    summary (`providers/threat.py`): `otx` (keyless, verified live; an
+    allowlist entry is benign, a popularity note is only context),
+    `virustotal`, `abuseipdb`, `greynoise` (keyless Community API, its "not
+    observed" answer checked live), `urlhaus`, `threatfox` and `malwarebazaar`
+    (one abuse.ch Auth-Key for the three). The keyed ones were built from the
+    documentation and are labelled "Not verified live".
+  * `Capability.options`: the options a capability accepts; the planner passes
+    a real adapter only those (OSV's SBOM batch takes `purls`).
+* **Threat Intelligence, Vulnerability Intelligence and Software and Supply
+  Chain** sections and modules (`intelligence/threat.py`,
+  `vulnerability.py`, `software.py`): verdicts side by side with a derived
+  count and no combined score; a CVE's record, scores, exploitation,
+  probability, weaknesses, products and packages, references, products
+  observed (labelled not verified) and findings, each statement citing its
+  source; a package's OSV vulnerabilities; an SBOM's components, licences,
+  direct dependencies, dependency map and newest OSV check.
+* **SBOM import** (`software/sbom.py`): CycloneDX 1.2 to 1.6 and SPDX 2.2 and
+  2.3 in JSON, stored encrypted as evidence (a `document` keyed by SHA-256,
+  with `software.sbom` and `software.component` observations), audited, and
+  optionally checked against OSV by an ordinary collection request.
+  `POST /api/v1/software/sboms` (the file as the body; `collection:run`),
+  `GET /api/v1/software/sboms`, `omniosint sbom import`, and the SBOMs panel,
+  which says what is sent and why a check was not queued.
+  `server.max_upload_bytes` (20 MB) limits file bodies on the upload path.
+* **Finding kinds** (migration `0004`): `general`, `product_observed` and
+  `vulnerability_verified`, with the vulnerability identifier. Product observed
+  needs real evidence; vulnerability verified needs evidence reviewed as
+  verified; the last basis cannot be uncited; a finding whose basis was
+  withdrawn carries `kind_warning`. The finding dialog and list show the kind.
+* **Tests**: recordings for NVD, KEV, EPSS, CWE, OSV, OTX and GreyNoise;
+  documented answers for the six keyed threat services; SBOM parser tests;
+  the pipeline, profiles, SBOM import (API and command line) and finding
+  rules (`tests/integration/test_phase6_api.py`); opt-in live tests
+  (`tests/live/test_live_phase6.py`); interface tests; two browser journeys.
+
+### Changed
+
+* Ten catalogue entries planned for Phase 6 moved to the phases of the
+  modules they serve: Spamhaus, urlscan.io, Have I Been Pwned and EmailRep to
+  11; GitHub Advisories, package registries, Gitleaks and TruffleHog to 12;
+  MISP and OpenCTI to 13.
+* A plan in which nothing can run says when offline mode is the reason.
+* The profile command reads a 64-character hash as a document with
+  `--type document`.
+* Threat, Vulnerability and Software and Supply Chain are partial (Phase 6);
+  Geospatial Intelligence is the planned-section example in the tests.
+
 ## [0.5.0] - Unreleased - Phase 5: internet asset providers
 
 ### Added

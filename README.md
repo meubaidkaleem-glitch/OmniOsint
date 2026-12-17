@@ -7,18 +7,27 @@ relationship graph, keep the evidence behind every claim, and report it.
 Windows 10/11 is the primary platform; Linux, including WSL2, is supported. It
 runs on your own computer and listens on that computer only.
 
-> **Project status: Phase 5 of 14 complete.** The platform foundation, the
+> **Project status: Phase 6 of 14 complete.** The platform foundation, the
 > core intelligence pipeline, investigation management, the first
-> intelligence modules and the internet asset providers work: universal search
+> intelligence modules, the internet asset providers and threat,
+> vulnerability and software intelligence work: universal search
 > classifies any indicator and runs a collection plan through a job queue, a
 > scope manager and an evidence store; every investigation is a case with its
 > own members, evidence and history; the **domain, IP, autonomous system,
 > email, phone and username modules collect real public data** from 14
 > providers that need no paid account; and **Internet Asset Intelligence**
 > compares what Shodan, Shodan InternetDB, Censys, FOFA, ZoomEye, Netlas and
-> ONYPHE recorded about an address or a domain. The six keyed asset providers
-> were built from their documentation and are labelled *not verified live*
-> until checked with real keys. Unbuilt sections show *Planned — not yet
+> ONYPHE recorded about an address or a domain. **Threat Intelligence** keeps
+> each reputation service's own verdict (OTX, VirusTotal, AbuseIPDB, GreyNoise,
+> URLhaus, ThreatFox, MalwareBazaar); **Vulnerability Intelligence** gathers a
+> CVE's record, scores, known exploitation, exploitation probability,
+> weaknesses and affected packages from NVD, CISA KEV, EPSS, CWE and OSV, each
+> fact linked to its source; and **Software and Supply Chain** imports
+> CycloneDX and SPDX SBOMs, maps their dependencies and checks their versions
+> against OSV. Findings say whether a vulnerable product was *observed* or the
+> vulnerability *verified*. Keyed adapters built from documentation (six asset
+> providers, six threat services) are labelled *not verified live* until
+> checked with real keys. Unbuilt sections show *Planned — not yet
 > implemented* with the phase that delivers each. See
 > [docs/ROADMAP.md](docs/ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md).
 
@@ -88,16 +97,17 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   database.
 * **Dashboard** of real records only: figures that need unbuilt modules are
   listed as not yet available, never shown as zero.
-* **Providers**: 21 integrated (DNS, RDAP, crt.sh, Cert Spotter, Wayback
+* **Providers**: 33 integrated (DNS, RDAP, crt.sh, Cert Spotter, Wayback
   Machine, RIPEstat, libphonenumber, GitHub, GitLab, Codeberg, Hacker News,
   Keybase, Bluesky, mastodon.social; Shodan InternetDB, Shodan, Censys, FOFA,
-  ZoomEye, Netlas, ONYPHE), behind one adapter contract with rate
+  ZoomEye, Netlas, ONYPHE; AlienVault OTX, VirusTotal, AbuseIPDB, GreyNoise,
+  URLhaus, ThreatFox, MalwareBazaar, NVD, CISA KEV, EPSS, CWE, OSV), behind one adapter contract with rate
   limits, circuit breaker, caching and an outbound HTTP client that cannot be
   pointed at internal addresses; private and reserved targets are never sent
   anywhere. A catalogue of 84 data sources and tools with their access terms
   and planned phase.
 * **Operations**: `omniosint` command line (including `classify`,
-  `investigate`, `profile`, `jobs`, `evidence`, `scopes` and `cases`), health checks and `doctor`
+  `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases` and `sbom import`), health checks and `doctor`
   diagnostics, backup and atomic restore including raw responses, protected
   secret storage (DPAPI on Windows).
 * **Interface**: twenty-section navigation, Ctrl+K command palette (type an

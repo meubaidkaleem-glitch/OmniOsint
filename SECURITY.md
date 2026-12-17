@@ -42,7 +42,7 @@ the OmniOSINT user's own operating-system session.
 | Secrets read from disk | AES-256-GCM with a master key protected by Windows DPAPI (user scope) | Implemented |
 | Script injection in the interface | React escaping; strict Content Security Policy with no inline scripts and no third-party origins; `nosniff`; framing denied | Implemented |
 | Information leakage in errors and logs | Generic error messages with a request id; stack traces stay in logs; log redaction for credentials | Implemented |
-| Oversized requests | Body size limit | Implemented |
+| Oversized requests | Body size limit; file uploads (SBOMs) have their own limit (`server.max_upload_bytes`, 20 MB) on their path only, and the parser caps components, package URLs and dependencies | Implemented |
 | Server-side request forgery | Every provider request goes through one HTTP client: http and https only, no credentials in URLs, no proxy settings from the environment. Each address a name resolves to is checked against a destination policy (no loopback, private, link-local, multicast, reserved or other special-use ranges, including IPv4 embedded in IPv6) and the connection goes to the checked address, so DNS rebinding cannot redirect it; redirects are checked again | Implemented |
 | Oversized or hostile provider responses | Response size cap and timeouts; observations validated against a schema; raw responses shown as data, never rendered as HTML | Implemented |
 | Active operations outside authorisation | Scope manager: an active job must name a recorded scope (database constraint), and the scope is checked when the plan is made, when the job is approved and again immediately before it runs; every check is in the job history and the audit trail. Active jobs always wait for approval | Implemented |
@@ -57,6 +57,9 @@ the OmniOSINT user's own operating-system session.
 | A provider's inference read as a fact | Software versions and vulnerability identifiers from asset providers are stored as the provider's report, labelled not verified, and linked to vulnerabilities only as candidate relationships | Implemented |
 | A provider's refusal or overload read as "nothing found" | Absence is recorded only when the service says so; refusals, exhausted rate limits and overload fail the job with the reason, and rate limits honour `Retry-After` | Implemented |
 | Test data mistaken for findings | The simulated provider is off by default; whether data is simulated comes from the provider's registration, is stored on every record and shown everywhere; dashboards count it separately | Implemented |
+| Hostile SBOM files | Read as JSON only (no XML, no external entities), size and component caps, invalid documents refused with a reason; nothing in them is executed, fetched or resolved; stored encrypted as evidence; importing needs `collection:run` and is audited with the file's SHA-256 | Implemented |
+| Threat lookups that submit or execute | Only lookups are implemented: no URL or file is submitted for scanning, no sample downloaded, nothing executed. abuse.ch, VirusTotal and AbuseIPDB keys are sent only in their own headers | Implemented |
+| A version match read as a verified vulnerability | Packages in an affected range, observed products and provider-reported identifiers are labelled "not verified"; a "vulnerability verified" finding needs cited evidence an analyst reviewed as verified, and says so when that review is withdrawn | Implemented |
 | Malicious files | Type detection, limits, sandboxed parsing, no execution | Planned, Phase 9 |
 | Data sent to cloud models | Local-only mode, explicit consent | Planned, Phase 10 |
 | Encrypted backups | Passphrase encryption | Planned, Phase 13 |

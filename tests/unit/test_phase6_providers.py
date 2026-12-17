@@ -333,6 +333,17 @@ async def test_greynoise_noise_riot_and_unknown() -> None:
     assert unknown.attributes["status"] == "no_record"
 
 
+async def test_greynoise_keyless_answer_recorded_live() -> None:
+    # The Community API without a key, as it answered for Google's resolver.
+    client, _transport = replay_client("greynoise_8_8_8_8")
+    [verdict], raw = await run(
+        reputation.GreyNoiseProvider(), reputation.GREYNOISE_CHECK, "8.8.8.8", client=client
+    )
+    assert raw.pages[0].status_code == 404
+    assert verdict.attributes["status"] == "no_record"
+    assert "Not observed scanning" in verdict.attributes["summary"]
+
+
 # ---------------------------------------------------------------- abuse.ch (documented)
 ABUSECH_KEYS = {abusech.KEY: docs.TEST_KEY}
 

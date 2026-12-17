@@ -258,6 +258,12 @@ provider reported (plan, remaining, limit, unit), which the dashboard shows;
 Phase 5 added no tables or columns. Internet asset observations are ordinary
 evidence rows of the kinds `asset.host`, `asset.service`, `asset.event`,
 `asset.subdomains` and `asset.search`.
+Phase 6 added the finding kind (above) and no other tables. Its observations
+are evidence rows of the kinds `threat.verdict`, `vuln.nvd`, `vuln.kev`,
+`vuln.epss`, `vuln.cwe`, `vuln.osv`, `software.affected`,
+`software.sbom_check`, `software.sbom` (an imported SBOM, a `document` entity
+keyed by the file's SHA-256, whose raw bytes are the stored file) and
+`software.component` (a `package` entity keyed by its package URL).
 
 #### scopes and scope_rules
 
@@ -397,7 +403,12 @@ so collection history stays intact. Optional `note`, `added_by`, `added_at`.
 `high`, `critical`), `status` (`candidate`, `needs_review`, `supported`,
 `rejected`), `created_by`, timestamps and a soft `deleted_at`. A supported
 finding must cite at least one piece of evidence, and only evidence attached to
-its case (service rules). `finding_evidence` links a finding to the evidence it
+its case (service rules). Since Phase 6 (migration `0004`), `kind` is
+`general`, `product_observed` or `vulnerability_verified` (checked) and
+`vulnerability` names the vulnerability for the last two (checked: required
+for them, null for `general`; indexed). A product observed finding must cite
+real evidence, and a vulnerability verified one evidence whose latest review is
+`verified` (service rules). `finding_evidence` links a finding to the evidence it
 cites (`added_by`, `added_at`); while a live finding cites evidence, the raw
 response behind it is kept past its retention period.
 

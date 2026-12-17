@@ -37,6 +37,19 @@ Only what an investigation requires, and only to the provider that serves it:
   look up, when the plan includes them. They answer from their own scan
   records; nothing is sent to the host itself. Keyed lookups that cost credits
   wait for approval, so they never run unnoticed.
+* **Since Phase 6**, threat intelligence services (VirusTotal, AbuseIPDB,
+  GreyNoise, AlienVault OTX, URLhaus, ThreatFox, MalwareBazaar) receive the
+  address, domain, URL or file hash you look up, when the plan includes them.
+  Only lookups are made: nothing is ever submitted for scanning, no file is
+  uploaded and no sample is downloaded. Their keys identify your account, so
+  the service knows which account asked about what. Vulnerability sources
+  (NVD, CISA KEV, EPSS, MITRE's CWE catalogue, OSV) receive a vulnerability
+  identifier, or a package URL with its version.
+* **Imported SBOMs stay on this computer.** The file is stored encrypted as
+  evidence. When you leave "Check the components against OSV" on, only the
+  package URLs and versions of its components are sent to OSV (api.osv.dev);
+  the file, its name, the product it describes and components without a
+  package URL are not. Turn the check off to send nothing.
 * **DNS queries go to the resolvers you choose**: the system's by default,
   specific resolvers (`dns.resolvers`), or a DNS-over-HTTPS service
   (`dns.doh_url`), which keeps the queries from the local network but shows

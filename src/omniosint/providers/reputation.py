@@ -184,8 +184,9 @@ class GreyNoiseProvider(IntelligenceProvider):
         homepage_url="https://docs.greynoise.io/",
         terms_note=(
             "The Community API works without a key for a few lookups a day; a free account "
-            "key raises that. Built from the documentation; not verified against the live "
-            "service."
+            "key raises that. Only the keyless \"not observed\" answer has been checked "
+            "against the live service; answers for scanners and known services, and use "
+            "with a key, are built from the documentation."
         ),
         optional_credential_names=(GREYNOISE_KEY,),
         credential_help=((GREYNOISE_KEY, "The API key from your GreyNoise account."),),

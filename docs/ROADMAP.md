@@ -203,6 +203,22 @@ mapping.
 **Acceptance.** IOC enrichment works; vulnerability information is source-linked;
 findings distinguish "product observed" from "vulnerability verified".
 
+| # | Criterion | How it is verified |
+|---|---|---|
+| 1 | IOC enrichment works | Addresses, domains, URLs and file hashes are enriched by the services that cover each type, through the real pipeline: OTX on answers recorded from the live service (`tests/integration/test_phase6_api.py::test_a_threat_profile_keeps_each_providers_verdict`, the Threat Intelligence profile with OTX's own verdict and no combined score), and every adapter alone in `tests/unit/test_phase6_providers.py`: OTX (an allowlisted domain is benign, not flagged by its pulse count), and VirusTotal, AbuseIPDB, GreyNoise, URLhaus, ThreatFox and MalwareBazaar on answers built from their documentation (found, nothing found, refused keys, quota, rejected input, no key ever kept). OTX was run live; the six keyed adapters are labelled "Not verified live" |
+| 2 | Vulnerability information is source-linked | A CVE is collected from NVD, CISA KEV, EPSS, CWE and OSV through the pipeline on recorded answers, and every statement of its profile cites the evidence it comes from or says how it was derived (`test_a_vulnerability_profile_is_source_linked`); the profile links NVD's page and keeps each source's references. Each adapter alone on recorded answers: NVD (scores, CPE ranges, references, unknown CVE), KEV (listing, and absence stated as "not listed", not "unexploited"), EPSS (a probability, not a severity), CWE (MITRE's weakness names; NVD's placeholders reported, not looked up), OSV (affected packages followed through GHSA aliases; package versions; SBOM batch) |
+| 3 | Findings distinguish "product observed" from "vulnerability verified" | A finding has a kind and a vulnerability identifier. "Product observed" needs real evidence of the observation; "vulnerability verified" needs cited evidence an analyst has reviewed as verified, so a version match cannot be recorded as verified; the last basis cannot be uncited, and a later review that withdraws it is shown on the finding (`test_findings_keep_product_observed_apart_from_vulnerability_verified`; the browser and component tests show the two labels apart). Profiles keep the same line: products and package versions in an affected range are labelled "Product observed — not verified" |
+| — | SBOM ingestion and dependency mapping | CycloneDX and SPDX JSON parsed with nested components, licences and relationships, refused with a reason when invalid or too large (`tests/unit/test_sbom.py`); imported through the API as encrypted evidence and checked against OSV (`test_an_sbom_is_imported_as_evidence_and_checked_against_osv`), refused without permission or over the upload limit, and from the command line (`omniosint sbom import`); the browser journey imports one offline and shows its components and direct dependencies |
+
+**Status.** Every criterion is met. OTX, NVD, CISA KEV, EPSS, CWE and OSV
+were run against their live services and are tested on recordings; the six
+keyed threat services were built from their documentation and await live
+verification with real keys. Verdicts are kept per service and never combined
+into a score. Ten catalogue entries that planning had placed in Phase 6
+moved to the phases of the modules they serve: Spamhaus, urlscan.io, Have I
+Been Pwned and EmailRep (11), GitHub Advisories, package registries, Gitleaks
+and TruffleHog (12), MISP and OpenCTI (13). Details in the Phase 6 report in [CHANGELOG](../CHANGELOG.md).
+
 ## Phase 7 — Universal graph engine
 
 **Build.** Entity registry, relationship engine, graph builder and queries,

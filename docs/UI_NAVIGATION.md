@@ -64,16 +64,19 @@ feature registry, so the sidebar can never claim more than the backend offers.
 | Request: jobs, history, approval, cancel, retry, sources not run | `/search/requests/:id` | `collection:read` (actions need `collection:run` or `collection:approve`) |
 | Evidence: observation, provenance, integrity, raw response, verification, the investigations it is in | `/search/evidence/:id` | `evidence:read` (unmasked raw needs `evidence:read_raw`; reviewing needs `evidence:review`; attaching to an investigation needs an editor's role there) |
 
-### Intelligence section sub-pages (Phases 4 and 5)
+### Intelligence section sub-pages (Phases 4 to 6)
 
-Identity, Infrastructure and Internet Asset Intelligence share one layout: a lookup, the module cards with their sources
+Identity, Infrastructure, Internet Asset, Threat, Vulnerability and Software
+and Supply Chain share one layout: a lookup, the module cards with their sources
 and status, an offline-mode notice when it applies, and the entities recently
-seen in readable evidence.
+seen in readable evidence. Software and Supply Chain adds an **SBOMs** panel:
+a file input, the OSV check option with what it sends, and the SBOMs
+imported (importing needs `collection:run`).
 
 | Page | Route | Permission |
 |---|---|---|
-| Section: lookup (classify, choose a reading, collect from the module's sources with a statement of what is sent where and which lookups wait for approval), modules and their sources with cost and "Not verified live" labels, recently seen | `/identity`, `/infrastructure`, `/internet-assets` | `evidence:read` (collecting needs `collection:run`) |
-| Profile: caveats, sections of facts each linked to its evidence, derived statements labelled, tables, sources and when each last collected, collect again, progress of a running collection (`?request=`) | `/identity/:entityId` (email, phone, username), `/infrastructure/:entityId` (domain, IP, autonomous system), `/internet-assets/:entityId` (the internet exposure of an address or a domain) | `evidence:read`, and the evidence must be readable (case rules) |
+| Section: lookup (classify, choose a reading, collect from the module's sources with a statement of what is sent where and which lookups wait for approval), modules and their sources with cost and "Not verified live" labels, recently seen | `/identity`, `/infrastructure`, `/internet-assets`, `/threat`, `/vulnerability`, `/software-supply-chain` | `evidence:read` (collecting and importing need `collection:run`) |
+| Profile: caveats, sections of facts each linked to its evidence, derived statements labelled, tables, sources and when each last collected, collect again, progress of a running collection (`?request=`) | `/identity/:entityId` (email, phone, username), `/infrastructure/:entityId` (domain, IP, autonomous system), `/internet-assets/:entityId` (the internet exposure of an address or a domain), `/threat/:entityId` (verdicts on an address, domain, URL or file hash), `/vulnerability/:entityId`, `/software-supply-chain/:entityId` (a package or an imported SBOM) | `evidence:read`, and the evidence must be readable (case rules) |
 
 An address or a domain has a profile in two sections: Infrastructure (its main
 profile) and Internet Asset Intelligence (its exposure, `?module=exposure` on
