@@ -64,6 +64,129 @@ development brief asks for (section 29).
 * Threat, Vulnerability and Software and Supply Chain are partial (Phase 6);
   Geospatial Intelligence is the planned-section example in the tests.
 
+### Phase 6 report
+
+```
+PHASE:            6 - Threat, vulnerability and software intelligence
+STATUS:           Complete. Every acceptance criterion is met (docs/ROADMAP.md, Phase 6).
+                  The six keyed threat adapters await live verification with real keys.
+FILES CREATED:    35 files:
+                    src/omniosint/providers/    nvd.py, kev.py, epss.py, cwe.py, osv.py,
+                                                otx.py, virustotal.py, reputation.py
+                                                (AbuseIPDB, GreyNoise), abusech.py
+                                                (URLhaus, ThreatFox, MalwareBazaar),
+                                                threat.py
+                    src/omniosint/intelligence/ threat.py, vulnerability.py, software.py
+                    src/omniosint/software/     __init__.py, sbom.py
+                    src/omniosint/              api/routers/v1/software.py,
+                                                cli/software_commands.py,
+                                                database/migrations/versions/
+                                                0004_finding_kinds.py
+                    tests/                      unit/test_phase6_providers.py,
+                                                unit/test_sbom.py,
+                                                integration/test_phase6_api.py,
+                                                live/test_live_phase6.py,
+                                                fixtures/providers/ (14 recordings: NVD,
+                                                KEV, EPSS, CWE, OSV, OTX, GreyNoise)
+FILES MODIFIED:   74 files: provider base (capability options), registry, planner
+                  (offline-mode reason), collection service, evidence sources, modules,
+                  profile builder, feature registry, configuration (upload limit),
+                  middleware, case models, views and work (finding kinds), case and
+                  investigation routers and schemas, profile and main commands, test
+                  helpers and existing tests, record script; frontend client, types,
+                  generated contract, router, navigation, case and intelligence
+                  libraries, case overview, intelligence and profile pages, fixtures,
+                  tests and browser journeys; providers and settings configuration;
+                  version 0.6.0 across the Python package, web interface and desktop
+                  shell; README, CHANGELOG, SECURITY, PRIVACY and the guides.
+FEATURES IMPLEMENTED:
+                  NVD, CISA KEV, EPSS, CWE and OSV (keyless); OTX and GreyNoise
+                  Community (keyless); VirusTotal, AbuseIPDB, URLhaus, ThreatFox and
+                  MalwareBazaar (keyed; one abuse.ch key for the last three). IOC
+                  enrichment for addresses, domains, URLs and file hashes, one verdict
+                  per source shown side by side with no combined score. Vulnerability
+                  profiles: record, CVSS, known exploitation, exploit probability,
+                  weaknesses, affected products and packages, references, every
+                  statement linked to its source. Package lookups in OSV. SBOM
+                  ingestion (CycloneDX 1.2 to 1.6, SPDX 2.2 and 2.3, JSON): components,
+                  licences, direct dependencies, dependency map, optional OSV check.
+                  Finding kinds that keep "product observed" apart from "vulnerability
+                  verified", with evidence rules for each.
+TESTS EXECUTED:   Backend:  ruff, ruff format, mypy --strict, pytest (unit, PostgreSQL
+                            integration, security, process lifecycle) with coverage,
+                            pip-audit (runtime and development locks)
+                  Live:     tests/live (opt-in): NVD, KEV, EPSS, CWE, OSV, OTX and
+                            GreyNoise against the live services; the keyed services
+                            skipped (no keys)
+                  Frontend: eslint, tsc, vitest, production build, npm audit (web interface
+                            and desktop shell)
+                  Browser:  Playwright, 19 journeys (17 from Phases 1 to 5, 2 new), offline,
+                            against a freshly started instance with its worker
+                  Desktop:  cargo test on Linux and Windows in CI; the CI desktop job builds
+                            the 0.6.0 installer
+                  Windows:  the CI windows job on Windows Server 2025 (install, start, health,
+                            stop, backup, restore, doctor, pytest, uninstall)
+TEST RESULTS:     Backend   643 passed, 20 skipped (19 opt-in live tests, 1 Windows-only
+                            DPAPI test), 85% coverage of lines and branches including
+                            subprocesses; lint and types clean; no known vulnerabilities
+                  Live      NVD, KEV, EPSS, CWE, OSV, OTX and GreyNoise (keyless "not
+                            observed" answer) passed; VirusTotal, AbuseIPDB, URLhaus,
+                            ThreatFox and MalwareBazaar not run (no keys)
+                  Frontend  58 passed; lint and types clean; 0 vulnerabilities
+                  Browser   19 passed
+                  Windows   640 passed, 23 skipped (opt-in live tests, Redis not
+                            configured, POSIX-only checks); doctor 14 ok / 0 warnings /
+                            0 failures
+                  CI        all five jobs passed on the code this report describes (this
+                            commit changes only the changelog)
+                            (https://github.com/meubaidkaleem-glitch/OmniOsint/actions/runs/50017514229)
+KNOWN LIMITATIONS:
+                  * VirusTotal, AbuseIPDB, URLhaus, ThreatFox and MalwareBazaar were built
+                    from their documentation and tested on answers constructed in the
+                    documented shapes; they are labelled "Not verified live". GreyNoise
+                    has only its keyless "not observed" answer checked live; its
+                    answers for observed addresses and with a key are documented, not
+                    recorded.
+                  * The KEV and OTX recordings are trimmed to keep the repository small
+                    (each says so).
+                  * SBOMs are read in JSON only (no CycloneDX XML or SPDX tag-value).
+                    Package registry metadata and secret scanning are Phase 12.
+                  * Threat verdicts are not combined into a score; ranking needs the
+                    analyst. A product being observed never makes a vulnerability
+                    verified; that needs evidence reviewed as verified.
+                  * Ten catalogue entries planned for Phase 6 moved: Spamhaus,
+                    urlscan.io, Have I Been Pwned and EmailRep to 11; GitHub
+                    Advisories, package registries, Gitleaks and TruffleHog to 12;
+                    MISP and OpenCTI to 13.
+                  * Backups are not encrypted (Phase 13). Windows is verified on Windows
+                    Server 2025 in CI, not on a Windows 10 or 11 desktop. The project has
+                    no licence yet (owner decision).
+SECURITY CONSIDERATIONS:
+                  Every threat source is used for lookups only: nothing is submitted,
+                  uploaded, downloaded or executed, and no sample leaves the machine
+                  (MalwareBazaar is queried by hash; samples are never fetched). Keys
+                  go in headers, are set by administrators, kept in the protected
+                  secret store and never returned, logged, audited or stored with
+                  evidence. SBOMs are stored encrypted as evidence, parsed as JSON only
+                  with size and component limits, and their import is audited; only
+                  package identifiers and versions are sent to OSV (the check can be
+                  turned off at import). Offline mode stops every request. Each
+                  statement cites its source, and findings keep "product observed"
+                  apart from "vulnerability verified". Details in SECURITY.md,
+                  PRIVACY.md and docs/ARCHITECTURE.md (ADR-034 to ADR-036).
+NEXT PHASE:       7 - Universal graph engine.
+```
+
+During the phase, the live runs found that OSV records reached by CVE carried no
+packages (aliases such as GHSA are now followed), that OTX lists popular domains
+in a validation block that is not an allowlist (only allowlist entries now read
+as benign), that small EPSS probabilities were rounded to 100% (now shown to five
+decimals) and that NVD names placeholder weaknesses such as NVD-CWE-noinfo (now
+reported rather than looked up). Running the command line offline found a vague
+message when nothing could run (it now names offline mode). Updating the tests
+found that two of them used Threat Intelligence as their example of a planned
+section. Each was fixed.
+
 ## [0.5.0] - Unreleased - Phase 5: internet asset providers
 
 ### Added
