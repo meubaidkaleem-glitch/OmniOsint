@@ -36,7 +36,7 @@ PHASES: dict[int, str] = {
     14: "Hardening and release",
 }
 
-CURRENT_PHASE = 7
+CURRENT_PHASE = 8
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,13 +189,27 @@ FEATURES: tuple[Feature, ...] = (
         title="Network Topology",
         group="Intelligence",
         phase=8,
-        status=_P,
-        summary="Public infrastructure maps and authorised internal network discovery.",
+        status=FeatureStatus.PARTIAL,
+        summary="Public infrastructure maps, cloud attribution and authorised internal discovery.",
         capabilities=(
-            "Public infrastructure visualisation",
-            "Authorised internal discovery inside an approved scope only",
-            "Device inventory, segments and path views",
-            "Edges drawn only where network evidence supports them",
+            "Topology of an internal network or a case, grouped into the public Internet, each "
+            "internal network, and private addresses that name no network",
+            "Nmap host discovery and TCP connect scans (Nmap installed by you), and read-only "
+            "SNMPv2c device reads, inside an approved discovery scope, after approval, on the "
+            "ports the scope permits",
+            "Import of lldpd JSON, Nmap XML and Cisco CDP/LLDP neighbour text as evidence",
+            "Inventory of devices, hosts and segments; LLDP, CDP and ARP neighbours",
+            "Cloud attribution from ranges published by AWS, Google Cloud, Oracle Cloud, "
+            "Cloudflare, Fastly and DigitalOcean",
+            "Edges drawn only where evidence reports them (observed, supported or verified)",
+        ),
+        limitations=(
+            "Internal addresses and devices are tied to the scope they were found in; the same "
+            "private address in two scopes is two entities until an analyst merges them. "
+            "SNMPv3 is not supported. Cisco text formats follow Cisco's documented layout and "
+            "are not checked against a live device. Azure service tags, traceroute, ARP scans "
+            "and packet captures (tshark, Zeek) are planned for Phase 12. A cloud range match "
+            "says the address is part of the operator's platform, not which customer uses it."
         ),
     ),
     Feature(

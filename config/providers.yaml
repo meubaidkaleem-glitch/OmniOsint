@@ -1079,11 +1079,13 @@ providers:
     auth: none
     docs_url: https://nmap.org/book/man.html
     phase: 8
-    status: planned
+    status: available
     modules: [network_topology]
     notes: >-
-      Nmap Public Source License; never bundled. Active scanning runs only
-      inside an approved scope.
+      Nmap Public Source License; installed by the user, never bundled or
+      installed by OmniOSINT. Host discovery and TCP connect scans with a fixed
+      argument list (no scripts, OS detection or UDP), only inside an approved
+      discovery scope, after approval, on the ports the scope permits.
 
   - id: arp_scan
     name: arp-scan
@@ -1091,7 +1093,7 @@ providers:
     access: local_tool
     auth: none
     docs_url: https://github.com/royhills/arp-scan
-    phase: 8
+    phase: 12
     status: planned
     modules: [network_topology]
     notes: GPL-3.0. Local network only, inside an approved scope.
@@ -1102,32 +1104,27 @@ providers:
     access: local_tool
     auth: none
     docs_url: https://github.com/netdiscover-scanner/netdiscover
-    phase: 8
+    phase: 12
     status: planned
     modules: [network_topology]
     notes: GPL-3.0. Local network only, inside an approved scope.
 
   - id: snmp
-    name: SNMP tools
+    name: SNMP (read-only)
     category: network_tools
     access: local_tool
-    auth: none
-    docs_url: http://www.net-snmp.org/
+    auth: api_key
+    docs_url: https://www.rfc-editor.org/rfc/rfc3416
     phase: 8
-    status: planned
+    status: available
     modules: [network_topology]
-    notes: Reads devices the user administers, with credentials they supply.
-
-  - id: lldp_cdp
-    name: LLDP and CDP data ingestion
-    category: network_tools
-    access: local_tool
-    auth: none
-    docs_url: ""
-    phase: 8
-    status: planned
-    modules: [network_topology]
-    notes: Imports neighbour tables exported from authorised devices.
+    notes: >-
+      Built-in read-only SNMPv2c client (GETBULK only) for devices the user
+      administers, with the community they store. Reads the system group,
+      interfaces, addresses, ARP, LLDP-MIB and the CDP cache; never sysContact.
+      SNMPv3 is not supported. LLDP and CDP neighbour tables exported from
+      devices (lldpd JSON, Cisco text) are imported on the Network Topology
+      page rather than collected.
 
   - id: traceroute
     name: Traceroute
@@ -1135,7 +1132,7 @@ providers:
     access: local_tool
     auth: none
     docs_url: ""
-    phase: 8
+    phase: 12
     status: planned
     modules: [network_topology]
     notes: >-
@@ -1147,7 +1144,7 @@ providers:
     access: local_tool
     auth: none
     docs_url: https://www.wireshark.org/docs/
-    phase: 8
+    phase: 12
     status: planned
     modules: [network_topology]
     notes: GPL-2.0. Reads captures the user supplies.
@@ -1158,7 +1155,7 @@ providers:
     access: local_tool
     auth: none
     docs_url: https://docs.zeek.org/
-    phase: 8
+    phase: 12
     status: planned
     modules: [network_topology]
     notes: BSD licence. Imports logs the user supplies.

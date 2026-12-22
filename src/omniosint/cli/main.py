@@ -27,6 +27,7 @@ from omniosint.cli import (
     intel_commands,
     providers_commands,
     software_commands,
+    topology_commands,
 )
 from omniosint.cli.admin_commands import (
     admin_app,
@@ -75,6 +76,7 @@ case_commands.register(app)
 intel_commands.register(app)
 software_commands.register(app)
 graph_commands.register(app)
+topology_commands.register(app)
 
 
 def _version_callback(value: bool) -> None:

@@ -1931,6 +1931,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/topology/investigations/{case}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An investigation's infrastructure
+         * @description The case's addresses, networks, domains, hosts and devices, and the relationships evidence attached to the case reports between them, grouped by zone: the public Internet, each internal network, and private addresses that name no network.
+         */
+        get: operations["case_topology_api_v1_topology_investigations__case__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/topology/networks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Internal networks with discovery data
+         * @description The internal networks (one per discovery scope) that discovery jobs or imports have recorded something in, and what you may see of each.
+         */
+        get: operations["list_networks_api_v1_topology_networks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/topology/networks/{scope_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A network's topology
+         * @description The network's devices, hosts and segments, the links sources reported between them (addresses, attachments, ARP, LLDP and CDP neighbours) and, with `include_public`, the public infrastructure they connect to. Only relationships backed by evidence at the status observed, supported or verified are drawn.
+         */
+        get: operations["network_topology_api_v1_topology_networks__scope_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/topology/networks/{scope_id}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import network data
+         * @description The request body is the file itself: lldpd JSON (`lldpcli -f json show neighbors details`, optionally after `show chassis`), Nmap XML, or Cisco `show cdp neighbors detail` / `show lldp neighbors detail` text. It is stored encrypted as evidence in the scope's network. Nothing is contacted. When the file does not identify the device it came from, give `device_name` (and `device_type` if known). Hosts in an Nmap file that the scope does not cover are left out.
+         */
+        post: operations["import_file_api_v1_topology_networks__scope_id__imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/topology/networks/{scope_id}/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A network's inventory
+         * @description The devices, hosts and segments recorded in the network. Each value is the latest a source reported (open ports are those of the latest scan of the host); nothing is combined into a claim no source made.
+         */
+        get: operations["network_inventory_api_v1_topology_networks__scope_id__inventory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2035,7 +2135,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "available" | "not_configured" | "disabled";
+            status: "available" | "not_configured" | "not_installed" | "disabled";
             /** Usage Today */
             usage_today: {
                 [key: string]: unknown;
@@ -3313,6 +3413,25 @@ export interface components {
             /** Items */
             items: components["schemas"]["HistoryEntryOut"][];
         };
+        /** ImportOut */
+        ImportOut: {
+            /** Devices */
+            devices: number;
+            /** Entity Count */
+            entity_count: number;
+            /** Evidence Count */
+            evidence_count: number;
+            /** Format */
+            format: string;
+            /** Hosts */
+            hosts: number;
+            /** Neighbours */
+            neighbours: number;
+            /** Sha256 */
+            sha256: string;
+            /** Warnings */
+            warnings: string[];
+        };
         /** IndicatorIn */
         IndicatorIn: {
             /** Input */
@@ -3393,6 +3512,56 @@ export interface components {
             raw_available: boolean;
             /** Raw Hash Valid */
             raw_hash_valid: boolean | null;
+        };
+        /** InventoryItemOut */
+        InventoryItemOut: {
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /** Evidence */
+            evidence: number;
+            /** First Seen */
+            first_seen: string | null;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Last Seen */
+            last_seen: string | null;
+            /** Simulated */
+            simulated: boolean;
+            /** Sources */
+            sources: string[];
+            /** Type */
+            type: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** InventoryOut */
+        InventoryOut: {
+            /** Context */
+            context: string;
+            /** Devices */
+            devices: components["schemas"]["InventoryItemOut"][];
+            /** Hosts */
+            hosts: components["schemas"]["InventoryItemOut"][];
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string[];
+            /** Scans */
+            scans: components["schemas"]["ScanOut"][];
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Segments */
+            segments: components["schemas"]["InventoryItemOut"][];
+            /** Truncated */
+            truncated: boolean;
         };
         /** JobDetailOut */
         JobDetailOut: {
@@ -3712,6 +3881,43 @@ export interface components {
              */
             verified_live: boolean;
         };
+        /** NetworkList */
+        NetworkList: {
+            /**
+             * Formats
+             * @description Import formats and what each is.
+             */
+            formats: {
+                [key: string]: string;
+            };
+            /** Items */
+            items: components["schemas"]["NetworkOut"][];
+        };
+        /** NetworkOut */
+        NetworkOut: {
+            /**
+             * Context
+             * @description The network context in entity keys: `scope:<id>`.
+             */
+            context: string;
+            /** Devices */
+            devices: number;
+            /** Evidence */
+            evidence: number;
+            /** Hosts */
+            hosts: number;
+            /** Last Seen */
+            last_seen: string | null;
+            /** Mode */
+            mode: string | null;
+            /** Name */
+            name: string | null;
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+        };
         /** NoteIn */
         NoteIn: {
             /** Body */
@@ -3929,6 +4135,11 @@ export interface components {
             operation: string | null;
             /** Phase */
             phase: number | null;
+            /**
+             * Ports
+             * @description The ports an active step contacts, checked against the scope.
+             */
+            ports?: number[] | null;
             /** Provider Id */
             provider_id: string;
             /** Provider Name */
@@ -4497,6 +4708,29 @@ export interface components {
             /** Sha256 */
             sha256: string;
         };
+        /** ScanOut */
+        ScanOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** Hosts Up */
+            hosts_up: number | null;
+            /** Ports */
+            ports: string | null;
+            /** Simulated */
+            simulated: boolean;
+            /** Target */
+            target: string;
+            /** Technique */
+            technique: string | null;
+        };
         /** ScopeCheckIn */
         ScopeCheckIn: {
             /** Input */
@@ -4994,6 +5228,19 @@ export interface components {
             /** Items */
             items: components["schemas"]["TimelineItemOut"][];
         };
+        /** TopologyOut */
+        TopologyOut: {
+            graph: components["schemas"]["GraphOut"];
+            /**
+             * Node Zones
+             * @description The zone of each node; null for entities outside any network.
+             */
+            node_zones: {
+                [key: string]: string | null;
+            };
+            /** Zones */
+            zones: components["schemas"]["ZoneOut"][];
+        };
         /** UnmergeIn */
         UnmergeIn: {
             /** Rationale */
@@ -5126,6 +5373,22 @@ export interface components {
              * @enum {string}
              */
             status: "unverified" | "corroborated" | "verified" | "disputed";
+        };
+        /** ZoneOut */
+        ZoneOut: {
+            /** Context */
+            context: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "internet" | "internal" | "unplaced";
+            /** Label */
+            label: string;
+            /** Nodes */
+            nodes: number;
         };
     };
     responses: never;
@@ -12212,6 +12475,309 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    case_topology_api_v1_topology_investigations__case__get: {
+        parameters: {
+            query?: {
+                include_public?: boolean;
+                max_nodes?: number;
+            };
+            header?: never;
+            path: {
+                case: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopologyOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_networks_api_v1_topology_networks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkList"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    network_topology_api_v1_topology_networks__scope_id__get: {
+        parameters: {
+            query?: {
+                include_public?: boolean;
+                max_nodes?: number;
+            };
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopologyOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_file_api_v1_topology_networks__scope_id__imports_post: {
+        parameters: {
+            query?: {
+                /** @description Detected from the content when omitted. */
+                format?: ("lldpd_json" | "nmap_xml" | "cisco_cdp" | "cisco_lldp") | null;
+                file_name?: string | null;
+                device_name?: string | null;
+                device_type?: ("router" | "switch" | "firewall" | "server" | "access_point" | "endpoint") | null;
+                investigation_id?: string | null;
+            };
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The file is larger than server.max_upload_bytes. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    network_inventory_api_v1_topology_networks__scope_id__inventory_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -1740,3 +1740,80 @@ Requires permission: `evidence:read`
 | `limit` | query | no |  |
 
 Responses: `200` `SbomList`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+## topology
+
+### `GET /api/v1/topology/networks`
+
+**Internal networks with discovery data**
+
+The internal networks (one per discovery scope) that discovery jobs or imports have recorded something in, and what you may see of each.
+
+Requires permission: `evidence:read`
+
+Responses: `200` `NetworkList`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/topology/networks/{scope_id}/inventory`
+
+**A network's inventory**
+
+The devices, hosts and segments recorded in the network. Each value is the latest a source reported (open ports are those of the latest scan of the host); nothing is combined into a claim no source made.
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `scope_id` | path | yes |  |
+
+Responses: `200` `InventoryOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/topology/networks/{scope_id}`
+
+**A network's topology**
+
+The network's devices, hosts and segments, the links sources reported between them (addresses, attachments, ARP, LLDP and CDP neighbours) and, with `include_public`, the public infrastructure they connect to. Only relationships backed by evidence at the status observed, supported or verified are drawn.
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `scope_id` | path | yes |  |
+| `include_public` | query | no |  |
+| `max_nodes` | query | no |  |
+
+Responses: `200` `TopologyOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/topology/investigations/{case}`
+
+**An investigation's infrastructure**
+
+The case's addresses, networks, domains, hosts and devices, and the relationships evidence attached to the case reports between them, grouped by zone: the public Internet, each internal network, and private addresses that name no network.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case` | path | yes |  |
+| `include_public` | query | no |  |
+| `max_nodes` | query | no |  |
+
+Responses: `200` `TopologyOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/topology/networks/{scope_id}/imports`
+
+**Import network data**
+
+The request body is the file itself: lldpd JSON (`lldpcli -f json show neighbors details`, optionally after `show chassis`), Nmap XML, or Cisco `show cdp neighbors detail` / `show lldp neighbors detail` text. It is stored encrypted as evidence in the scope's network. Nothing is contacted. When the file does not identify the device it came from, give `device_name` (and `device_type` if known). Hosts in an Nmap file that the scope does not cover are left out.
+
+Requires permission: `collection:run`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `scope_id` | path | yes |  |
+| `format` | query | no | Detected from the content when omitted. |
+| `file_name` | query | no |  |
+| `device_name` | query | no |  |
+| `device_type` | query | no |  |
+| `investigation_id` | query | no |  |
+
+Responses: `201` `ImportOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`, `413`

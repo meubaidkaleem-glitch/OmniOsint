@@ -389,7 +389,7 @@ def check_optional_tools() -> list[Check]:
         ("Git", "git", ("--version",), "used by update.bat to fetch updates"),
         ("Docker", "docker", ("--version",), "optional way to run PostgreSQL and Redis"),
         ("Rust (cargo)", "cargo", ("--version",), "needed only to build the desktop shell"),
-        ("Nmap", "nmap", ("--version",), "authorised network discovery, from Phase 8"),
+        ("Nmap", "nmap", ("--version",), "authorised network discovery; never installed for you"),
     ]
     if sys.platform == "win32":
         catalogue.append(("WSL", "wsl", ("--status",), "optional Linux environment"))

@@ -257,6 +257,7 @@
             "enum": [
               "available",
               "not_configured",
+              "not_installed",
               "disabled"
             ],
             "title": "Status",
@@ -3974,6 +3975,57 @@
         "title": "HistoryList",
         "type": "object"
       },
+      "ImportOut": {
+        "properties": {
+          "devices": {
+            "title": "Devices",
+            "type": "integer"
+          },
+          "entity_count": {
+            "title": "Entity Count",
+            "type": "integer"
+          },
+          "evidence_count": {
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "hosts": {
+            "title": "Hosts",
+            "type": "integer"
+          },
+          "neighbours": {
+            "title": "Neighbours",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sha256",
+          "format",
+          "evidence_count",
+          "entity_count",
+          "devices",
+          "hosts",
+          "neighbours",
+          "warnings"
+        ],
+        "title": "ImportOut",
+        "type": "object"
+      },
       "IndicatorIn": {
         "additionalProperties": false,
         "properties": {
@@ -4239,6 +4291,149 @@
           "detail"
         ],
         "title": "IntegrityOut",
+        "type": "object"
+      },
+      "InventoryItemOut": {
+        "additionalProperties": true,
+        "properties": {
+          "entity_id": {
+            "format": "uuid",
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "integer"
+          },
+          "first_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity_id",
+          "type",
+          "key",
+          "label",
+          "first_seen",
+          "last_seen",
+          "sources",
+          "evidence",
+          "simulated"
+        ],
+        "title": "InventoryItemOut",
+        "type": "object"
+      },
+      "InventoryOut": {
+        "properties": {
+          "context": {
+            "title": "Context",
+            "type": "string"
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/InventoryItemOut"
+            },
+            "title": "Devices",
+            "type": "array"
+          },
+          "hosts": {
+            "items": {
+              "$ref": "#/components/schemas/InventoryItemOut"
+            },
+            "title": "Hosts",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "scans": {
+            "items": {
+              "$ref": "#/components/schemas/ScanOut"
+            },
+            "title": "Scans",
+            "type": "array"
+          },
+          "scope_id": {
+            "format": "uuid",
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/InventoryItemOut"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scope_id",
+          "context",
+          "name",
+          "devices",
+          "hosts",
+          "segments",
+          "scans",
+          "truncated",
+          "notes"
+        ],
+        "title": "InventoryOut",
         "type": "object"
       },
       "JobDetailOut": {
@@ -5067,6 +5262,103 @@
         "title": "ModuleProviderOut",
         "type": "object"
       },
+      "NetworkList": {
+        "properties": {
+          "formats": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Import formats and what each is.",
+            "title": "Formats",
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "formats"
+        ],
+        "title": "NetworkList",
+        "type": "object"
+      },
+      "NetworkOut": {
+        "properties": {
+          "context": {
+            "description": "The network context in entity keys: `scope:<id>`.",
+            "title": "Context",
+            "type": "string"
+          },
+          "devices": {
+            "title": "Devices",
+            "type": "integer"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "integer"
+          },
+          "hosts": {
+            "title": "Hosts",
+            "type": "integer"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "scope_id": {
+            "format": "uuid",
+            "title": "Scope Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope_id",
+          "context",
+          "name",
+          "mode",
+          "evidence",
+          "devices",
+          "hosts",
+          "last_seen"
+        ],
+        "title": "NetworkOut",
+        "type": "object"
+      },
       "NoteIn": {
         "additionalProperties": false,
         "properties": {
@@ -5663,6 +5955,21 @@
               }
             ],
             "title": "Phase"
+          },
+          "ports": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ports an active step contacts, checked against the scope.",
+            "title": "Ports"
           },
           "provider_id": {
             "title": "Provider Id",
@@ -7269,6 +7576,72 @@
         "title": "SbomOut",
         "type": "object"
       },
+      "ScanOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "hosts_up": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hosts Up"
+          },
+          "ports": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ports"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "technique": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technique"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "target",
+          "technique",
+          "hosts_up",
+          "ports",
+          "at",
+          "simulated"
+        ],
+        "title": "ScanOut",
+        "type": "object"
+      },
       "ScopeCheckIn": {
         "additionalProperties": false,
         "properties": {
@@ -8553,6 +8926,42 @@
         "title": "TimelineOut",
         "type": "object"
       },
+      "TopologyOut": {
+        "properties": {
+          "graph": {
+            "$ref": "#/components/schemas/GraphOut"
+          },
+          "node_zones": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "The zone of each node; null for entities outside any network.",
+            "title": "Node Zones",
+            "type": "object"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneOut"
+            },
+            "title": "Zones",
+            "type": "array"
+          }
+        },
+        "required": [
+          "graph",
+          "zones",
+          "node_zones"
+        ],
+        "title": "TopologyOut",
+        "type": "object"
+      },
       "UnmergeIn": {
         "additionalProperties": false,
         "properties": {
@@ -8954,6 +9363,51 @@
           "reviewer"
         ],
         "title": "VerificationOut",
+        "type": "object"
+      },
+      "ZoneOut": {
+        "properties": {
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "internet",
+              "internal",
+              "unplaced"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "nodes": {
+            "title": "Nodes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "context",
+          "label",
+          "nodes"
+        ],
+        "title": "ZoneOut",
         "type": "object"
       }
     }
@@ -19612,6 +20066,515 @@
           "system"
         ],
         "x-permission": "system:read"
+      }
+    },
+    "/api/v1/topology/investigations/{case}": {
+      "get": {
+        "description": "The case's addresses, networks, domains, hosts and devices, and the relationships evidence attached to the case reports between them, grouped by zone: the public Internet, each internal network, and private addresses that name no network.",
+        "operationId": "case_topology_api_v1_topology_investigations__case__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case",
+            "required": true,
+            "schema": {
+              "title": "Case",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_public",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Public",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_nodes",
+            "required": false,
+            "schema": {
+              "default": 1000,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Max Nodes",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopologyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "An investigation's infrastructure",
+        "tags": [
+          "topology"
+        ],
+        "x-permission": "cases:read"
+      }
+    },
+    "/api/v1/topology/networks": {
+      "get": {
+        "description": "The internal networks (one per discovery scope) that discovery jobs or imports have recorded something in, and what you may see of each.",
+        "operationId": "list_networks_api_v1_topology_networks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          }
+        },
+        "summary": "Internal networks with discovery data",
+        "tags": [
+          "topology"
+        ],
+        "x-permission": "evidence:read"
+      }
+    },
+    "/api/v1/topology/networks/{scope_id}": {
+      "get": {
+        "description": "The network's devices, hosts and segments, the links sources reported between them (addresses, attachments, ARP, LLDP and CDP neighbours) and, with `include_public`, the public infrastructure they connect to. Only relationships backed by evidence at the status observed, supported or verified are drawn.",
+        "operationId": "network_topology_api_v1_topology_networks__scope_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scope Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_public",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Public",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_nodes",
+            "required": false,
+            "schema": {
+              "default": 1000,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Max Nodes",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopologyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "A network's topology",
+        "tags": [
+          "topology"
+        ],
+        "x-permission": "evidence:read"
+      }
+    },
+    "/api/v1/topology/networks/{scope_id}/imports": {
+      "post": {
+        "description": "The request body is the file itself: lldpd JSON (`lldpcli -f json show neighbors details`, optionally after `show chassis`), Nmap XML, or Cisco `show cdp neighbors detail` / `show lldp neighbors detail` text. It is stored encrypted as evidence in the scope's network. Nothing is contacted. When the file does not identify the device it came from, give `device_name` (and `device_type` if known). Hosts in an Nmap file that the scope does not cover are left out.",
+        "operationId": "import_file_api_v1_topology_networks__scope_id__imports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scope Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Detected from the content when omitted.",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "lldpd_json",
+                    "nmap_xml",
+                    "cisco_cdp",
+                    "cisco_lldp"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Detected from the content when omitted.",
+              "title": "Format"
+            }
+          },
+          {
+            "in": "query",
+            "name": "file_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "File Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "device_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "device_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "router",
+                    "switch",
+                    "firewall",
+                    "server",
+                    "access_point",
+                    "endpoint"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "investigation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The change conflicts with the current state."
+          },
+          "413": {
+            "description": "The file is larger than server.max_upload_bytes."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request contains invalid values."
+          }
+        },
+        "summary": "Import network data",
+        "tags": [
+          "topology"
+        ],
+        "x-permission": "collection:run"
+      }
+    },
+    "/api/v1/topology/networks/{scope_id}/inventory": {
+      "get": {
+        "description": "The devices, hosts and segments recorded in the network. Each value is the latest a source reported (open ports are those of the latest scan of the host); nothing is combined into a claim no source made.",
+        "operationId": "network_inventory_api_v1_topology_networks__scope_id__inventory_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scope Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "A network's inventory",
+        "tags": [
+          "topology"
+        ],
+        "x-permission": "evidence:read"
       }
     }
   },

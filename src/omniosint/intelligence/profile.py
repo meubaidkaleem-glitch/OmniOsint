@@ -692,7 +692,125 @@ async def ip_sections(
                 for name, evidence in sorted(seen.items())
             ],
         )
-    return [network, routing_section, reverse, location, pointing]
+    return [
+        network,
+        routing_section,
+        reverse,
+        location,
+        pointing,
+        cloud_section(loaded),
+        discovery_section(loaded),
+    ]
+
+
+def _matches_text(match: dict[str, Any]) -> str:
+    details = [
+        f"{key.replace('_', ' ')}: {_text(value) if isinstance(value, list) else value}"
+        for key, value in match.items()
+        if key != "prefix" and value not in (None, "", [])
+    ]
+    return "; ".join(details)
+
+
+def cloud_section(loaded: Loaded) -> Section:
+    """Whether cloud and CDN operators list the address in their published ranges."""
+    section = Section(
+        "cloud",
+        "Cloud and CDN ranges",
+        "Matched against the address ranges each operator publishes, downloaded from its site.",
+    )
+    latest: dict[str, Evidence] = {}
+    for item in loaded.kind("cloud.range"):
+        latest.setdefault(str(item.provider_id), item)
+    rows: list[tuple[dict[str, Any], list[uuid.UUID]]] = []
+    listed = False
+    for item in sorted(latest.values(), key=lambda entry: str(attrs(entry).get("operator"))):
+        values = attrs(item)
+        matches = [m for m in values.get("matches") or [] if isinstance(m, dict)]
+        listed = listed or bool(values.get("listed"))
+        rows.append(
+            (
+                {
+                    "operator": values.get("operator"),
+                    "listed": "yes" if values.get("listed") else "no",
+                    "range": matches[0].get("prefix") if matches else None,
+                    "details": _matches_text(matches[0]) if matches else None,
+                    "published": values.get("published"),
+                    "checked_at": isoformat(item.collected_at),
+                },
+                ids(item),
+            )
+        )
+    if rows:
+        section.table = Table(
+            [
+                ("operator", "Operator"),
+                ("listed", "Listed"),
+                ("range", "Range"),
+                ("details", "Service and region"),
+                ("published", "List published"),
+                ("checked_at", "Checked"),
+            ],
+            rows,
+        )
+        section.note = (
+            "A listed address is part of the operator's platform; that does not show which "
+            "customer uses it. An address that is not listed may still be on the platform: "
+            "lists lag, and customers can bring their own addresses."
+            if listed
+            else "No operator checked lists this address. That does not show it is outside "
+            "their platforms."
+        )
+    return section
+
+
+def discovery_section(loaded: Loaded) -> Section:
+    """What authorised discovery recorded about an address inside a scope's network."""
+    section = Section(
+        "discovery",
+        "Network discovery",
+        "From scans run inside an approved scope, or scan files imported into it.",
+    )
+    host = loaded.latest("network.host")
+    if host is None:
+        return section
+    values = attrs(host)
+    when = isoformat(host.observed_at or host.collected_at)
+    section.facts.append(Fact("Answered", f"yes, {when}", ids(host)))
+    if values.get("mac"):
+        vendor = f" ({values['mac_vendor']})" if values.get("mac_vendor") else ""
+        section.facts.append(Fact("MAC address", f"{values['mac']}{vendor}", ids(host)))
+    ports = [item for item in values.get("ports") or [] if isinstance(item, dict)]
+    if ports:
+        section.table = Table(
+            [
+                ("port", "Port"),
+                ("state", "State"),
+                ("service", "Service"),
+                ("service_basis", "Service from"),
+                ("product", "Product"),
+                ("version", "Version"),
+            ],
+            [
+                (
+                    {
+                        "port": f"{item.get('port')}/{item.get('protocol', 'tcp')}",
+                        "state": item.get("state"),
+                        "service": item.get("service"),
+                        "service_basis": item.get("service_basis"),
+                        "product": item.get("product"),
+                        "version": item.get("version"),
+                    },
+                    ids(host),
+                )
+                for item in ports
+            ],
+        )
+    section.note = values.get("note") or (
+        "The ports of the latest scan, at the time shown. A port not listed was not scanned "
+        "or did not answer."
+    )
+    return section
 
 
 async def asn_sections(

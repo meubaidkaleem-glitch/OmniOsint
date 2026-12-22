@@ -325,7 +325,7 @@ when the file was written; each entry is re-verified against official
 documentation when its adapter is built.
 
 <!-- BEGIN GENERATED: provider-catalogue -->
-84 entries: 33 available, 47 planned, 4 excluded.
+90 entries: 41 available, 45 planned, 4 excluded.
 
 ### Internet asset intelligence
 
@@ -413,6 +413,18 @@ documentation when its adapter is built.
 | [IPinfo](https://ipinfo.io/developers) | Limited free tier | token | 9 | Planned | Free tier is country and ASN level; finer data is paid. |
 | [MaxMind GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/) | Free, key required | account | 9 | Planned | Local database downloaded with a free account. Licence requires keeping it current. Locations are estimates, never addresses. |
 
+### Cloud infrastructure
+
+| Provider | Access | Auth | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| [AWS IP address ranges](https://docs.aws.amazon.com/vpc/latest/userguide/aws-ip-ranges.html) | Free | none | 8 | Available | ip-ranges.json, published by Amazon Web Services; downloaded once every six hours and matched locally. Lists the service and region. |
+| [Google Cloud IP address ranges](https://cloud.google.com/compute/docs/faq#find_ip_range) | Free | none | 8 | Available | cloud.json, the ranges Google Cloud customers' resources use (not every Google address). |
+| [Oracle Cloud IP address ranges](https://docs.oracle.com/en-us/iaas/Content/General/Concepts/addressranges.htm) | Free | none | 8 | Available | public_ip_ranges.json, by region and tag. |
+| [Cloudflare IP address ranges](https://www.cloudflare.com/ips/) | Free | none | 8 | Available | The ips-v4 and ips-v6 lists. A Cloudflare address usually fronts a site served from elsewhere. |
+| [Fastly IP address ranges](https://www.fastly.com/documentation/reference/api/utils/public-ip-list/) | Free | none | 8 | Available | The public IP list, without authentication. |
+| [DigitalOcean geofeed](https://docs.digitalocean.com/platform/) | Free | none | 8 | Available | DigitalOcean's RFC 8805 geofeed: its ranges with the country and city where each is used. |
+| [Microsoft Azure service tags](https://learn.microsoft.com/en-us/azure/virtual-network/service-tags-overview) | Free | none | 12 | Planned | Azure publishes its ranges as a weekly file whose address changes each week and is found only through a download page, or through an authenticated API. Deferred to Phase 12 (ADR-042). |
+
 ### Geospatial
 
 | Provider | Access | Auth | Phase | Status | Notes |
@@ -475,14 +487,13 @@ documentation when its adapter is built.
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| [Nmap](https://nmap.org/book/man.html) | Tool you install | none | 8 | Planned | Nmap Public Source License; never bundled. Active scanning runs only inside an approved scope. |
-| [arp-scan](https://github.com/royhills/arp-scan) | Tool you install | none | 8 | Planned | GPL-3.0. Local network only, inside an approved scope. |
-| [Netdiscover](https://github.com/netdiscover-scanner/netdiscover) | Tool you install | none | 8 | Planned | GPL-3.0. Local network only, inside an approved scope. |
-| [SNMP tools](http://www.net-snmp.org/) | Tool you install | none | 8 | Planned | Reads devices the user administers, with credentials they supply. |
-| LLDP and CDP data ingestion | Tool you install | none | 8 | Planned | Imports neighbour tables exported from authorised devices. |
-| Traceroute | Tool you install | none | 8 | Planned | A hop is an observation of a path, not proof of a physical connection. |
-| [Wireshark (tshark)](https://www.wireshark.org/docs/) | Tool you install | none | 8 | Planned | GPL-2.0. Reads captures the user supplies. |
-| [Zeek](https://docs.zeek.org/) | Tool you install | none | 8 | Planned | BSD licence. Imports logs the user supplies. |
+| [Nmap](https://nmap.org/book/man.html) | Tool you install | none | 8 | Available | Nmap Public Source License; installed by the user, never bundled or installed by OmniOSINT. Host discovery and TCP connect scans with a fixed argument list (no scripts, OS detection or UDP), only inside an approved discovery scope, after approval, on the ports the scope permits. |
+| [arp-scan](https://github.com/royhills/arp-scan) | Tool you install | none | 12 | Planned | GPL-3.0. Local network only, inside an approved scope. |
+| [Netdiscover](https://github.com/netdiscover-scanner/netdiscover) | Tool you install | none | 12 | Planned | GPL-3.0. Local network only, inside an approved scope. |
+| [SNMP (read-only)](https://www.rfc-editor.org/rfc/rfc3416) | Tool you install | api key | 8 | Available | Built-in read-only SNMPv2c client (GETBULK only) for devices the user administers, with the community they store. Reads the system group, interfaces, addresses, ARP, LLDP-MIB and the CDP cache; never sysContact. SNMPv3 is not supported. LLDP and CDP neighbour tables exported from devices (lldpd JSON, Cisco text) are imported on the Network Topology page rather than collected. |
+| Traceroute | Tool you install | none | 12 | Planned | A hop is an observation of a path, not proof of a physical connection. |
+| [Wireshark (tshark)](https://www.wireshark.org/docs/) | Tool you install | none | 12 | Planned | GPL-2.0. Reads captures the user supplies. |
+| [Zeek](https://docs.zeek.org/) | Tool you install | none | 12 | Planned | BSD licence. Imports logs the user supplies. |
 
 ### AI models
 
