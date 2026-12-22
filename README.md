@@ -7,7 +7,7 @@ relationship graph, keep the evidence behind every claim, and report it.
 Windows 10/11 is the primary platform; Linux, including WSL2, is supported. It
 runs on your own computer and listens on that computer only.
 
-> **Project status: Phase 7 of 14 complete.** The platform foundation, the
+> **Project status: Phase 8 of 14 complete.** The platform foundation, the
 > core intelligence pipeline, investigation management, the first
 > intelligence modules, the internet asset providers, threat,
 > vulnerability and software intelligence, and the relationship graph work: universal search
@@ -29,7 +29,14 @@ runs on your own computer and listens on that computer only.
 > graph: every relationship links to the evidence behind it, its status comes
 > from that evidence (candidate, observed, supported by independent sources,
 > or verified by an analyst), and candidates never look confirmed; duplicate
-> records are merged only by an analyst, reversibly. Keyed adapters built from documentation (six asset
+> records are merged only by an analyst, reversibly. **Network Topology**
+> maps networks you are authorised to examine: Nmap (your installation) and
+> read-only SNMP run only inside an approved scope, on the ports it permits,
+> after approval, or you import lldpd, Nmap or Cisco CDP/LLDP output; private
+> addresses and devices stay tied to their network and are never confused with
+> public assets, and only links a source reported are drawn. Addresses in
+> ranges published by six cloud and CDN operators are attributed to the
+> operator, never to a customer. Keyed adapters built from documentation (six asset
 > providers, six threat services) are labelled *not verified live* until
 > checked with real keys. Unbuilt sections show *Planned — not yet
 > implemented* with the phase that delivers each. See
@@ -62,6 +69,11 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   history where providers keep it. Lookups that cost credits wait for
   approval. Provider keys are stored by administrators from the Integrations
   page and never shown again; health checks read the remaining quota.
+* **Network Topology**: a per-network inventory (devices, hosts with their
+  open ports, segments, scans) and a map that keeps the public Internet and
+  each internal network apart, built from authorised Nmap and SNMP discovery
+  or imported lldpd, Nmap and Cisco files; an investigation's infrastructure
+  on the same map. Cloud range attribution on every address profile.
 * **Identity and Infrastructure Intelligence**: look up a domain, IP address,
   autonomous system, email address, phone number or username and collect from
   that module's own sources. The page says what will be sent where before
@@ -101,17 +113,19 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   database.
 * **Dashboard** of real records only: figures that need unbuilt modules are
   listed as not yet available, never shown as zero.
-* **Providers**: 33 integrated (DNS, RDAP, crt.sh, Cert Spotter, Wayback
+* **Providers**: 41 integrated (DNS, RDAP, crt.sh, Cert Spotter, Wayback
   Machine, RIPEstat, libphonenumber, GitHub, GitLab, Codeberg, Hacker News,
   Keybase, Bluesky, mastodon.social; Shodan InternetDB, Shodan, Censys, FOFA,
   ZoomEye, Netlas, ONYPHE; AlienVault OTX, VirusTotal, AbuseIPDB, GreyNoise,
-  URLhaus, ThreatFox, MalwareBazaar, NVD, CISA KEV, EPSS, CWE, OSV), behind one adapter contract with rate
+  URLhaus, ThreatFox, MalwareBazaar, NVD, CISA KEV, EPSS, CWE, OSV; Nmap and
+  SNMP for authorised discovery; the published ranges of AWS, Google Cloud,
+  Oracle Cloud, Cloudflare, Fastly and DigitalOcean), behind one adapter contract with rate
   limits, circuit breaker, caching and an outbound HTTP client that cannot be
   pointed at internal addresses; private and reserved targets are never sent
-  anywhere. A catalogue of 84 data sources and tools with their access terms
+  anywhere. A catalogue of 90 data sources and tools with their access terms
   and planned phase.
 * **Operations**: `omniosint` command line (including `classify`,
-  `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases` and `sbom import`), health checks and `doctor`
+  `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases`, `sbom import`, `graph` and `topology`), health checks and `doctor`
   diagnostics, backup and atomic restore including raw responses, protected
   secret storage (DPAPI on Windows).
 * **Interface**: twenty-section navigation, Ctrl+K command palette (type an

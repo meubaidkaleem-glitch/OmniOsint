@@ -130,6 +130,20 @@ every status has its own line style, and a side panel for the selected entity
 or relationship, paths, entity resolution and snapshots. Cytoscape.js loads
 only when a graph page is opened.
 
+### Network Topology (Phase 8)
+
+| Page | Route | Permission |
+|---|---|---|
+| Choose a network or an investigation | `/network-topology` | `evidence:read` (the scope list needs `scopes:read`, the investigation list `cases:read`) |
+| A network's map, inventory and imports | `/network-topology?network=SCOPE_ID&tab=map\|inventory\|import` | `evidence:read`; importing needs `collection:run` |
+| An investigation's infrastructure | `/network-topology?case=ID` | `cases:read` and access to the case |
+
+The map draws each zone (the public Internet, the internal network, addresses
+not placed in a network) as a box around its nodes, with a table of the same
+links below it; only relationships a source reported are drawn. The inventory
+lists devices, hosts with the ports of their latest scan, segments and scans.
+The import tab takes lldpd JSON, Nmap XML or Cisco CDP/LLDP text.
+
 ## States every page handles
 
 | State | Behaviour |

@@ -497,7 +497,19 @@ A case's graph kept as it was drawn: `investigation_id` (cascade), `label`,
 evidence ids, and node positions; at most 5 MB, 100 per case),
 `created_by_id`, `created_by_label`, `created_at`.
 
-## Part B — Target model (Phases 8 to 13)
+### Phase 8: no new tables
+
+Network topology needs no migration. Internal addresses, prefixes and devices
+are ordinary entities whose canonical key carries the network they were found
+in (`10.0.0.1@scope:<scope id>`, `mac:02:00:00:00:00:01@scope:<scope id>`;
+ADR-040), and the device types (router, switch, firewall, access point,
+server, endpoint) are entity types like any other. Scan results, SNMP walks
+and imported neighbour tables are evidence with an `attributes.network_context`
+naming the scope, and the links they report are relationships with their
+evidence (Phase 7 tables). Inventory and topology are queries over these.
+Cloud range files are cached in the provider cache, not in tables.
+
+## Part B — Target model (Phases 9 to 13)
 
 ### Providers (Phases 4 to 6)
 

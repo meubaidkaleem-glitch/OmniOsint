@@ -50,6 +50,17 @@ Only what an investigation requires, and only to the provider that serves it:
   package URLs and versions of its components are sent to OSV (api.osv.dev);
   the file, its name, the product it describes and components without a
   package URL are not. Turn the check off to send nothing.
+* **Since Phase 8**, network discovery sends packets only to the addresses
+  and ports of an authorised scope, after approval: Nmap probes and SNMP
+  requests (with the community string you stored) go to your own devices,
+  never to a third party. Imported network files stay on this computer,
+  encrypted as evidence. Inventories hold device names, descriptions,
+  addresses and MAC addresses as the devices reported them; SNMP's sysContact
+  (often a person's name and email address) is never read. Cloud range checks
+  download each operator's published range list (AWS, Google Cloud, Oracle
+  Cloud, Cloudflare, Fastly, DigitalOcean) and compare addresses locally:
+  the address you look up is not sent to the operator, and private addresses
+  are never checked.
 * **DNS queries go to the resolvers you choose**: the system's by default,
   specific resolvers (`dns.resolvers`), or a DNS-over-HTTPS service
   (`dns.doh_url`), which keeps the queries from the local network but shows

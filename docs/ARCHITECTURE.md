@@ -885,6 +885,74 @@ graph draws the survivor with its aliases, and an unmerge clears the pointer.
 *Reason.* The brief: resolution never merges on a name, username, avatar or
 location alone, and every analyst decision must be reversible and audited.
 
+### ADR-040 Internal addresses and devices belong to the network they were found in
+*Decision.* An address that is not globally routable (RFC 1918, shared address
+space, link-local, unique local and the like), a prefix of such addresses, and
+every device (router, switch, firewall, access point, server, endpoint) is
+keyed with the network context it was observed in: `10.0.0.1@scope:<scope id>`.
+The context is the authorised scope that discovery ran in or that a file was
+imported into. Public addresses never get a context and keep their bare key.
+A private address seen outside any scope (a DNS answer, a provider's report)
+stays bare and is drawn as "not placed in a network". Zones follow from the
+key: the public Internet, one internal network per context, and unplaced.
+Entity resolution refuses to propose or merge across the internet and internal
+zones, and a device identifier (a MAC address, a chassis id, a name) only
+matches another device in the same context (`omniosint.net.context`).
+*Alternatives.* One entity per address with the network as an attribute; a
+separate device table outside the entity graph.
+*Reason.* The acceptance criterion: public assets are never confused with
+private devices. 10.0.0.1 in two customers' networks is two machines; a key
+that carries the network keeps them apart in every query, merge and export
+without each reader having to remember to filter.
+
+### ADR-041 Discovery uses tools the user installs, inside a scope, on the ports it permits
+*Decision.* Active discovery is two adapters: Nmap (host discovery and TCP
+connect scans, with the executable the user installed; OmniOSINT never
+installs it) and a read-only SNMPv2c walk of a fixed list of MIB-II, IF-MIB,
+IP-MIB and LLDP-MIB tables, written in-house over GETBULK. Both are active
+operations: they need an authorised scope that covers the target and an
+approval, and each job records the ports it contacts so the scope's port rules
+are checked per port (a scope that permits 22 and 80 blocks a default port
+list and accepts `{"ports":[22,80]}`). Nmap runs with a fixed argument list
+and no shell, limits on rate, time and hosts, and its XML is parsed with
+defusedxml. The SNMP community is sent only in requests and never stored;
+sysContact is never read. Offline mode disables both.
+*Alternatives.* Bundling a scanner; ARP and traceroute probes now; SNMPv3.
+*Reason.* The brief excludes unauthorised internal discovery and silent
+installs. A scope that names a range and ports is the only authorisation the
+platform can check, so every packet it sends must be traceable to one. ARP,
+traceroute, packet capture and SNMPv3 moved to Phase 12.
+
+### ADR-042 Topology edges are evidence that a source reported, and nothing else
+*Decision.* The topology view is the relationship graph (ADR-038) filtered to
+relations a source reported (`basis = evidence`), not inferred, with status
+observed, supported or verified, and with derived edges left out. Analyst
+assertions, provider inferences and candidates stay in the relationship graph
+and are not drawn as links. Device links come from what a device reported about
+itself (SNMP, `lldpcli show chassis`) or about its neighbours (LLDP and CDP
+tables); a neighbour table says what that device saw, not that the link is
+up now. Imports of LLDP/CDP and Nmap files are evidence like any other: the
+file is kept encrypted with its hash, nothing is contacted, and an Nmap file's
+hosts outside the scope are dropped with a warning.
+*Alternatives.* Inferring links from shared subnets or traceroute hops;
+drawing candidates dashed as the relationship graph does.
+*Reason.* The acceptance criterion: edges represent supported observations
+only. A network map is read as fact by whoever repairs or attacks the network,
+so a link nobody observed has no place on it.
+
+### ADR-043 Cloud attribution says whose range an address is in, not who uses it
+*Decision.* Six operators publish their address ranges as files (AWS, Google
+Cloud, Oracle Cloud, Cloudflare, Fastly, DigitalOcean); one keyless adapter per
+operator downloads the official file, caches it and reports whether an address
+is in a listed range, with the service and region the file names. A match is
+recorded as "in a range published by <operator>": the operator, never the
+customer. No match means only that the address is not in that operator's
+published list. Private addresses are never looked up. Azure (whose list is a
+weekly download behind a confirmation page) is deferred to Phase 12.
+*Alternatives.* WHOIS-based guessing; commercial attribution services.
+*Reason.* "Do not fabricate relationships": a cloud range shows who runs the
+network, and anyone can rent an address in it.
+
 ## 16. Runtime dependencies
 
 The exact, hash-pinned set is in `requirements.txt` (backend) and

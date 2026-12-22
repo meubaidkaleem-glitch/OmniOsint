@@ -84,8 +84,12 @@ export function TopologyCanvas({
         name: "cose",
         animate: false,
         padding: 40,
-        nodeRepulsion: () => 12000,
-        idealEdgeLength: () => 110,
+        // Small networks are often several unconnected hosts: keep them
+        // close together rather than pushed to the corners of the zone.
+        nodeRepulsion: () => 4500,
+        idealEdgeLength: () => 90,
+        componentSpacing: 50,
+        gravity: 1.2,
         nestingFactor: 1.2,
       } as cytoscape.LayoutOptions,
       minZoom: 0.1,

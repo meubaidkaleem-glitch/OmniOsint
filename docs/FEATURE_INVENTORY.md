@@ -57,7 +57,7 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 | 4 | Domain | 4 | Partial — DNS records, RDAP registration (registrar referral followed), email security, certificate transparency (crt.sh, Cert Spotter), Wayback captures, DNS and mail hosting inferred from records; keyed sources (passive DNS, historical WHOIS) in Phase 5 | Certificate names are not proof a host exists |
 | 5 | IP | 4 | Partial — RDAP network and holder, reverse DNS, routing and prefix (RIPEstat), approximate location with its precision, names seen resolving to it; autonomous systems: registration, routing and announced prefixes; internet-wide scan data in Phase 5 | Geolocation is an estimate, never a physical address; private and reserved addresses are never sent anywhere |
 | 6 | Internet-wide assets | 5 | Partial — Shodan (host, history, domain DNS), Shodan InternetDB, Censys (host, event history), FOFA, ZoomEye, Netlas and ONYPHE: services on an address or under a domain, compared provider by provider with independent sources counted, names, certificates, reported vulnerability identifiers and history. The six keyed adapters are built from documentation and not yet verified live; ranking exposures by risk needs Phase 6 | Official APIs only; no invented endpoints; paid features stated; nothing sent to the host itself; reported vulnerabilities never shown as verified |
-| 7 | Network topology | 8 | Planned | Internal discovery only inside an approved scope |
+| 7 | Network topology | 8 | Partial — Nmap host discovery and TCP connect scans with the Nmap the user installed, and read-only SNMPv2c walks (system, interfaces, addresses, routes, LLDP), each inside an authorised scope, on the ports it permits, after approval; lldpd JSON, Nmap XML and Cisco CDP/LLDP text imports; per-network inventory (devices, hosts with the latest scan's ports, segments, scans) and a zoned topology drawn from reported links only; an investigation's infrastructure. SNMPv3, ARP, traceroute, packet capture and Zeek in Phase 12; Cisco text built from Cisco's documented layout, not checked against a live device | Internal discovery only inside an approved scope; OmniOSINT never installs Nmap; the SNMP community is never stored and sysContact never read; private addresses and devices are keyed by their network and never merged with public assets |
 | 8 | Social and public profile | 9 | Planned | Official APIs and compliant public collection only |
 | 9 | Organisation | 9 | Planned | No ownership or employment inferred from shared contact data |
 | 10 | Image | 9 | Planned | Similarity is not proof of identity |
@@ -69,7 +69,7 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 | 16 | Brand abuse and impersonation | 11 | Planned | |
 | 17 | News and events | 9 | Planned | |
 | 18 | Academic and research | 9 | Planned | |
-| 19 | Cloud and digital infrastructure | 8 | Planned | No access to private cloud resources |
+| 19 | Cloud and digital infrastructure | 8 | Partial — whether an address is in a range published by AWS, Google Cloud, Oracle Cloud, Cloudflare, Fastly or DigitalOcean, with the service and region the operator lists (official files, keyless, verified live); shown on the address profile. Azure ranges in Phase 12 | A published range shows the operator, never the customer; no access to private cloud resources; private addresses are never looked up |
 | 20 | Historical and temporal | 11 | Planned | |
 
 ## Shared engines (brief sections 6 to 8)

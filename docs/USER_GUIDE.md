@@ -543,6 +543,66 @@ evidence reviewed as verified. A merged record is drawn as one entity listing
 its other records; **Undo merge** separates them again. Every decision is
 audited.
 
+## Network Topology
+
+**Network Topology** (`/network-topology`) maps networks you are authorised to
+examine, and the public infrastructure an investigation reaches.
+
+![A test network's topology: the internal network drawn as a box around its router, host and addresses](images/network-topology.png)
+
+### Getting a network in
+
+A network is an authorised scope (Administration, **Scopes**) in discovery or
+assessment mode. Everything found inside it belongs to that scope: the same
+private address in two scopes is two different things, and nothing inside a
+scope is ever merged with a public address.
+
+* **Discovery.** In Universal Search, choose active mode and the scope, and
+  enter an address or a range inside it. Two sources can run:
+  * **Nmap**: host discovery and TCP connect scans of the ports the scope
+    permits. OmniOSINT runs the Nmap you installed (from nmap.org; Settings
+    and `omniosint doctor` show whether it was found) and never installs it.
+    If the scope permits only some ports, set them in the plan step's
+    options, for example `{"ports": [22, 80]}`; the default list is blocked
+    otherwise.
+  * **SNMP (read-only)**: a walk of a device's system, interface, address,
+    route and LLDP neighbour tables with SNMPv2c. Store the read-only
+    community under Integrations; it is sent only to the device and never kept
+    with the results. SNMPv3 arrives in Phase 12.
+
+  Each job waits for an approval and runs only on the addresses and ports the
+  scope covers. Offline mode turns both off.
+* **Import.** On the **Import** tab, upload a file you produced yourself:
+  `lldpcli -f json show chassis show neighbors details` (lldpd), Nmap XML
+  (`-oX`), or the text of Cisco's `show cdp neighbors detail` or
+  `show lldp neighbors detail`. Nothing is contacted. Name the device when the
+  file does not (Cisco tables), and choose an investigation to add the evidence
+  to it (the scope must be attached to the investigation). Hosts in an Nmap
+  file that the scope does not cover are left out, with a warning.
+
+### Reading the map and the inventory
+
+The **Map** draws the public Internet, the internal network, and addresses
+that were seen without a network, each as a box. A line is drawn only when a
+source reported it (an SNMP table, an LLDP or CDP neighbour, a scan): nothing
+is inferred, and analyst assertions stay in the Relationship Graph. A
+neighbour table records what a device saw when the file was made, not that a
+link is up now. The table under the map lists the same links with their
+sources. Choose an investigation instead of a network to see the
+infrastructure behind its addresses and domains.
+
+The **Inventory** lists devices (with the addresses they reported and where
+their type came from), hosts with the open ports of their latest scan, the
+segments devices have interfaces in, and every scan, including those that
+found nothing. A host missing from one scan may simply not have answered.
+
+### Cloud ranges
+
+An address profile shows whether the address is in a range that AWS, Google
+Cloud, Oracle Cloud, Cloudflare, Fastly or DigitalOcean publishes, with the
+service and region the operator lists. That shows who operates the network,
+never who rents the address. Private addresses are never looked up.
+
 ## Integrations
 
 The catalogue of data sources and tools OmniOSINT is designed to use (Shodan,
@@ -609,6 +669,9 @@ omniosint sbom import PATH [--check | --no-check] [--run-here] [--case CASE] [--
 omniosint graph show CASE [--depth N] [--all-evidence] [--include-rejected] [--json]
 omniosint graph export CASE --format json|graphml|nodes.csv|edges.csv [-o FILE]
 omniosint graph path FROM TO [--case CASE] [--max-depth N] [--json]
+omniosint topology import PATH --scope ID [--format F] [--device NAME]
+                      [--device-type T] [--case CASE] [--json]
+omniosint topology networks | inventory --scope ID
 omniosint scopes list | create | revoke
 omniosint cases list | show | create | status | archive | reopen | duplicate
                 add-indicator | note | attach | member | remove-member | scope

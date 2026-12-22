@@ -250,6 +250,18 @@ entities. Details in the Phase 7 report in [CHANGELOG](../CHANGELOG.md).
 **Acceptance.** Public assets are never confused with private devices; active
 discovery is scope-gated; edges represent supported observations only.
 
+| # | Criterion | How it is verified |
+|---|---|---|
+| 1 | Public assets are never confused with private devices | Non-public addresses, their prefixes and every device are keyed with the scope they were observed in; public addresses never are (ADR-040; `tests/unit/test_phase8_cloud.py::test_private_addresses_are_keyed_by_their_network_public_ones_are_not`, `test_devices_exist_only_inside_a_network`, `test_zones_separate_the_internet_from_each_internal_network`). `tests/integration/test_topology_api.py::test_private_addresses_stay_in_their_network_and_never_merge_with_public_ones`: the same private address in two scopes is two entities, a public host found by a scan keeps its bare key and sits in the Internet zone, and a merge of a public address with a private one is refused (422). Private addresses are never sent to a cloud range lookup (`test_private_addresses_are_never_sent_to_a_range_lookup`) |
+| 2 | Active discovery is scope-gated | Nmap and SNMP are active: they need an authorised scope that covers the target, on the ports it permits, and an approval before anything runs (`test_discovery_runs_only_in_scope_on_permitted_ports_after_approval`: a default port list is blocked as `port_not_permitted`, a narrowed list waits for approval, a target outside the scope is `target_not_in_scope`, nothing runs before approval, and the command line carries exactly the approved ports). Imports need a discovery scope (a passive scope is refused, 409), a role with `collection:run`, and the scope attached to the investigation; Nmap hosts outside the scope are dropped (`test_a_passive_scope_and_a_viewer_cannot_import`). Offline mode disables both adapters; OmniOSINT never installs Nmap |
+| 3 | Edges represent supported observations only | The topology draws relations a source reported, not inferred, with status observed, supported or verified (ADR-042). `test_an_assertion_without_evidence_is_not_drawn`: an analyst's assertion appears in the relationship graph but not in the topology; `test_imports_build_the_inventory_and_topology` checks every drawn edge is evidence-based. Device links come from SNMP walks (a recorded walk of the lab router, replayed by a UDP stand-in agent) and from LLDP/CDP tables (lldpd JSON from the lab; Cisco text built from Cisco's documented layout and marked not checked against a live device) |
+| — | Inventory, topology view, cloud attribution | Devices, hosts with the latest scan's ports, segments and scans per network; a zoned Cytoscape map with a table of the same links, and an investigation's infrastructure (`frontend/src/pages/topology/topology.test.tsx`; the browser journey imports an lldpd and an Nmap file and sees both). Six cloud operators' published ranges, attributing the operator and never a customer (ADR-043; `tests/unit/test_phase8_cloud.py`) |
+
+**Status.** Every criterion is met. Discovery was exercised against a lab of
+network namespaces running real Nmap, snmpd and lldpd (DEVELOPER_GUIDE,
+"Discovery test lab"); SNMPv3, ARP, traceroute, packet capture, Zeek and
+Azure's ranges are in Phase 12. Details in the Phase 8 report in [CHANGELOG](../CHANGELOG.md).
+
 ## Phase 9 — Social, organisation, image, document, geospatial, news, research
 
 **Acceptance.** Every module uses common entities and evidence; no unsupported

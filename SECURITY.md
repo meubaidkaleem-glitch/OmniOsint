@@ -30,7 +30,7 @@ the OmniOSINT user's own operating-system session.
 |---|---|---|
 | Another device connects to the interface | Binds `127.0.0.1` only. A non-loopback address is refused unless `server.allow_non_loopback` is set, and `omniosint doctor` reports it | Implemented |
 | A web page makes the browser talk to the local API by DNS rebinding | Requests whose `Host` header is not on the allow-list are rejected | Implemented |
-| A web page submits a cross-site request | `Origin` must match the server; session cookie is `SameSite=Strict` and `HttpOnly`; unsafe requests need a CSRF token; request bodies must be JSON | Implemented |
+| A web page submits a cross-site request | `Origin` must match the server; session cookie is `SameSite=Strict` and `HttpOnly`; unsafe requests need a CSRF token; request bodies must be JSON, except the network data import, which takes `application/octet-stream` (also not a type a cross-site form can send without a preflight) | Implemented |
 | Someone creates the first administrator before the owner does | First-run setup needs a token written to a file only the installing user can read | Implemented |
 | Password guessing | Argon2id hashes; per-client throttle; account lockout after repeated failures; identical responses for unknown user, wrong password and locked account | Implemented |
 | Stolen database dump reveals sessions | Only SHA-256 hashes of session tokens are stored | Implemented |
@@ -145,6 +145,22 @@ and again immediately before the job runs, and each decision is recorded in
 the job history and the audit trail. Active jobs always need an approval from
 someone with `collection:approve`. Scopes are revoked, never deleted, so every
 past active job stays explained.
+
+Since Phase 8 the scope manager gates internal discovery. Nmap and SNMP are
+active operations: a job runs only on addresses the scope covers and only on
+the ports it permits, which each job declares and the manager checks one by
+one (a default port list is blocked when the scope permits fewer ports). Nmap
+is the user's own installation, started with a fixed argument list and no
+shell, with limits on rate, duration and hosts; its XML output is parsed with
+defusedxml, which refuses entity expansion. The SNMP walk is read-only
+(GETBULK of fixed tables, never SET), and the community string is sent only to
+the device and never stored with the results. Imported files (lldpd JSON,
+Nmap XML, Cisco text) are size-limited, parsed without executing anything,
+stored encrypted as evidence, and accepted only into a discovery scope by a
+role with `collection:run`; hosts in an Nmap file that the scope does not
+cover are dropped. Internal addresses and devices are keyed by their scope, so
+nothing inside one network is merged with another network or with a public
+asset (ADR-040).
 
 ## Development practices
 

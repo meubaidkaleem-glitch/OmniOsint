@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -27,6 +31,10 @@ import { expect, test, type Page } from "@playwright/test";
  * investigation (one reserved for fiction) is drawn with its range holder, as a dashed candidate (an
  * inference, never confirmed); the table view lists the same relationships, a
  * snapshot is kept, and the graph is exported with its provenance.
+ * Phase 8: network topology. Offline, so nothing is scanned: an administrator
+ * records a discovery scope for the test lab range, imports an lldpd neighbour
+ * table and an Nmap XML file into it, and the inventory and the zoned map show
+ * the devices and hosts. The page itself never contacts anything.
  */
 
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
@@ -78,8 +86,8 @@ test.describe.serial("Phase 1 interface", () => {
     await expect(notYet.getByText("Phase 11").first()).toBeVisible();
     // Since Phase 7 a verified finding is a real count: one citing verified evidence.
     await expect(page.getByText("Findings citing verified evidence")).toBeVisible();
-    // Real adapters only: 14 from Phase 4, 7 from Phase 5 and 12 from Phase 6.
-    await expect(page.getByText("33 integrations available.")).toBeVisible();
+    // Real adapters only: 14 from Phase 4, 7 from Phase 5, 12 from Phase 6 and 8 from Phase 8.
+    await expect(page.getByText("41 integrations available.")).toBeVisible();
   });
 
   test("navigation has twenty sections and planned ones say so", async ({ page }) => {
@@ -94,7 +102,7 @@ test.describe.serial("Phase 1 interface", () => {
 
     await nav.getByRole("link", { name: "Integrations" }).click();
     await expect(page.getByRole("heading", { name: /catalogued sources/ })).toBeVisible();
-    await expect(page.getByText(/^33 available · \d+ planned · \d+ excluded$/)).toBeVisible();
+    await expect(page.getByText(/^41 available · \d+ planned · \d+ excluded$/)).toBeVisible();
     await capture(page, "04-integrations");
   });
 
@@ -584,5 +592,51 @@ test.describe.serial("Phase 7 relationship graph", () => {
     await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /Relationship Graph/ }).click();
     await page.getByRole("link", { name: new RegExp(CASE_TITLE) }).click();
     await expect(page.getByTestId("graph-canvas")).toBeVisible();
+  });
+});
+
+test.describe.serial("Phase 8 network topology", () => {
+  const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "../../tests/fixtures/network");
+
+  test("imported network data builds an inventory and a zoned topology", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.goto("/admin/scopes");
+    await page.getByRole("button", { name: /Record a scope/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name", { exact: true }).fill("Test lab");
+    await dialog.getByLabel("Authorised by").fill("E2E test owner");
+    await dialog.getByLabel("Targets").fill("cidr 10.77.0.0/16");
+    await dialog.getByLabel(/Written authorisation exists/).check();
+    await dialog.getByRole("button", { name: "Record scope" }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /Network Topology/ }).click();
+    await expect(page.getByText("How networks get here")).toBeVisible();
+    await page.getByLabel("Internal network (scope)").selectOption({ label: "Test lab (nothing recorded yet)" });
+    await page.getByRole("button", { name: "Import" }).click();
+
+    for (const name of ["lldpd_lab_h1.json", "nmap_lab_hosts.xml"]) {
+      await page.getByLabel("Network data file").setInputFiles({
+        name,
+        mimeType: "application/octet-stream",
+        buffer: readFileSync(resolve(FIXTURES, name)),
+      });
+      await page.getByRole("button", { name: "Import file" }).click();
+      await expect(page.getByText("Imported", { exact: true })).toBeVisible();
+      await expect(page.getByText(name.endsWith(".xml") ? /^nmap_xml:/ : /^lldpd_json:/)).toBeVisible();
+    }
+    await capture(page, "32-network-import");
+
+    await page.getByRole("button", { name: "Inventory" }).click();
+    await expect(page.getByRole("link", { name: "lab-h1" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "lab-r1" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "10.77.0.2", exact: true })).toBeVisible();
+    await capture(page, "33-network-inventory");
+
+    await page.getByRole("button", { name: "Map" }).click();
+    await expect(page.getByTestId("topology-canvas")).toBeVisible();
+    await expect(page.getByText(/^Internal network: Test lab: \d+$/)).toBeVisible();
+    await expect(page.getByRole("table")).toBeVisible();
+    await capture(page, "34-network-topology");
   });
 });

@@ -80,6 +80,30 @@ Test layout:
   `tests/replay.py` (see [Recorded provider answers](#recorded-provider-answers)).
 * `frontend/src/**/*.test.tsx` - components and routing with a mocked API.
 * `frontend/e2e` - Playwright journeys against a real backend.
+* `tests/fixtures/network` - discovery output recorded in the discovery test
+  lab, and Cisco text built from Cisco's documented layout.
+
+### Discovery test lab
+
+The Nmap, SNMP and LLDP fixtures were recorded against real Nmap 7, net-snmp
+`snmpd` and `lldpd` running in a private network that
+`scripts/dev/discovery-lab.sh` builds out of Linux network namespaces (root
+only; nothing leaves the machine):
+
+| Namespace | Addresses | Runs |
+|---|---|---|
+| (host) | `labbr0` 10.77.0.1/24 | Nmap |
+| `lab-r1` | 10.77.0.2/24, 10.77.1.1/30 | `snmpd` (community `omni-lab-ro`, read-only, from 10.77.0.0/24), `lldpd` with the SNMP AgentX subagent |
+| `lab-h1` | 10.77.0.3/24, 10.77.1.2/30 | `lldpd`, listeners on TCP 22 and 80 |
+
+To record again: build the lab, then run, as root on the host,
+`nmap -sn -oX - 10.77.0.0/24` and `nmap -sT -p 22,80 -oX - 10.77.0.3` (the
+two Nmap fixtures), `ip netns exec lab-h1 lldpcli -u /run/omnilab/lldpd-h1.sock -f json show chassis show neighbors details`
+(the lldpd fixtures), and walk lab-r1 with `omniosint.net.snmp` as
+`tests/unit/test_phase8_discovery.py` does (the SNMP fixture, which keeps the
+answers but never the community). The unit tests replay the SNMP walk through
+a UDP stand-in agent and run a stand-in `nmap` script that prints the recorded
+XML, so they need neither the lab nor Nmap. `sudo scripts/dev/discovery-lab.sh down` removes the lab.
 
 ## Checks before committing
 
