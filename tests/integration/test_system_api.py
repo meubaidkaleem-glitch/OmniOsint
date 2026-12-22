@@ -62,14 +62,19 @@ async def test_info_is_public(client: httpx.AsyncClient):
 async def test_feature_registry(client: httpx.AsyncClient, admin: ApiUser):
     assert (await client.get("/api/v1/system/features")).status_code == 401
     body = (await client.get("/api/v1/system/features", headers=admin.headers)).json()
-    assert body["current_phase"] == 7
+    assert body["current_phase"] == 8
     assert len(body["features"]) == 20
-    assert body["counts"] == {"available": 1, "partial": 11, "planned": 8}
+    assert body["counts"] == {"available": 1, "partial": 12, "planned": 7}
     search = next(f for f in body["features"] if f["key"] == "universal_search")
     assert search["status"] == "partial" and search["phase"] == 2 and search["limitations"]
     cases = next(f for f in body["features"] if f["key"] == "investigations")
     assert cases["status"] == "partial" and cases["phase"] == 3 and cases["limitations"]
-    for key, phase in (("identity", 4), ("infrastructure", 4), ("internet_assets", 5)):
+    for key, phase in (
+        ("identity", 4),
+        ("infrastructure", 4),
+        ("internet_assets", 5),
+        ("network_topology", 8),
+    ):
         module = next(f for f in body["features"] if f["key"] == key)
         assert module["status"] == "partial" and module["phase"] == phase
         assert module["limitations"]

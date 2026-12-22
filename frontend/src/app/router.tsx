@@ -43,6 +43,10 @@ const CaseGraphTab = lazy(() =>
   import("@/pages/graph/GraphPage").then((module) => ({ default: module.CaseGraphTab })),
 );
 
+const TopologyPage = lazy(() =>
+  import("@/pages/topology/TopologyPage").then((module) => ({ default: module.TopologyPage })),
+);
+
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<Skeleton className="h-64" />}>{children}</Suspense>;
 }
@@ -55,6 +59,7 @@ const BUILT_SECTIONS = new Set([
   "identity",
   "infrastructure",
   "internet_assets",
+  "network_topology",
   "threat",
   "vulnerability",
   "software_supply_chain",
@@ -82,6 +87,14 @@ export const routes: RouteObject[] = [
         element: (
           <Lazy>
             <GraphPage />
+          </Lazy>
+        ),
+      },
+      {
+        path: "network-topology",
+        element: (
+          <Lazy>
+            <TopologyPage />
           </Lazy>
         ),
       },

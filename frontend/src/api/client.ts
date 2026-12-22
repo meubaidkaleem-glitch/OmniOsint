@@ -75,6 +75,8 @@ export interface RequestOptions {
   body?: unknown;
   /** A file's bytes, sent as they are (an SBOM): `body` is then ignored. */
   file?: Blob;
+  /** The file's media type: JSON (the default), or binary for the uploads that accept it. */
+  fileType?: "application/json" | "application/octet-stream";
   /** Query values; an array repeats the parameter once per item. */
   query?: Record<string, string | number | boolean | readonly string[] | null | undefined>;
   signal?: AbortSignal;
@@ -129,7 +131,8 @@ function errorFromResponse(response: Response, body: unknown): ApiError {
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? "GET";
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (options.body !== undefined || options.file !== undefined) headers["Content-Type"] = "application/json";
+  if (options.file !== undefined) headers["Content-Type"] = options.fileType ?? "application/json";
+  else if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
 
   let response: Response;
@@ -163,9 +166,13 @@ export const api = {
   patch: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: "PATCH", body }),
   put: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: "PUT", body }),
   delete: <T = void>(path: string) => apiRequest<T>(path, { method: "DELETE" }),
-  /** POST a file as the request body (JSON files only: SBOMs). */
-  upload: <T>(path: string, file: Blob, query?: RequestOptions["query"]) =>
-    apiRequest<T>(path, { method: "POST", file, query }),
+  /** POST a file as the request body: JSON (SBOMs) unless `fileType` says binary. */
+  upload: <T>(
+    path: string,
+    file: Blob,
+    query?: RequestOptions["query"],
+    fileType?: RequestOptions["fileType"],
+  ) => apiRequest<T>(path, { method: "POST", file, query, fileType }),
 };
 
 /** Fetch a file from the API and hand it to the browser as a download. */

@@ -4083,7 +4083,7 @@ export interface components {
             mode: "passive" | "active";
             /**
              * Provider Options
-             * @description Options for the simulated provider only (for example simulate=timeout).
+             * @description Options for the capabilities that declare them (for example `ports`, a list of TCP ports, for nmap.ports), and free-form options for the simulated provider (for example simulate=timeout). Others are ignored.
              */
             provider_options?: {
                 [key: string]: unknown;

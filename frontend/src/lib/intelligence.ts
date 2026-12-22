@@ -72,5 +72,6 @@ export const COVERAGE_STATUS: Record<string, { label: string; tone: "ok" | "neut
 export const PROVIDER_STATUS: Record<string, { label: string; tone: "ok" | "neutral" | "warn" }> = {
   available: { label: "Available", tone: "ok" },
   not_configured: { label: "Not configured", tone: "warn" },
+  not_installed: { label: "Not installed", tone: "warn" },
   disabled: { label: "Disabled", tone: "neutral" },
 };

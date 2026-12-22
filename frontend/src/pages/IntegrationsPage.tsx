@@ -154,6 +154,7 @@ export function IntegrationsPage() {
 const ADAPTER_TONE: Record<AdapterOut["status"], "ok" | "warn" | "neutral"> = {
   available: "ok",
   not_configured: "warn",
+  not_installed: "warn",
   disabled: "neutral",
 };
 

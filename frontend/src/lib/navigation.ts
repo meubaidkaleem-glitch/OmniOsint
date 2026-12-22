@@ -89,6 +89,7 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/network-topology",
     icon: Network,
     group: "Intelligence",
+    permission: "evidence:read",
   },
   {
     key: "threat",
