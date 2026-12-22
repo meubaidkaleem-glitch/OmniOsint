@@ -206,7 +206,11 @@ def create_app(
     # add_middleware puts each new layer outside the previous one, so the list
     # below runs bottom-up: RequestContext is outermost.
     server = resolved_settings.server
-    app.add_middleware(OriginGuardMiddleware, allowed_origins=server.cors_origins)
+    app.add_middleware(
+        OriginGuardMiddleware,
+        allowed_origins=server.cors_origins,
+        binary_paths=(topology.IMPORT_PATH,),
+    )
     if server.cors_origins:
         app.add_middleware(
             CORSMiddleware,

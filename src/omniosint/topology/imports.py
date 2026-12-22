@@ -34,7 +34,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from omniosint.audit.service import Actor, RequestInfo, record
 from omniosint.cases.access import Caller
-from omniosint.cases.service import attach_collected, ensure_writable, open_case
+from omniosint.cases.service import (
+    attach_collected,
+    case_scope_ids,
+    ensure_writable,
+    open_case,
+)
 from omniosint.collection.runtime import IntelRuntime
 from omniosint.core.errors import Conflict, ValidationFailed
 from omniosint.core.timeutil import utcnow
@@ -450,6 +455,8 @@ async def import_network_data(
             raise Conflict(
                 "Evidence is added to a case only while it is draft, planned or running."
             )
+        if scope.id not in await case_scope_ids(session, case.id):
+            raise _refused("The scope is not attached to this investigation.", "scope_id")
     sha256 = sha256_hex(content)
     stored = runtime.store.put(content)
     try:

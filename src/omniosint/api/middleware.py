@@ -191,6 +191,11 @@ class _BodyTooLarge(StarletteHTTPException):
         super().__init__(status_code=413)
 
 
+def path_pattern(path: str) -> re.Pattern[str]:
+    """A route path as a pattern: each ``{parameter}`` matches one segment."""
+    return re.compile("^" + re.sub(r"\\\{[^/]+?\\\}", "[^/]+", re.escape(path)) + "$")
+
+
 class BodySizeLimitMiddleware:
     """Caps request bodies, whether or not ``Content-Length`` was sent. Upload
     endpoints (``upload_paths``) have their own, larger cap."""
@@ -207,10 +212,7 @@ class BodySizeLimitMiddleware:
         self._default = max_bytes
         self._upload = upload_max_bytes or max_bytes
         # A path may name parameters ("/api/v1/x/{id}/imports"): one segment each.
-        self._upload_paths = [
-            re.compile("^" + re.sub(r"\\\{[^/]+?\\\}", "[^/]+", re.escape(path)) + "$")
-            for path in upload_paths
-        ]
+        self._upload_paths = [path_pattern(path) for path in upload_paths]
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -273,7 +275,9 @@ class OriginGuardMiddleware:
 
     Three independent checks, all cheap:
 
-    * a request body must be JSON, which a cross-site HTML form cannot send;
+    * a request body must be JSON, which a cross-site HTML form cannot send
+      (file uploads, ``binary_paths``, may also be ``application/octet-stream``,
+      which a browser sends cross-site only after a CORS preflight);
     * an ``Origin`` header, when present, must be this server or an explicitly
       allowed origin;
     * ``Sec-Fetch-Site``, when present, must not report another site.
@@ -282,9 +286,16 @@ class OriginGuardMiddleware:
     they authenticate with a bearer token, which is not sent automatically.
     """
 
-    def __init__(self, app: ASGIApp, *, allowed_origins: Iterable[str] = ()) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        allowed_origins: Iterable[str] = (),
+        binary_paths: Iterable[str] = (),
+    ) -> None:
         self.app = app
         self._allowed = frozenset(origin.rstrip("/").lower() for origin in allowed_origins)
+        self._binary_paths = [path_pattern(path) for path in binary_paths]
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if (
@@ -303,7 +314,11 @@ class OriginGuardMiddleware:
         )
         if has_body:
             media_type = headers.get("content-type", "").split(";", 1)[0].strip().lower()
-            if media_type != "application/json":
+            path = str(scope.get("path", ""))
+            binary = media_type == "application/octet-stream" and any(
+                pattern.match(path) for pattern in self._binary_paths
+            )
+            if media_type != "application/json" and not binary:
                 response = error_response(
                     415,
                     "unsupported_media_type",
