@@ -351,7 +351,7 @@ Requires a signed-in user.
 |---|---|---|---|
 | `provider_id` | path | yes |  |
 
-Responses: `200` `omniosint__api__schemas__system__ProviderOut`, `401` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `ProviderOut`, `401` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `PUT /api/v1/providers/{provider_id}/credentials/{name}`
 
@@ -368,7 +368,7 @@ Requires permission: `system:manage`
 
 Request body: `CredentialSet`
 
-Responses: `200` `omniosint__api__schemas__intel__CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `DELETE /api/v1/providers/{provider_id}/credentials/{name}`
 
@@ -383,7 +383,7 @@ Requires permission: `system:manage`
 | `provider_id` | path | yes |  |
 | `name` | path | yes |  |
 
-Responses: `200` `omniosint__api__schemas__intel__CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ## intelligence
 
@@ -1037,9 +1037,9 @@ Requires permission: `system:manage`
 |---|---|---|---|
 | `name` | path | yes |  |
 
-Request body: `CredentialIn`
+Request body: `AiCredentialIn`
 
-Responses: `200` `omniosint__api__routers__v1__ai__CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `AiCredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `DELETE /api/v1/ai/credentials/{name}`
 
@@ -1051,7 +1051,7 @@ Requires permission: `system:manage`
 |---|---|---|---|
 | `name` | path | yes |  |
 
-Responses: `200` `omniosint__api__routers__v1__ai__CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `AiCredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `GET /api/v1/ai/cases/{case_id}/consent`
 
@@ -1063,7 +1063,7 @@ Requires permission: `cases:read`
 |---|---|---|---|
 | `case_id` | path | yes |  |
 
-Responses: `200` `ConsentsOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `AiConsentsOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `PUT /api/v1/ai/cases/{case_id}/consent`
 
@@ -1077,9 +1077,9 @@ Requires permission: `cases:read`
 |---|---|---|---|
 | `case_id` | path | yes |  |
 
-Request body: `ConsentIn`
+Request body: `AiConsentIn`
 
-Responses: `201` `ConsentOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+Responses: `201` `AiConsentOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
 
 ### `DELETE /api/v1/ai/cases/{case_id}/consent`
 
@@ -1104,9 +1104,9 @@ Queues a session for the worker. The lead agent reads the case and proposes a pl
 
 Requires permission: `ai:use`
 
-Request body: `SessionIn`
+Request body: `AiSessionIn`
 
-Responses: `201` `omniosint__api__routers__v1__ai__SessionOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+Responses: `201` `AiSessionOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
 
 ### `GET /api/v1/ai/sessions`
 
@@ -1119,7 +1119,7 @@ Requires permission: `cases:read`
 | `investigation_id` | query | no |  |
 | `limit` | query | no |  |
 
-Responses: `200` `SessionListOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `AiSessionListOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `GET /api/v1/ai/sessions/{session_id}`
 
@@ -1131,7 +1131,7 @@ Requires permission: `cases:read`
 |---|---|---|---|
 | `session_id` | path | yes |  |
 
-Responses: `200` `SessionDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `AiSessionDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `GET /api/v1/ai/sessions/{session_id}/transcript`
 
@@ -1143,7 +1143,7 @@ Requires permission: `cases:read`
 |---|---|---|---|
 | `session_id` | path | yes |  |
 
-Responses: `200` `TranscriptOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `AiTranscriptOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `POST /api/v1/ai/sessions/{session_id}/plan`
 
@@ -1155,9 +1155,9 @@ Requires permission: `ai:use`
 |---|---|---|---|
 | `session_id` | path | yes |  |
 
-Request body: `PlanDecisionIn`
+Request body: `AiPlanDecisionIn`
 
-Responses: `200` `SessionDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+Responses: `200` `AiSessionDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
 
 ### `POST /api/v1/ai/sessions/{session_id}/tool-calls/{call_id}`
 
@@ -1172,9 +1172,9 @@ Requires permission: `ai:use`
 | `session_id` | path | yes |  |
 | `call_id` | path | yes |  |
 
-Request body: `ToolDecisionIn`
+Request body: `AiToolDecisionIn`
 
-Responses: `200` `ToolCallOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+Responses: `200` `AiToolCallOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
 
 ### `POST /api/v1/ai/sessions/{session_id}/cancel`
 
@@ -1186,7 +1186,7 @@ Requires permission: `ai:use`
 |---|---|---|---|
 | `session_id` | path | yes |  |
 
-Responses: `200` `omniosint__api__routers__v1__ai__SessionOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+Responses: `200` `AiSessionOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
 
 ### `POST /api/v1/ai/sessions/{session_id}/findings/{index}/promote`
 
@@ -1201,7 +1201,7 @@ Requires permission: `ai:use`
 | `session_id` | path | yes |  |
 | `index` | path | yes |  |
 
-Responses: `201` `PromotedOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+Responses: `201` `AiPromotedOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
 
 ## collection
 

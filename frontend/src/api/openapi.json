@@ -188,7 +188,7 @@
           },
           "credentials": {
             "items": {
-              "$ref": "#/components/schemas/omniosint__api__schemas__intel__CredentialOut"
+              "$ref": "#/components/schemas/CredentialOut"
             },
             "title": "Credentials",
             "type": "array"
@@ -300,11 +300,741 @@
         "title": "AdapterOut",
         "type": "object"
       },
+      "AiConsentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "acknowledged": {
+            "description": "The case owner read the provider's data note and agrees to it.",
+            "title": "Acknowledged",
+            "type": "boolean"
+          },
+          "provider": {
+            "const": "anthropic",
+            "default": "anthropic",
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "acknowledged"
+        ],
+        "title": "AiConsentIn",
+        "type": "object"
+      },
+      "AiConsentOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "granted_at": {
+            "format": "date-time",
+            "title": "Granted At",
+            "type": "string"
+          },
+          "granted_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted By"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "revoked_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked By"
+          },
+          "terms": {
+            "description": "The data note shown when consent was given.",
+            "title": "Terms",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "terms",
+          "granted_by",
+          "granted_at",
+          "revoked_by",
+          "revoked_at",
+          "active"
+        ],
+        "title": "AiConsentOut",
+        "type": "object"
+      },
+      "AiConsentsOut": {
+        "properties": {
+          "data_note": {
+            "title": "Data Note",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiConsentOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "data_note"
+        ],
+        "title": "AiConsentsOut",
+        "type": "object"
+      },
+      "AiCredentialIn": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "description": "The key. Stored in the protected secret store; never returned.",
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "AiCredentialIn",
+        "type": "object"
+      },
+      "AiCredentialOut": {
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "configured"
+        ],
+        "title": "AiCredentialOut",
+        "type": "object"
+      },
+      "AiPlanDecisionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "title": "Approve",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The steps to run; all of them when omitted.",
+            "title": "Steps"
+          }
+        },
+        "required": [
+          "approve"
+        ],
+        "title": "AiPlanDecisionIn",
+        "type": "object"
+      },
+      "AiPromotedOut": {
+        "properties": {
+          "finding_id": {
+            "format": "uuid",
+            "title": "Finding Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "finding_id"
+        ],
+        "title": "AiPromotedOut",
+        "type": "object"
+      },
+      "AiProviderOut": {
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "data_note": {
+            "description": "What happens to data sent to this provider.",
+            "title": "Data Note",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "extra": {
+            "additionalProperties": true,
+            "title": "Extra",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "cloud",
+              "local",
+              "simulated"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "description": "configured, not_configured, unreachable or blocked.",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "model",
+          "configured",
+          "status",
+          "detail",
+          "data_note",
+          "extra"
+        ],
+        "title": "AiProviderOut",
+        "type": "object"
+      },
+      "AiRunOut": {
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "objective": {
+            "title": "Objective",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "usage": {
+            "additionalProperties": true,
+            "title": "Usage",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "agent",
+          "seq",
+          "objective",
+          "status",
+          "summary",
+          "evidence_ids",
+          "usage",
+          "error",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "AiRunOut",
+        "type": "object"
+      },
+      "AiSessionDetailOut": {
+        "properties": {
+          "cancel_requested": {
+            "title": "Cancel Requested",
+            "type": "boolean"
+          },
+          "case_ref": {
+            "title": "Case Ref",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "investigation_id": {
+            "format": "uuid",
+            "title": "Investigation Id",
+            "type": "string"
+          },
+          "is_simulated": {
+            "title": "Is Simulated",
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "local",
+              "cloud",
+              "simulated"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "objective": {
+            "title": "Objective",
+            "type": "string"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "plan_decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Decided At"
+          },
+          "plan_decided_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Decided By"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/AiRunOut"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Message"
+          },
+          "tool_calls": {
+            "items": {
+              "$ref": "#/components/schemas/AiToolCallOut"
+            },
+            "title": "Tool Calls",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/AiUsageOut"
+          }
+        },
+        "required": [
+          "id",
+          "investigation_id",
+          "objective",
+          "provider",
+          "model",
+          "mode",
+          "is_simulated",
+          "status",
+          "stage",
+          "status_message",
+          "cancel_requested",
+          "usage",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "finished_at",
+          "case_ref",
+          "plan",
+          "plan_decided_by",
+          "plan_decided_at",
+          "report",
+          "runs",
+          "tool_calls"
+        ],
+        "title": "AiSessionDetailOut",
+        "type": "object"
+      },
+      "AiSessionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "investigation_id": {
+            "format": "uuid",
+            "title": "Investigation Id",
+            "type": "string"
+          },
+          "objective": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Objective",
+            "type": "string"
+          },
+          "provider": {
+            "default": "local",
+            "enum": [
+              "local",
+              "anthropic",
+              "simulated"
+            ],
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "investigation_id",
+          "objective"
+        ],
+        "title": "AiSessionIn",
+        "type": "object"
+      },
+      "AiSessionListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiSessionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AiSessionListOut",
+        "type": "object"
+      },
+      "AiSessionOut": {
+        "properties": {
+          "cancel_requested": {
+            "title": "Cancel Requested",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "investigation_id": {
+            "format": "uuid",
+            "title": "Investigation Id",
+            "type": "string"
+          },
+          "is_simulated": {
+            "title": "Is Simulated",
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "local",
+              "cloud",
+              "simulated"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "objective": {
+            "title": "Objective",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Message"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/AiUsageOut"
+          }
+        },
+        "required": [
+          "id",
+          "investigation_id",
+          "objective",
+          "provider",
+          "model",
+          "mode",
+          "is_simulated",
+          "status",
+          "stage",
+          "status_message",
+          "cancel_requested",
+          "usage",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "finished_at"
+        ],
+        "title": "AiSessionOut",
+        "type": "object"
+      },
       "AiStatusOut": {
         "properties": {
           "credentials": {
             "items": {
-              "$ref": "#/components/schemas/omniosint__api__routers__v1__ai__CredentialOut"
+              "$ref": "#/components/schemas/AiCredentialOut"
             },
             "title": "Credentials",
             "type": "array"
@@ -327,7 +1057,7 @@
           },
           "providers": {
             "items": {
-              "$ref": "#/components/schemas/omniosint__api__routers__v1__ai__ProviderOut"
+              "$ref": "#/components/schemas/AiProviderOut"
             },
             "title": "Providers",
             "type": "array"
@@ -338,7 +1068,7 @@
           },
           "tools": {
             "items": {
-              "$ref": "#/components/schemas/ToolInfoOut"
+              "$ref": "#/components/schemas/AiToolInfoOut"
             },
             "title": "Tools",
             "type": "array"
@@ -354,6 +1084,367 @@
           "credentials"
         ],
         "title": "AiStatusOut",
+        "type": "object"
+      },
+      "AiToolCallOut": {
+        "properties": {
+          "agent_run_id": {
+            "format": "uuid",
+            "title": "Agent Run Id",
+            "type": "string"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_error": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Error"
+          },
+          "needs_approval": {
+            "title": "Needs Approval",
+            "type": "boolean"
+          },
+          "result": {
+            "description": "What the tool returned (sensitive values masked).",
+            "title": "Result"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "agent_run_id",
+          "tool",
+          "arguments",
+          "status",
+          "needs_approval",
+          "decided_by",
+          "decided_at",
+          "decision_note",
+          "is_error",
+          "evidence_ids",
+          "result",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "AiToolCallOut",
+        "type": "object"
+      },
+      "AiToolDecisionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "title": "Approve",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "approve"
+        ],
+        "title": "AiToolDecisionIn",
+        "type": "object"
+      },
+      "AiToolInfoOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "needs_approval": {
+            "title": "Needs Approval",
+            "type": "boolean"
+          },
+          "permission": {
+            "title": "Permission",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "permission",
+          "needs_approval"
+        ],
+        "title": "AiToolInfoOut",
+        "type": "object"
+      },
+      "AiTranscriptBlockOut": {
+        "properties": {
+          "input": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input"
+          },
+          "is_error": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Error"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool"
+          },
+          "tool_use_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Use Id"
+          },
+          "type": {
+            "enum": [
+              "text",
+              "tool_use",
+              "tool_result"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "AiTranscriptBlockOut",
+        "type": "object"
+      },
+      "AiTranscriptMessageOut": {
+        "properties": {
+          "agent_run_id": {
+            "format": "uuid",
+            "title": "Agent Run Id",
+            "type": "string"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/AiTranscriptBlockOut"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agent_run_id",
+          "seq",
+          "role",
+          "blocks",
+          "created_at"
+        ],
+        "title": "AiTranscriptMessageOut",
+        "type": "object"
+      },
+      "AiTranscriptOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiTranscriptMessageOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "note"
+        ],
+        "title": "AiTranscriptOut",
+        "type": "object"
+      },
+      "AiUsageOut": {
+        "properties": {
+          "cache_read_tokens": {
+            "title": "Cache Read Tokens",
+            "type": "integer"
+          },
+          "cache_write_tokens": {
+            "title": "Cache Write Tokens",
+            "type": "integer"
+          },
+          "cost_estimate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "US dollars from the configured price table; null without a price.",
+            "title": "Cost Estimate"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "model_calls": {
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "tool_calls": {
+            "title": "Tool Calls",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "input_tokens",
+          "output_tokens",
+          "cache_read_tokens",
+          "cache_write_tokens",
+          "model_calls",
+          "tool_calls",
+          "cost_estimate"
+        ],
+        "title": "AiUsageOut",
         "type": "object"
       },
       "AliasOut": {
@@ -1980,123 +3071,6 @@
         "title": "ConfidenceOut",
         "type": "object"
       },
-      "ConsentIn": {
-        "additionalProperties": false,
-        "properties": {
-          "acknowledged": {
-            "description": "The case owner read the provider's data note and agrees to it.",
-            "title": "Acknowledged",
-            "type": "boolean"
-          },
-          "provider": {
-            "const": "anthropic",
-            "default": "anthropic",
-            "title": "Provider",
-            "type": "string"
-          }
-        },
-        "required": [
-          "acknowledged"
-        ],
-        "title": "ConsentIn",
-        "type": "object"
-      },
-      "ConsentOut": {
-        "properties": {
-          "active": {
-            "title": "Active",
-            "type": "boolean"
-          },
-          "granted_at": {
-            "format": "date-time",
-            "title": "Granted At",
-            "type": "string"
-          },
-          "granted_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Granted By"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
-          },
-          "revoked_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Revoked At"
-          },
-          "revoked_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Revoked By"
-          },
-          "terms": {
-            "description": "The data note shown when consent was given.",
-            "title": "Terms",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "provider",
-          "terms",
-          "granted_by",
-          "granted_at",
-          "revoked_by",
-          "revoked_at",
-          "active"
-        ],
-        "title": "ConsentOut",
-        "type": "object"
-      },
-      "ConsentsOut": {
-        "properties": {
-          "data_note": {
-            "title": "Data Note",
-            "type": "string"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ConsentOut"
-            },
-            "title": "Items",
-            "type": "array"
-          }
-        },
-        "required": [
-          "items",
-          "data_note"
-        ],
-        "title": "ConsentsOut",
-        "type": "object"
-      },
       "CountsOut": {
         "properties": {
           "evidence": {
@@ -2211,21 +3185,39 @@
         "title": "CoverageOut",
         "type": "object"
       },
-      "CredentialIn": {
-        "additionalProperties": false,
+      "CredentialOut": {
+        "description": "A credential an adapter uses. The value is never returned.",
         "properties": {
-          "value": {
-            "description": "The key. Stored in the protected secret store; never returned.",
-            "maxLength": 4096,
-            "minLength": 1,
-            "title": "Value",
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "help": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Help"
+          },
+          "name": {
+            "title": "Name",
             "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
           }
         },
         "required": [
-          "value"
+          "name",
+          "required",
+          "configured"
         ],
-        "title": "CredentialIn",
+        "title": "CredentialOut",
         "type": "object"
       },
       "CredentialSet": {
@@ -6461,47 +7453,6 @@
         "title": "PlaceSearchOut",
         "type": "object"
       },
-      "PlanDecisionIn": {
-        "additionalProperties": false,
-        "properties": {
-          "approve": {
-            "title": "Approve",
-            "type": "boolean"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          },
-          "steps": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "integer"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The steps to run; all of them when omitted.",
-            "title": "Steps"
-          }
-        },
-        "required": [
-          "approve"
-        ],
-        "title": "PlanDecisionIn",
-        "type": "object"
-      },
       "PlanIndicatorOut": {
         "properties": {
           "display": {
@@ -7024,20 +7975,6 @@
         "title": "ProfileOut",
         "type": "object"
       },
-      "PromotedOut": {
-        "properties": {
-          "finding_id": {
-            "format": "uuid",
-            "title": "Finding Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "finding_id"
-        ],
-        "title": "PromotedOut",
-        "type": "object"
-      },
       "ProposeIn": {
         "additionalProperties": false,
         "properties": {
@@ -7108,7 +8045,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/omniosint__api__schemas__system__ProviderOut"
+              "$ref": "#/components/schemas/ProviderOut"
             },
             "title": "Items",
             "type": "array"
@@ -7120,6 +8057,87 @@
           "categories"
         ],
         "title": "ProviderList",
+        "type": "object"
+      },
+      "ProviderOut": {
+        "properties": {
+          "access": {
+            "title": "Access",
+            "type": "string"
+          },
+          "access_label": {
+            "title": "Access Label",
+            "type": "string"
+          },
+          "auth": {
+            "title": "Auth",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "category_label": {
+            "title": "Category Label",
+            "type": "string"
+          },
+          "docs_url": {
+            "title": "Docs Url",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "modules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Modules",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "available",
+              "excluded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_message": {
+            "title": "Status Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "category_label",
+          "access",
+          "access_label",
+          "auth",
+          "docs_url",
+          "phase",
+          "status",
+          "status_message",
+          "modules",
+          "notes"
+        ],
+        "title": "ProviderOut",
         "type": "object"
       },
       "ProviderQuotaOut": {
@@ -8087,104 +9105,6 @@
           "evidence_ids"
         ],
         "title": "RowOut",
-        "type": "object"
-      },
-      "RunOut": {
-        "properties": {
-          "agent": {
-            "title": "Agent",
-            "type": "string"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "evidence_ids": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Evidence Ids",
-            "type": "array"
-          },
-          "finished_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Finished At"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "objective": {
-            "title": "Objective",
-            "type": "string"
-          },
-          "seq": {
-            "title": "Seq",
-            "type": "integer"
-          },
-          "started_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Started At"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "summary": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Summary"
-          },
-          "usage": {
-            "additionalProperties": true,
-            "title": "Usage",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "agent",
-          "seq",
-          "objective",
-          "status",
-          "summary",
-          "evidence_ids",
-          "usage",
-          "error",
-          "started_at",
-          "finished_at"
-        ],
-        "title": "RunOut",
         "type": "object"
       },
       "RuntimeInfo": {
@@ -9155,230 +10075,6 @@
         "title": "ServerInfo",
         "type": "object"
       },
-      "SessionDetailOut": {
-        "properties": {
-          "cancel_requested": {
-            "title": "Cancel Requested",
-            "type": "boolean"
-          },
-          "case_ref": {
-            "title": "Case Ref",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "created_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By"
-          },
-          "finished_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Finished At"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "investigation_id": {
-            "format": "uuid",
-            "title": "Investigation Id",
-            "type": "string"
-          },
-          "is_simulated": {
-            "title": "Is Simulated",
-            "type": "boolean"
-          },
-          "mode": {
-            "enum": [
-              "local",
-              "cloud",
-              "simulated"
-            ],
-            "title": "Mode",
-            "type": "string"
-          },
-          "model": {
-            "title": "Model",
-            "type": "string"
-          },
-          "objective": {
-            "title": "Objective",
-            "type": "string"
-          },
-          "plan": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Plan"
-          },
-          "plan_decided_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Plan Decided At"
-          },
-          "plan_decided_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Plan Decided By"
-          },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
-          },
-          "report": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Report"
-          },
-          "runs": {
-            "items": {
-              "$ref": "#/components/schemas/RunOut"
-            },
-            "title": "Runs",
-            "type": "array"
-          },
-          "stage": {
-            "title": "Stage",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "status_message": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status Message"
-          },
-          "tool_calls": {
-            "items": {
-              "$ref": "#/components/schemas/ToolCallOut"
-            },
-            "title": "Tool Calls",
-            "type": "array"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          },
-          "usage": {
-            "$ref": "#/components/schemas/UsageOut"
-          }
-        },
-        "required": [
-          "id",
-          "investigation_id",
-          "objective",
-          "provider",
-          "model",
-          "mode",
-          "is_simulated",
-          "status",
-          "stage",
-          "status_message",
-          "cancel_requested",
-          "usage",
-          "created_by",
-          "created_at",
-          "updated_at",
-          "finished_at",
-          "case_ref",
-          "plan",
-          "plan_decided_by",
-          "plan_decided_at",
-          "report",
-          "runs",
-          "tool_calls"
-        ],
-        "title": "SessionDetailOut",
-        "type": "object"
-      },
-      "SessionIn": {
-        "additionalProperties": false,
-        "properties": {
-          "investigation_id": {
-            "format": "uuid",
-            "title": "Investigation Id",
-            "type": "string"
-          },
-          "objective": {
-            "maxLength": 4000,
-            "minLength": 1,
-            "title": "Objective",
-            "type": "string"
-          },
-          "provider": {
-            "default": "local",
-            "enum": [
-              "local",
-              "anthropic",
-              "simulated"
-            ],
-            "title": "Provider",
-            "type": "string"
-          }
-        },
-        "required": [
-          "investigation_id",
-          "objective"
-        ],
-        "title": "SessionIn",
-        "type": "object"
-      },
       "SessionInfo": {
         "properties": {
           "auth_method": {
@@ -9408,7 +10104,7 @@
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/omniosint__api__schemas__auth__SessionOut"
+              "$ref": "#/components/schemas/SessionOut"
             },
             "title": "Items",
             "type": "array"
@@ -9420,20 +10116,75 @@
         "title": "SessionList",
         "type": "object"
       },
-      "SessionListOut": {
+      "SessionOut": {
         "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/omniosint__api__routers__v1__ai__SessionOut"
-            },
-            "title": "Items",
-            "type": "array"
+          "auth_method": {
+            "title": "Auth Method",
+            "type": "string"
+          },
+          "client_type": {
+            "title": "Client Type",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ip_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Address"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "user_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Agent"
           }
         },
         "required": [
-          "items"
+          "id",
+          "client_type",
+          "auth_method",
+          "ip_address",
+          "user_agent",
+          "created_at",
+          "last_seen_at",
+          "expires_at",
+          "current"
         ],
-        "title": "SessionListOut",
+        "title": "SessionOut",
         "type": "object"
       },
       "SetupRequest": {
@@ -10123,183 +10874,6 @@
         "title": "TimelineOut",
         "type": "object"
       },
-      "ToolCallOut": {
-        "properties": {
-          "agent_run_id": {
-            "format": "uuid",
-            "title": "Agent Run Id",
-            "type": "string"
-          },
-          "arguments": {
-            "additionalProperties": true,
-            "title": "Arguments",
-            "type": "object"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "decided_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decided At"
-          },
-          "decided_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decided By"
-          },
-          "decision_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decision Note"
-          },
-          "evidence_ids": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Evidence Ids",
-            "type": "array"
-          },
-          "finished_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Finished At"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "is_error": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Error"
-          },
-          "needs_approval": {
-            "title": "Needs Approval",
-            "type": "boolean"
-          },
-          "result": {
-            "description": "What the tool returned (sensitive values masked).",
-            "title": "Result"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "tool": {
-            "title": "Tool",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "agent_run_id",
-          "tool",
-          "arguments",
-          "status",
-          "needs_approval",
-          "decided_by",
-          "decided_at",
-          "decision_note",
-          "is_error",
-          "evidence_ids",
-          "result",
-          "created_at",
-          "finished_at"
-        ],
-        "title": "ToolCallOut",
-        "type": "object"
-      },
-      "ToolDecisionIn": {
-        "additionalProperties": false,
-        "properties": {
-          "approve": {
-            "title": "Approve",
-            "type": "boolean"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          }
-        },
-        "required": [
-          "approve"
-        ],
-        "title": "ToolDecisionIn",
-        "type": "object"
-      },
-      "ToolInfoOut": {
-        "properties": {
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "needs_approval": {
-            "title": "Needs Approval",
-            "type": "boolean"
-          },
-          "permission": {
-            "title": "Permission",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "description",
-          "permission",
-          "needs_approval"
-        ],
-        "title": "ToolInfoOut",
-        "type": "object"
-      },
       "TopologyOut": {
         "properties": {
           "graph": {
@@ -10334,139 +10908,6 @@
           "node_zones"
         ],
         "title": "TopologyOut",
-        "type": "object"
-      },
-      "TranscriptBlockOut": {
-        "properties": {
-          "input": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Input"
-          },
-          "is_error": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Error"
-          },
-          "text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Text"
-          },
-          "tool": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tool"
-          },
-          "tool_use_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tool Use Id"
-          },
-          "type": {
-            "enum": [
-              "text",
-              "tool_use",
-              "tool_result"
-            ],
-            "title": "Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "type"
-        ],
-        "title": "TranscriptBlockOut",
-        "type": "object"
-      },
-      "TranscriptMessageOut": {
-        "properties": {
-          "agent_run_id": {
-            "format": "uuid",
-            "title": "Agent Run Id",
-            "type": "string"
-          },
-          "blocks": {
-            "items": {
-              "$ref": "#/components/schemas/TranscriptBlockOut"
-            },
-            "title": "Blocks",
-            "type": "array"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "role": {
-            "title": "Role",
-            "type": "string"
-          },
-          "seq": {
-            "title": "Seq",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "agent_run_id",
-          "seq",
-          "role",
-          "blocks",
-          "created_at"
-        ],
-        "title": "TranscriptMessageOut",
-        "type": "object"
-      },
-      "TranscriptOut": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/TranscriptMessageOut"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "note": {
-            "title": "Note",
-            "type": "string"
-          }
-        },
-        "required": [
-          "items",
-          "note"
-        ],
-        "title": "TranscriptOut",
         "type": "object"
       },
       "UnmergeIn": {
@@ -10510,57 +10951,6 @@
           "merged_into_id"
         ],
         "title": "UnmergeOut",
-        "type": "object"
-      },
-      "UsageOut": {
-        "properties": {
-          "cache_read_tokens": {
-            "title": "Cache Read Tokens",
-            "type": "integer"
-          },
-          "cache_write_tokens": {
-            "title": "Cache Write Tokens",
-            "type": "integer"
-          },
-          "cost_estimate": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "US dollars from the configured price table; null without a price.",
-            "title": "Cost Estimate"
-          },
-          "input_tokens": {
-            "title": "Input Tokens",
-            "type": "integer"
-          },
-          "model_calls": {
-            "title": "Model Calls",
-            "type": "integer"
-          },
-          "output_tokens": {
-            "title": "Output Tokens",
-            "type": "integer"
-          },
-          "tool_calls": {
-            "title": "Tool Calls",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "input_tokens",
-          "output_tokens",
-          "cache_read_tokens",
-          "cache_write_tokens",
-          "model_calls",
-          "tool_calls",
-          "cost_estimate"
-        ],
-        "title": "UsageOut",
         "type": "object"
       },
       "UserCreate": {
@@ -10966,396 +11356,6 @@
           "nodes"
         ],
         "title": "ZoneOut",
-        "type": "object"
-      },
-      "omniosint__api__routers__v1__ai__CredentialOut": {
-        "properties": {
-          "configured": {
-            "title": "Configured",
-            "type": "boolean"
-          },
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "description",
-          "configured"
-        ],
-        "title": "CredentialOut",
-        "type": "object"
-      },
-      "omniosint__api__routers__v1__ai__ProviderOut": {
-        "properties": {
-          "configured": {
-            "title": "Configured",
-            "type": "boolean"
-          },
-          "data_note": {
-            "description": "What happens to data sent to this provider.",
-            "title": "Data Note",
-            "type": "string"
-          },
-          "detail": {
-            "title": "Detail",
-            "type": "string"
-          },
-          "extra": {
-            "additionalProperties": true,
-            "title": "Extra",
-            "type": "object"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "cloud",
-              "local",
-              "simulated"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "model": {
-            "title": "Model",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "description": "configured, not_configured, unreachable or blocked.",
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "kind",
-          "model",
-          "configured",
-          "status",
-          "detail",
-          "data_note",
-          "extra"
-        ],
-        "title": "ProviderOut",
-        "type": "object"
-      },
-      "omniosint__api__routers__v1__ai__SessionOut": {
-        "properties": {
-          "cancel_requested": {
-            "title": "Cancel Requested",
-            "type": "boolean"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "created_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By"
-          },
-          "finished_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Finished At"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "investigation_id": {
-            "format": "uuid",
-            "title": "Investigation Id",
-            "type": "string"
-          },
-          "is_simulated": {
-            "title": "Is Simulated",
-            "type": "boolean"
-          },
-          "mode": {
-            "enum": [
-              "local",
-              "cloud",
-              "simulated"
-            ],
-            "title": "Mode",
-            "type": "string"
-          },
-          "model": {
-            "title": "Model",
-            "type": "string"
-          },
-          "objective": {
-            "title": "Objective",
-            "type": "string"
-          },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
-          },
-          "stage": {
-            "title": "Stage",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "status_message": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status Message"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          },
-          "usage": {
-            "$ref": "#/components/schemas/UsageOut"
-          }
-        },
-        "required": [
-          "id",
-          "investigation_id",
-          "objective",
-          "provider",
-          "model",
-          "mode",
-          "is_simulated",
-          "status",
-          "stage",
-          "status_message",
-          "cancel_requested",
-          "usage",
-          "created_by",
-          "created_at",
-          "updated_at",
-          "finished_at"
-        ],
-        "title": "SessionOut",
-        "type": "object"
-      },
-      "omniosint__api__schemas__auth__SessionOut": {
-        "properties": {
-          "auth_method": {
-            "title": "Auth Method",
-            "type": "string"
-          },
-          "client_type": {
-            "title": "Client Type",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "current": {
-            "title": "Current",
-            "type": "boolean"
-          },
-          "expires_at": {
-            "format": "date-time",
-            "title": "Expires At",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "ip_address": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ip Address"
-          },
-          "last_seen_at": {
-            "format": "date-time",
-            "title": "Last Seen At",
-            "type": "string"
-          },
-          "user_agent": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "User Agent"
-          }
-        },
-        "required": [
-          "id",
-          "client_type",
-          "auth_method",
-          "ip_address",
-          "user_agent",
-          "created_at",
-          "last_seen_at",
-          "expires_at",
-          "current"
-        ],
-        "title": "SessionOut",
-        "type": "object"
-      },
-      "omniosint__api__schemas__intel__CredentialOut": {
-        "description": "A credential an adapter uses. The value is never returned.",
-        "properties": {
-          "configured": {
-            "title": "Configured",
-            "type": "boolean"
-          },
-          "help": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Help"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "required": {
-            "title": "Required",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "name",
-          "required",
-          "configured"
-        ],
-        "title": "CredentialOut",
-        "type": "object"
-      },
-      "omniosint__api__schemas__system__ProviderOut": {
-        "properties": {
-          "access": {
-            "title": "Access",
-            "type": "string"
-          },
-          "access_label": {
-            "title": "Access Label",
-            "type": "string"
-          },
-          "auth": {
-            "title": "Auth",
-            "type": "string"
-          },
-          "category": {
-            "title": "Category",
-            "type": "string"
-          },
-          "category_label": {
-            "title": "Category Label",
-            "type": "string"
-          },
-          "docs_url": {
-            "title": "Docs Url",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "modules": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Modules",
-            "type": "array"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "notes": {
-            "title": "Notes",
-            "type": "string"
-          },
-          "phase": {
-            "title": "Phase",
-            "type": "integer"
-          },
-          "status": {
-            "enum": [
-              "planned",
-              "available",
-              "excluded"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "status_message": {
-            "title": "Status Message",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "category",
-          "category_label",
-          "access",
-          "access_label",
-          "auth",
-          "docs_url",
-          "phase",
-          "status",
-          "status_message",
-          "modules",
-          "notes"
-        ],
-        "title": "ProviderOut",
         "type": "object"
       }
     }
@@ -12280,7 +12280,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConsentsOut"
+                  "$ref": "#/components/schemas/AiConsentsOut"
                 }
               }
             },
@@ -12351,7 +12351,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConsentIn"
+                "$ref": "#/components/schemas/AiConsentIn"
               }
             }
           },
@@ -12362,7 +12362,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConsentOut"
+                  "$ref": "#/components/schemas/AiConsentOut"
                 }
               }
             },
@@ -12445,7 +12445,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/omniosint__api__routers__v1__ai__CredentialOut"
+                  "$ref": "#/components/schemas/AiCredentialOut"
                 }
               }
             },
@@ -12516,7 +12516,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CredentialIn"
+                "$ref": "#/components/schemas/AiCredentialIn"
               }
             }
           },
@@ -12527,7 +12527,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/omniosint__api__routers__v1__ai__CredentialOut"
+                  "$ref": "#/components/schemas/AiCredentialOut"
                 }
               }
             },
@@ -12620,7 +12620,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionListOut"
+                  "$ref": "#/components/schemas/AiSessionListOut"
                 }
               }
             },
@@ -12680,7 +12680,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SessionIn"
+                "$ref": "#/components/schemas/AiSessionIn"
               }
             }
           },
@@ -12691,7 +12691,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/omniosint__api__routers__v1__ai__SessionOut"
+                  "$ref": "#/components/schemas/AiSessionOut"
                 }
               }
             },
@@ -12775,7 +12775,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionDetailOut"
+                  "$ref": "#/components/schemas/AiSessionDetailOut"
                 }
               }
             },
@@ -12849,7 +12849,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/omniosint__api__routers__v1__ai__SessionOut"
+                  "$ref": "#/components/schemas/AiSessionOut"
                 }
               }
             },
@@ -12943,7 +12943,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PromotedOut"
+                  "$ref": "#/components/schemas/AiPromotedOut"
                 }
               }
             },
@@ -13026,7 +13026,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlanDecisionIn"
+                "$ref": "#/components/schemas/AiPlanDecisionIn"
               }
             }
           },
@@ -13037,7 +13037,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionDetailOut"
+                  "$ref": "#/components/schemas/AiSessionDetailOut"
                 }
               }
             },
@@ -13131,7 +13131,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ToolDecisionIn"
+                "$ref": "#/components/schemas/AiToolDecisionIn"
               }
             }
           },
@@ -13142,7 +13142,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ToolCallOut"
+                  "$ref": "#/components/schemas/AiToolCallOut"
                 }
               }
             },
@@ -13226,7 +13226,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TranscriptOut"
+                  "$ref": "#/components/schemas/AiTranscriptOut"
                 }
               }
             },
@@ -22064,7 +22064,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/omniosint__api__schemas__system__ProviderOut"
+                  "$ref": "#/components/schemas/ProviderOut"
                 }
               }
             },
@@ -22136,7 +22136,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/omniosint__api__schemas__intel__CredentialOut"
+                  "$ref": "#/components/schemas/CredentialOut"
                 }
               }
             },
@@ -22227,7 +22227,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/omniosint__api__schemas__intel__CredentialOut"
+                  "$ref": "#/components/schemas/CredentialOut"
                 }
               }
             },

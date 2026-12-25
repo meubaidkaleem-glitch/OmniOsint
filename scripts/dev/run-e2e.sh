@@ -30,6 +30,9 @@ export OMNIOSINT_COLLECTION__ENABLE_SIMULATED_PROVIDER="${OMNIOSINT_COLLECTION__
 # network providers show as disabled, and local ones (libphonenumber) still run.
 # OMNIOSINT_COLLECTION__OFFLINE_MODE=false runs them against the real services.
 export OMNIOSINT_COLLECTION__OFFLINE_MODE="${OMNIOSINT_COLLECTION__OFFLINE_MODE:-true}"
+# The Phase 10 journey runs an AI session with the scripted simulated model,
+# which contacts nothing; its sessions are labelled simulated.
+export OMNIOSINT_AI__SIMULATED="${OMNIOSINT_AI__SIMULATED:-true}"
 
 cleanup() {
   "$PYTHON" -m omniosint stop >/dev/null 2>&1 || true

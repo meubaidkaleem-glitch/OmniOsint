@@ -52,7 +52,7 @@ def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
 
 
 # --------------------------------------------------------------------------- schemas
-class ProviderOut(BaseModel):
+class AiProviderOut(BaseModel):
     id: str
     name: str
     kind: Literal["cloud", "local", "simulated"]
@@ -64,14 +64,14 @@ class ProviderOut(BaseModel):
     extra: dict[str, Any]
 
 
-class ToolInfoOut(BaseModel):
+class AiToolInfoOut(BaseModel):
     name: str
     description: str
     permission: str
     needs_approval: bool
 
 
-class CredentialOut(BaseModel):
+class AiCredentialOut(BaseModel):
     name: str
     description: str
     configured: bool
@@ -81,13 +81,13 @@ class AiStatusOut(BaseModel):
     enabled: bool
     local_only: bool = Field(description="When true, nothing is ever sent to a cloud model.")
     simulated: bool
-    providers: list[ProviderOut]
+    providers: list[AiProviderOut]
     limits: dict[str, int]
-    tools: list[ToolInfoOut]
-    credentials: list[CredentialOut]
+    tools: list[AiToolInfoOut]
+    credentials: list[AiCredentialOut]
 
 
-class CredentialIn(BaseModel):
+class AiCredentialIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     value: str = Field(
@@ -97,7 +97,7 @@ class CredentialIn(BaseModel):
     )
 
 
-class ConsentIn(BaseModel):
+class AiConsentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     provider: Literal["anthropic"] = "anthropic"
@@ -106,7 +106,7 @@ class ConsentIn(BaseModel):
     )
 
 
-class ConsentOut(BaseModel):
+class AiConsentOut(BaseModel):
     id: uuid.UUID
     provider: str
     terms: str = Field(description="The data note shown when consent was given.")
@@ -117,12 +117,12 @@ class ConsentOut(BaseModel):
     active: bool
 
 
-class ConsentsOut(BaseModel):
-    items: list[ConsentOut]
+class AiConsentsOut(BaseModel):
+    items: list[AiConsentOut]
     data_note: str
 
 
-class SessionIn(BaseModel):
+class AiSessionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     investigation_id: uuid.UUID
@@ -130,7 +130,7 @@ class SessionIn(BaseModel):
     provider: ProviderId = "local"
 
 
-class UsageOut(BaseModel):
+class AiUsageOut(BaseModel):
     input_tokens: int
     output_tokens: int
     cache_read_tokens: int
@@ -142,7 +142,7 @@ class UsageOut(BaseModel):
     )
 
 
-class SessionOut(BaseModel):
+class AiSessionOut(BaseModel):
     id: uuid.UUID
     investigation_id: uuid.UUID
     objective: str
@@ -154,18 +154,18 @@ class SessionOut(BaseModel):
     stage: str
     status_message: str | None
     cancel_requested: bool
-    usage: UsageOut
+    usage: AiUsageOut
     created_by: uuid.UUID | None
     created_at: datetime
     updated_at: datetime
     finished_at: datetime | None
 
 
-class SessionListOut(BaseModel):
-    items: list[SessionOut]
+class AiSessionListOut(BaseModel):
+    items: list[AiSessionOut]
 
 
-class RunOut(BaseModel):
+class AiRunOut(BaseModel):
     id: uuid.UUID
     agent: str
     seq: int
@@ -179,7 +179,7 @@ class RunOut(BaseModel):
     finished_at: datetime | None
 
 
-class ToolCallOut(BaseModel):
+class AiToolCallOut(BaseModel):
     id: uuid.UUID
     agent_run_id: uuid.UUID
     tool: str
@@ -196,17 +196,17 @@ class ToolCallOut(BaseModel):
     finished_at: datetime | None
 
 
-class SessionDetailOut(SessionOut):
+class AiSessionDetailOut(AiSessionOut):
     case_ref: str
     plan: dict[str, Any] | None
     plan_decided_by: uuid.UUID | None
     plan_decided_at: datetime | None
     report: dict[str, Any] | None
-    runs: list[RunOut]
-    tool_calls: list[ToolCallOut]
+    runs: list[AiRunOut]
+    tool_calls: list[AiToolCallOut]
 
 
-class PlanDecisionIn(BaseModel):
+class AiPlanDecisionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     approve: bool
@@ -216,18 +216,18 @@ class PlanDecisionIn(BaseModel):
     note: str | None = Field(default=None, max_length=2000)
 
 
-class ToolDecisionIn(BaseModel):
+class AiToolDecisionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     approve: bool
     note: str | None = Field(default=None, max_length=2000)
 
 
-class PromotedOut(BaseModel):
+class AiPromotedOut(BaseModel):
     finding_id: uuid.UUID
 
 
-class TranscriptBlockOut(BaseModel):
+class AiTranscriptBlockOut(BaseModel):
     type: Literal["text", "tool_use", "tool_result"]
     text: str | None = None
     tool: str | None = None
@@ -236,22 +236,22 @@ class TranscriptBlockOut(BaseModel):
     is_error: bool | None = None
 
 
-class TranscriptMessageOut(BaseModel):
+class AiTranscriptMessageOut(BaseModel):
     agent_run_id: uuid.UUID
     seq: int
     role: str
-    blocks: list[TranscriptBlockOut]
+    blocks: list[AiTranscriptBlockOut]
     created_at: datetime
 
 
-class TranscriptOut(BaseModel):
-    items: list[TranscriptMessageOut]
+class AiTranscriptOut(BaseModel):
+    items: list[AiTranscriptMessageOut]
     note: str
 
 
 # --------------------------------------------------------------------------- helpers
-def _usage(row: AiSession) -> UsageOut:
-    return UsageOut(
+def _usage(row: AiSession) -> AiUsageOut:
+    return AiUsageOut(
         input_tokens=row.input_tokens,
         output_tokens=row.output_tokens,
         cache_read_tokens=row.cache_read_tokens,
@@ -283,8 +283,8 @@ def _session_fields(row: AiSession) -> dict[str, Any]:
     }
 
 
-def _run(run: AgentRun) -> RunOut:
-    return RunOut(
+def _run(run: AgentRun) -> AiRunOut:
+    return AiRunOut(
         id=run.id,
         agent=run.agent,
         seq=run.seq,
@@ -299,9 +299,9 @@ def _run(run: AgentRun) -> RunOut:
     )
 
 
-def _call(call: AiToolCall) -> ToolCallOut:
+def _call(call: AiToolCall) -> AiToolCallOut:
     result = call.result or {}
-    return ToolCallOut(
+    return AiToolCallOut(
         id=call.id,
         agent_run_id=call.agent_run_id,
         tool=call.tool,
@@ -319,8 +319,8 @@ def _call(call: AiToolCall) -> ToolCallOut:
     )
 
 
-def _consent(row: AiCaseConsent) -> ConsentOut:
-    return ConsentOut(
+def _consent(row: AiCaseConsent) -> AiConsentOut:
+    return AiConsentOut(
         id=row.id,
         provider=row.provider,
         terms=row.terms,
@@ -334,10 +334,10 @@ def _consent(row: AiCaseConsent) -> ConsentOut:
 
 async def _detail(
     session: SessionDep, session_id: uuid.UUID, principal: Principal
-) -> SessionDetailOut:
+) -> AiSessionDetailOut:
     found = await service.detail(session, session_id, caller_of(principal))
     row = found.session
-    return SessionDetailOut(
+    return AiSessionDetailOut(
         **_session_fields(row),
         case_ref=found.case_ref,
         plan=row.plan,
@@ -349,9 +349,9 @@ async def _detail(
     )
 
 
-def _credentials(intel: IntelDep) -> list[CredentialOut]:
+def _credentials(intel: IntelDep) -> list[AiCredentialOut]:
     return [
-        CredentialOut(name=name, description=text, configured=intel.secrets.get(name) is not None)
+        AiCredentialOut(name=name, description=text, configured=intel.secrets.get(name) is not None)
         for name, text in CREDENTIALS.items()
     ]
 
@@ -375,7 +375,7 @@ async def ai_status(principal: CanRead, intel: IntelDep) -> AiStatusOut:
 
 @router.put(
     "/credentials/{name}",
-    response_model=CredentialOut,
+    response_model=AiCredentialOut,
     summary="Store a model credential",
     description=(
         "Stores the key in the protected secret store (Windows DPAPI on Windows). The value "
@@ -387,12 +387,12 @@ async def ai_status(principal: CanRead, intel: IntelDep) -> AiStatusOut:
 )
 async def set_credential(
     name: str,
-    body: CredentialIn,
+    body: AiCredentialIn,
     principal: CanManageSystem,
     intel: IntelDep,
     session: SessionDep,
     info: RequestInfoDep,
-) -> CredentialOut:
+) -> AiCredentialOut:
     if name not in CREDENTIALS:
         raise NotFound("There is no model credential with this name.")
     value = body.value.strip()
@@ -412,12 +412,12 @@ async def set_credential(
         details={"credential": name},
     )
     await session.commit()
-    return CredentialOut(name=name, description=CREDENTIALS[name], configured=True)
+    return AiCredentialOut(name=name, description=CREDENTIALS[name], configured=True)
 
 
 @router.delete(
     "/credentials/{name}",
-    response_model=CredentialOut,
+    response_model=AiCredentialOut,
     summary="Remove a model credential",
     openapi_extra=permission_doc(Permission.SYSTEM_MANAGE),
     responses=_errors(401, 403, 404),
@@ -428,7 +428,7 @@ async def delete_credential(
     intel: IntelDep,
     session: SessionDep,
     info: RequestInfoDep,
-) -> CredentialOut:
+) -> AiCredentialOut:
     if name not in CREDENTIALS:
         raise NotFound("There is no model credential with this name.")
     intel.secrets.delete(name)
@@ -442,25 +442,25 @@ async def delete_credential(
         details={"credential": name},
     )
     await session.commit()
-    return CredentialOut(name=name, description=CREDENTIALS[name], configured=False)
+    return AiCredentialOut(name=name, description=CREDENTIALS[name], configured=False)
 
 
 # --------------------------------------------------------------------------- consent
 @router.get(
     "/cases/{case_id}/consent",
-    response_model=ConsentsOut,
+    response_model=AiConsentsOut,
     summary="A case's consent to the cloud model",
     openapi_extra=permission_doc(Permission.CASES_READ),
     responses=_errors(401, 403, 404),
 )
-async def get_consent(case_id: str, principal: CanRead, session: SessionDep) -> ConsentsOut:
+async def get_consent(case_id: str, principal: CanRead, session: SessionDep) -> AiConsentsOut:
     rows = await service.consents(session, case_id, caller_of(principal))
-    return ConsentsOut(items=[_consent(row) for row in rows], data_note=claude.DATA_NOTE)
+    return AiConsentsOut(items=[_consent(row) for row in rows], data_note=claude.DATA_NOTE)
 
 
 @router.put(
     "/cases/{case_id}/consent",
-    response_model=ConsentOut,
+    response_model=AiConsentOut,
     status_code=201,
     summary="Consent to sending a case's data to the cloud model",
     description=(
@@ -473,11 +473,11 @@ async def get_consent(case_id: str, principal: CanRead, session: SessionDep) -> 
 )
 async def grant_consent(
     case_id: str,
-    body: ConsentIn,
+    body: AiConsentIn,
     principal: CanRead,
     session: SessionDep,
     info: RequestInfoDep,
-) -> ConsentOut:
+) -> AiConsentOut:
     row = await service.grant_consent(
         session,
         case_id,
@@ -516,7 +516,7 @@ async def revoke_consent(
 # --------------------------------------------------------------------------- sessions
 @router.post(
     "/sessions",
-    response_model=SessionOut,
+    response_model=AiSessionOut,
     status_code=201,
     summary="Start an AI investigation session",
     description=(
@@ -527,12 +527,12 @@ async def revoke_consent(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def start_session(
-    body: SessionIn,
+    body: AiSessionIn,
     principal: CanUse,
     intel: IntelDep,
     session: SessionDep,
     info: RequestInfoDep,
-) -> SessionOut:
+) -> AiSessionOut:
     row = await service.start(
         session,
         intel.settings,
@@ -543,12 +543,12 @@ async def start_session(
         provider=body.provider,
         request=info,
     )
-    return SessionOut(**_session_fields(row))
+    return AiSessionOut(**_session_fields(row))
 
 
 @router.get(
     "/sessions",
-    response_model=SessionListOut,
+    response_model=AiSessionListOut,
     summary="AI sessions",
     openapi_extra=permission_doc(Permission.CASES_READ),
     responses=_errors(401, 403, 404),
@@ -558,36 +558,36 @@ async def list_sessions(
     session: SessionDep,
     investigation_id: uuid.UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
-) -> SessionListOut:
+) -> AiSessionListOut:
     rows = await service.list_sessions(
         session, caller_of(principal), case_id=investigation_id, limit=limit
     )
-    return SessionListOut(items=[SessionOut(**_session_fields(row)) for row in rows])
+    return AiSessionListOut(items=[AiSessionOut(**_session_fields(row)) for row in rows])
 
 
 @router.get(
     "/sessions/{session_id}",
-    response_model=SessionDetailOut,
+    response_model=AiSessionDetailOut,
     summary="An AI session: plan, steps, tool calls and report",
     openapi_extra=permission_doc(Permission.CASES_READ),
     responses=_errors(401, 403, 404),
 )
 async def get_session(
     session_id: uuid.UUID, principal: CanRead, session: SessionDep
-) -> SessionDetailOut:
+) -> AiSessionDetailOut:
     return await _detail(session, session_id, principal)
 
 
 @router.get(
     "/sessions/{session_id}/transcript",
-    response_model=TranscriptOut,
+    response_model=AiTranscriptOut,
     summary="What the agents and the model said",
     openapi_extra=permission_doc(Permission.CASES_READ),
     responses=_errors(401, 403, 404),
 )
 async def transcript(
     session_id: uuid.UUID, principal: CanRead, session: SessionDep
-) -> TranscriptOut:
+) -> AiTranscriptOut:
     await service.detail(session, session_id, caller_of(principal))
     rows = (
         await session.execute(
@@ -596,16 +596,16 @@ async def transcript(
             .order_by(AiMessage.created_at, AiMessage.seq)
         )
     ).scalars()
-    items: list[TranscriptMessageOut] = []
+    items: list[AiTranscriptMessageOut] = []
     for row in rows:
-        blocks: list[TranscriptBlockOut] = []
+        blocks: list[AiTranscriptBlockOut] = []
         for block in row.content.get("blocks") or []:
             kind = block.get("type")
             if kind == "text":
-                blocks.append(TranscriptBlockOut(type="text", text=mask(block.get("text", ""))))
+                blocks.append(AiTranscriptBlockOut(type="text", text=mask(block.get("text", ""))))
             elif kind == "tool_use":
                 blocks.append(
-                    TranscriptBlockOut(
+                    AiTranscriptBlockOut(
                         type="tool_use",
                         tool=block.get("name"),
                         input=mask(block.get("input") or {}),
@@ -614,7 +614,7 @@ async def transcript(
                 )
             elif kind == "tool_result":
                 blocks.append(
-                    TranscriptBlockOut(
+                    AiTranscriptBlockOut(
                         type="tool_result",
                         text=mask(str(block.get("content", "")))[:4000],
                         tool_use_id=block.get("tool_use_id"),
@@ -622,7 +622,7 @@ async def transcript(
                     )
                 )
         items.append(
-            TranscriptMessageOut(
+            AiTranscriptMessageOut(
                 agent_run_id=row.agent_run_id,
                 seq=row.seq,
                 role=row.role,
@@ -630,7 +630,7 @@ async def transcript(
                 created_at=row.created_at,
             )
         )
-    return TranscriptOut(
+    return AiTranscriptOut(
         items=items,
         note=(
             "The model's text is its own account, not evidence. Only findings marked supported "
@@ -641,18 +641,18 @@ async def transcript(
 
 @router.post(
     "/sessions/{session_id}/plan",
-    response_model=SessionDetailOut,
+    response_model=AiSessionDetailOut,
     summary="Approve or reject the plan",
     openapi_extra=permission_doc(Permission.AI_USE),
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def decide_plan(
     session_id: uuid.UUID,
-    body: PlanDecisionIn,
+    body: AiPlanDecisionIn,
     principal: CanUse,
     session: SessionDep,
     info: RequestInfoDep,
-) -> SessionDetailOut:
+) -> AiSessionDetailOut:
     await service.decide_plan(
         session,
         session_id,
@@ -667,7 +667,7 @@ async def decide_plan(
 
 @router.post(
     "/sessions/{session_id}/tool-calls/{call_id}",
-    response_model=ToolCallOut,
+    response_model=AiToolCallOut,
     summary="Approve or deny a proposed tool call",
     description=(
         "The approver needs the tool's own permission too: approving a collection needs "
@@ -679,11 +679,11 @@ async def decide_plan(
 async def decide_tool_call(
     session_id: uuid.UUID,
     call_id: uuid.UUID,
-    body: ToolDecisionIn,
+    body: AiToolDecisionIn,
     principal: CanUse,
     session: SessionDep,
     info: RequestInfoDep,
-) -> ToolCallOut:
+) -> AiToolCallOut:
     call = await service.decide_tool_call(
         session,
         session_id,
@@ -698,21 +698,21 @@ async def decide_tool_call(
 
 @router.post(
     "/sessions/{session_id}/cancel",
-    response_model=SessionOut,
+    response_model=AiSessionOut,
     summary="Cancel a session",
     openapi_extra=permission_doc(Permission.AI_USE),
     responses=_errors(401, 403, 404, 409),
 )
 async def cancel_session(
     session_id: uuid.UUID, principal: CanUse, session: SessionDep, info: RequestInfoDep
-) -> SessionOut:
+) -> AiSessionOut:
     row = await service.cancel(session, session_id, caller_of(principal), request=info)
-    return SessionOut(**_session_fields(row))
+    return AiSessionOut(**_session_fields(row))
 
 
 @router.post(
     "/sessions/{session_id}/findings/{index}/promote",
-    response_model=PromotedOut,
+    response_model=AiPromotedOut,
     status_code=201,
     summary="Make a supported finding a candidate finding of the case",
     description=(
@@ -729,8 +729,8 @@ async def promote_finding(
     principal: CanUse,
     session: SessionDep,
     info: RequestInfoDep,
-) -> PromotedOut:
+) -> AiPromotedOut:
     finding_id = await service.promote(
         session, session_id, index, caller_of(principal), request=info
     )
-    return PromotedOut(finding_id=finding_id)
+    return AiPromotedOut(finding_id=finding_id)

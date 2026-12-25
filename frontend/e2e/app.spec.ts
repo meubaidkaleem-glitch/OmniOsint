@@ -690,3 +690,51 @@ test.describe.serial("Phase 9 images, documents and maps", () => {
     await capture(page, "37-social-media");
   });
 });
+
+test.describe.serial("Phase 10 AI investigation", () => {
+  test("a plan runs only once approved, collection waits for a decision, and findings are checked", async ({
+    page,
+  }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.goto("/investigations");
+    await page.getByRole("button", { name: /New investigation/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Title").fill("AI review");
+    await dialog.getByRole("button", { name: "Create investigation" }).click();
+    await expect(page.getByRole("heading", { name: /AI review/ })).toBeVisible();
+    await page.getByLabel("New indicator").fill("example.com");
+    await page.getByRole("button", { name: "Add indicator" }).click();
+    await expect(panel(page, "Indicators").getByText("example.com")).toBeVisible();
+
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    await nav.getByRole("link", { name: /AI Investigation Center/ }).click();
+    await expect(page.getByText("Local-only mode is on", { exact: true })).toBeVisible();
+    const caseSelect = page.getByLabel("Investigation");
+    const caseValue = await caseSelect.locator("option", { hasText: "AI review" }).getAttribute("value");
+    await caseSelect.selectOption(caseValue ?? "");
+    await page.getByLabel("Model").selectOption({ label: "Simulated model (scripted, for tests)" });
+    await page.getByLabel("Objective").fill("What is known about example.com?");
+    await capture(page, "38-ai-center");
+    await page.getByRole("button", { name: "Prepare a plan" }).click();
+    await page.waitForURL(/\/ai\/[0-9a-f-]+$/);
+    await expect(page.getByText("Simulated session")).toBeVisible();
+
+    // The worker plans; nothing runs until the plan is approved.
+    const approve = page.getByRole("button", { name: "Approve the plan" });
+    await expect(approve).toBeVisible({ timeout: 30_000 });
+    await capture(page, "39-ai-plan");
+    await approve.click();
+
+    // Collection changes the case, so it waits for a decision.
+    await expect(page.getByText("Waiting for your decision")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/"indicator": "example.com"/)).toBeVisible();
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+
+    await expect(page.getByRole("heading", { name: "Report" })).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByText("Supported by evidence")).toBeVisible();
+    await expect(page.getByText("Flagged: not supported")).toBeVisible();
+    await expect(page.getByText("Cites no evidence.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Promote to a case finding" })).toHaveCount(0);
+    await capture(page, "40-ai-report");
+  });
+});

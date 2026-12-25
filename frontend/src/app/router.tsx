@@ -43,6 +43,11 @@ const CaseGraphTab = lazy(() =>
   import("@/pages/graph/GraphPage").then((module) => ({ default: module.CaseGraphTab })),
 );
 
+const AiPage = lazy(() => import("@/pages/ai/AiPage").then((module) => ({ default: module.AiPage })));
+const AiSessionPage = lazy(() =>
+  import("@/pages/ai/AiSessionPage").then((module) => ({ default: module.AiSessionPage })),
+);
+
 const TopologyPage = lazy(() =>
   import("@/pages/topology/TopologyPage").then((module) => ({ default: module.TopologyPage })),
 );
@@ -67,6 +72,7 @@ const BUILT_SECTIONS = new Set([
   "geospatial",
   "social_media",
   "relationship_graph",
+  "ai_investigation",
   "integrations",
   "administration",
 ]);
@@ -159,6 +165,22 @@ export const routes: RouteObject[] = [
       { path: "image-document/:entityId", element: <ProfilePage section="image_document" /> },
       { path: "geospatial", element: <IntelligencePage section="geospatial" key="geospatial" /> },
       { path: "geospatial/:entityId", element: <ProfilePage section="geospatial" module="geospatial" /> },
+      {
+        path: "ai",
+        element: (
+          <Lazy>
+            <AiPage />
+          </Lazy>
+        ),
+      },
+      {
+        path: "ai/:sessionId",
+        element: (
+          <Lazy>
+            <AiSessionPage />
+          </Lazy>
+        ),
+      },
       { path: "social-media", element: <IntelligencePage section="social_media" key="social_media" /> },
       { path: "social-media/:entityId", element: <ProfilePage section="social_media" /> },
       {

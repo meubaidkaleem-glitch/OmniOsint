@@ -2416,7 +2416,7 @@ export interface components {
             /** Circuit */
             circuit: string;
             /** Credentials */
-            credentials: components["schemas"]["omniosint__api__schemas__intel__CredentialOut"][];
+            credentials: components["schemas"]["CredentialOut"][];
             /** Description */
             description: string;
             /** Id */
@@ -2455,10 +2455,295 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** AiConsentIn */
+        AiConsentIn: {
+            /**
+             * Acknowledged
+             * @description The case owner read the provider's data note and agrees to it.
+             */
+            acknowledged: boolean;
+            /**
+             * Provider
+             * @default anthropic
+             * @constant
+             */
+            provider: "anthropic";
+        };
+        /** AiConsentOut */
+        AiConsentOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /** Granted By */
+            granted_by: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Provider */
+            provider: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Revoked By */
+            revoked_by: string | null;
+            /**
+             * Terms
+             * @description The data note shown when consent was given.
+             */
+            terms: string;
+        };
+        /** AiConsentsOut */
+        AiConsentsOut: {
+            /** Data Note */
+            data_note: string;
+            /** Items */
+            items: components["schemas"]["AiConsentOut"][];
+        };
+        /** AiCredentialIn */
+        AiCredentialIn: {
+            /**
+             * Value
+             * @description The key. Stored in the protected secret store; never returned.
+             */
+            value: string;
+        };
+        /** AiCredentialOut */
+        AiCredentialOut: {
+            /** Configured */
+            configured: boolean;
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+        };
+        /** AiPlanDecisionIn */
+        AiPlanDecisionIn: {
+            /** Approve */
+            approve: boolean;
+            /** Note */
+            note?: string | null;
+            /**
+             * Steps
+             * @description The steps to run; all of them when omitted.
+             */
+            steps?: number[] | null;
+        };
+        /** AiPromotedOut */
+        AiPromotedOut: {
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+        };
+        /** AiProviderOut */
+        AiProviderOut: {
+            /** Configured */
+            configured: boolean;
+            /**
+             * Data Note
+             * @description What happens to data sent to this provider.
+             */
+            data_note: string;
+            /** Detail */
+            detail: string;
+            /** Extra */
+            extra: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cloud" | "local" | "simulated";
+            /** Model */
+            model: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @description configured, not_configured, unreachable or blocked.
+             */
+            status: string;
+        };
+        /** AiRunOut */
+        AiRunOut: {
+            /** Agent */
+            agent: string;
+            /** Error */
+            error: string | null;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Objective */
+            objective: string;
+            /** Seq */
+            seq: number;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+            /** Summary */
+            summary: string | null;
+            /** Usage */
+            usage: {
+                [key: string]: unknown;
+            };
+        };
+        /** AiSessionDetailOut */
+        AiSessionDetailOut: {
+            /** Cancel Requested */
+            cancel_requested: boolean;
+            /** Case Ref */
+            case_ref: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "local" | "cloud" | "simulated";
+            /** Model */
+            model: string;
+            /** Objective */
+            objective: string;
+            /** Plan */
+            plan: {
+                [key: string]: unknown;
+            } | null;
+            /** Plan Decided At */
+            plan_decided_at: string | null;
+            /** Plan Decided By */
+            plan_decided_by: string | null;
+            /** Provider */
+            provider: string;
+            /** Report */
+            report: {
+                [key: string]: unknown;
+            } | null;
+            /** Runs */
+            runs: components["schemas"]["AiRunOut"][];
+            /** Stage */
+            stage: string;
+            /** Status */
+            status: string;
+            /** Status Message */
+            status_message: string | null;
+            /** Tool Calls */
+            tool_calls: components["schemas"]["AiToolCallOut"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            usage: components["schemas"]["AiUsageOut"];
+        };
+        /** AiSessionIn */
+        AiSessionIn: {
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /** Objective */
+            objective: string;
+            /**
+             * Provider
+             * @default local
+             * @enum {string}
+             */
+            provider: "local" | "anthropic" | "simulated";
+        };
+        /** AiSessionListOut */
+        AiSessionListOut: {
+            /** Items */
+            items: components["schemas"]["AiSessionOut"][];
+        };
+        /** AiSessionOut */
+        AiSessionOut: {
+            /** Cancel Requested */
+            cancel_requested: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "local" | "cloud" | "simulated";
+            /** Model */
+            model: string;
+            /** Objective */
+            objective: string;
+            /** Provider */
+            provider: string;
+            /** Stage */
+            stage: string;
+            /** Status */
+            status: string;
+            /** Status Message */
+            status_message: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            usage: components["schemas"]["AiUsageOut"];
+        };
         /** AiStatusOut */
         AiStatusOut: {
             /** Credentials */
-            credentials: components["schemas"]["omniosint__api__routers__v1__ai__CredentialOut"][];
+            credentials: components["schemas"]["AiCredentialOut"][];
             /** Enabled */
             enabled: boolean;
             /** Limits */
@@ -2471,11 +2756,140 @@ export interface components {
              */
             local_only: boolean;
             /** Providers */
-            providers: components["schemas"]["omniosint__api__routers__v1__ai__ProviderOut"][];
+            providers: components["schemas"]["AiProviderOut"][];
             /** Simulated */
             simulated: boolean;
             /** Tools */
-            tools: components["schemas"]["ToolInfoOut"][];
+            tools: components["schemas"]["AiToolInfoOut"][];
+        };
+        /** AiToolCallOut */
+        AiToolCallOut: {
+            /**
+             * Agent Run Id
+             * Format: uuid
+             */
+            agent_run_id: string;
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Error */
+            is_error: boolean | null;
+            /** Needs Approval */
+            needs_approval: boolean;
+            /**
+             * Result
+             * @description What the tool returned (sensitive values masked).
+             */
+            result: unknown;
+            /** Status */
+            status: string;
+            /** Tool */
+            tool: string;
+        };
+        /** AiToolDecisionIn */
+        AiToolDecisionIn: {
+            /** Approve */
+            approve: boolean;
+            /** Note */
+            note?: string | null;
+        };
+        /** AiToolInfoOut */
+        AiToolInfoOut: {
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Needs Approval */
+            needs_approval: boolean;
+            /** Permission */
+            permission: string;
+        };
+        /** AiTranscriptBlockOut */
+        AiTranscriptBlockOut: {
+            /** Input */
+            input?: {
+                [key: string]: unknown;
+            } | null;
+            /** Is Error */
+            is_error?: boolean | null;
+            /** Text */
+            text?: string | null;
+            /** Tool */
+            tool?: string | null;
+            /** Tool Use Id */
+            tool_use_id?: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "text" | "tool_use" | "tool_result";
+        };
+        /** AiTranscriptMessageOut */
+        AiTranscriptMessageOut: {
+            /**
+             * Agent Run Id
+             * Format: uuid
+             */
+            agent_run_id: string;
+            /** Blocks */
+            blocks: components["schemas"]["AiTranscriptBlockOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Role */
+            role: string;
+            /** Seq */
+            seq: number;
+        };
+        /** AiTranscriptOut */
+        AiTranscriptOut: {
+            /** Items */
+            items: components["schemas"]["AiTranscriptMessageOut"][];
+            /** Note */
+            note: string;
+        };
+        /** AiUsageOut */
+        AiUsageOut: {
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Cache Write Tokens */
+            cache_write_tokens: number;
+            /**
+             * Cost Estimate
+             * @description US dollars from the configured price table; null without a price.
+             */
+            cost_estimate: number | null;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Model Calls */
+            model_calls: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Tool Calls */
+            tool_calls: number;
         };
         /** AliasOut */
         AliasOut: {
@@ -3039,55 +3453,6 @@ export interface components {
             /** Computed */
             computed: components["schemas"]["AssessmentOut"][];
         };
-        /** ConsentIn */
-        ConsentIn: {
-            /**
-             * Acknowledged
-             * @description The case owner read the provider's data note and agrees to it.
-             */
-            acknowledged: boolean;
-            /**
-             * Provider
-             * @default anthropic
-             * @constant
-             */
-            provider: "anthropic";
-        };
-        /** ConsentOut */
-        ConsentOut: {
-            /** Active */
-            active: boolean;
-            /**
-             * Granted At
-             * Format: date-time
-             */
-            granted_at: string;
-            /** Granted By */
-            granted_by: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Provider */
-            provider: string;
-            /** Revoked At */
-            revoked_at: string | null;
-            /** Revoked By */
-            revoked_by: string | null;
-            /**
-             * Terms
-             * @description The data note shown when consent was given.
-             */
-            terms: string;
-        };
-        /** ConsentsOut */
-        ConsentsOut: {
-            /** Data Note */
-            data_note: string;
-            /** Items */
-            items: components["schemas"]["ConsentOut"][];
-        };
         /** CountsOut */
         CountsOut: {
             /** Evidence */
@@ -3131,13 +3496,19 @@ export interface components {
              */
             status: "collected" | "not_collected" | "unavailable";
         };
-        /** CredentialIn */
-        CredentialIn: {
-            /**
-             * Value
-             * @description The key. Stored in the protected secret store; never returned.
-             */
-            value: string;
+        /**
+         * CredentialOut
+         * @description A credential an adapter uses. The value is never returned.
+         */
+        CredentialOut: {
+            /** Configured */
+            configured: boolean;
+            /** Help */
+            help?: string | null;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
         };
         /** CredentialSet */
         CredentialSet: {
@@ -4654,18 +5025,6 @@ export interface components {
             /** Items */
             items: components["schemas"]["PlaceOut"][];
         };
-        /** PlanDecisionIn */
-        PlanDecisionIn: {
-            /** Approve */
-            approve: boolean;
-            /** Note */
-            note?: string | null;
-            /**
-             * Steps
-             * @description The steps to run; all of them when omitted.
-             */
-            steps?: number[] | null;
-        };
         /** PlanIndicatorOut */
         PlanIndicatorOut: {
             /** Display */
@@ -4842,14 +5201,6 @@ export interface components {
              */
             simulated_left_out: number;
         };
-        /** PromotedOut */
-        PromotedOut: {
-            /**
-             * Finding Id
-             * Format: uuid
-             */
-            finding_id: string;
-        };
         /** ProposeIn */
         ProposeIn: {
             /**
@@ -4882,7 +5233,39 @@ export interface components {
             categories: components["schemas"]["CategoryOut"][];
             counts: components["schemas"]["ProviderCounts"];
             /** Items */
-            items: components["schemas"]["omniosint__api__schemas__system__ProviderOut"][];
+            items: components["schemas"]["ProviderOut"][];
+        };
+        /** ProviderOut */
+        ProviderOut: {
+            /** Access */
+            access: string;
+            /** Access Label */
+            access_label: string;
+            /** Auth */
+            auth: string;
+            /** Category */
+            category: string;
+            /** Category Label */
+            category_label: string;
+            /** Docs Url */
+            docs_url: string;
+            /** Id */
+            id: string;
+            /** Modules */
+            modules: string[];
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string;
+            /** Phase */
+            phase: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "available" | "excluded";
+            /** Status Message */
+            status_message: string;
         };
         /**
          * ProviderQuotaOut
@@ -5224,36 +5607,6 @@ export interface components {
             /** Evidence Ids */
             evidence_ids: string[];
         };
-        /** RunOut */
-        RunOut: {
-            /** Agent */
-            agent: string;
-            /** Error */
-            error: string | null;
-            /** Evidence Ids */
-            evidence_ids: string[];
-            /** Finished At */
-            finished_at: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Objective */
-            objective: string;
-            /** Seq */
-            seq: number;
-            /** Started At */
-            started_at: string | null;
-            /** Status */
-            status: string;
-            /** Summary */
-            summary: string | null;
-            /** Usage */
-            usage: {
-                [key: string]: unknown;
-            };
-        };
         /** RuntimeInfo */
         RuntimeInfo: {
             /** Pid */
@@ -5579,89 +5932,6 @@ export interface components {
             /** Port */
             port: number;
         };
-        /** SessionDetailOut */
-        SessionDetailOut: {
-            /** Cancel Requested */
-            cancel_requested: boolean;
-            /** Case Ref */
-            case_ref: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By */
-            created_by: string | null;
-            /** Finished At */
-            finished_at: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Investigation Id
-             * Format: uuid
-             */
-            investigation_id: string;
-            /** Is Simulated */
-            is_simulated: boolean;
-            /**
-             * Mode
-             * @enum {string}
-             */
-            mode: "local" | "cloud" | "simulated";
-            /** Model */
-            model: string;
-            /** Objective */
-            objective: string;
-            /** Plan */
-            plan: {
-                [key: string]: unknown;
-            } | null;
-            /** Plan Decided At */
-            plan_decided_at: string | null;
-            /** Plan Decided By */
-            plan_decided_by: string | null;
-            /** Provider */
-            provider: string;
-            /** Report */
-            report: {
-                [key: string]: unknown;
-            } | null;
-            /** Runs */
-            runs: components["schemas"]["RunOut"][];
-            /** Stage */
-            stage: string;
-            /** Status */
-            status: string;
-            /** Status Message */
-            status_message: string | null;
-            /** Tool Calls */
-            tool_calls: components["schemas"]["ToolCallOut"][];
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            usage: components["schemas"]["UsageOut"];
-        };
-        /** SessionIn */
-        SessionIn: {
-            /**
-             * Investigation Id
-             * Format: uuid
-             */
-            investigation_id: string;
-            /** Objective */
-            objective: string;
-            /**
-             * Provider
-             * @default local
-             * @enum {string}
-             */
-            provider: "local" | "anthropic" | "simulated";
-        };
         /** SessionInfo */
         SessionInfo: {
             /** Auth Method */
@@ -5680,12 +5950,40 @@ export interface components {
         /** SessionList */
         SessionList: {
             /** Items */
-            items: components["schemas"]["omniosint__api__schemas__auth__SessionOut"][];
+            items: components["schemas"]["SessionOut"][];
         };
-        /** SessionListOut */
-        SessionListOut: {
-            /** Items */
-            items: components["schemas"]["omniosint__api__routers__v1__ai__SessionOut"][];
+        /** SessionOut */
+        SessionOut: {
+            /** Auth Method */
+            auth_method: string;
+            /** Client Type */
+            client_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Current */
+            current: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ip Address */
+            ip_address: string | null;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** User Agent */
+            user_agent: string | null;
         };
         /** SetupRequest */
         SetupRequest: {
@@ -5970,69 +6268,6 @@ export interface components {
             /** Items */
             items: components["schemas"]["TimelineItemOut"][];
         };
-        /** ToolCallOut */
-        ToolCallOut: {
-            /**
-             * Agent Run Id
-             * Format: uuid
-             */
-            agent_run_id: string;
-            /** Arguments */
-            arguments: {
-                [key: string]: unknown;
-            };
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Decided At */
-            decided_at: string | null;
-            /** Decided By */
-            decided_by: string | null;
-            /** Decision Note */
-            decision_note: string | null;
-            /** Evidence Ids */
-            evidence_ids: string[];
-            /** Finished At */
-            finished_at: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Is Error */
-            is_error: boolean | null;
-            /** Needs Approval */
-            needs_approval: boolean;
-            /**
-             * Result
-             * @description What the tool returned (sensitive values masked).
-             */
-            result: unknown;
-            /** Status */
-            status: string;
-            /** Tool */
-            tool: string;
-        };
-        /** ToolDecisionIn */
-        ToolDecisionIn: {
-            /** Approve */
-            approve: boolean;
-            /** Note */
-            note?: string | null;
-        };
-        /** ToolInfoOut */
-        ToolInfoOut: {
-            /** Description */
-            description: string;
-            /** Name */
-            name: string;
-            /** Needs Approval */
-            needs_approval: boolean;
-            /** Permission */
-            permission: string;
-        };
         /** TopologyOut */
         TopologyOut: {
             graph: components["schemas"]["GraphOut"];
@@ -6045,52 +6280,6 @@ export interface components {
             };
             /** Zones */
             zones: components["schemas"]["ZoneOut"][];
-        };
-        /** TranscriptBlockOut */
-        TranscriptBlockOut: {
-            /** Input */
-            input?: {
-                [key: string]: unknown;
-            } | null;
-            /** Is Error */
-            is_error?: boolean | null;
-            /** Text */
-            text?: string | null;
-            /** Tool */
-            tool?: string | null;
-            /** Tool Use Id */
-            tool_use_id?: string | null;
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "text" | "tool_use" | "tool_result";
-        };
-        /** TranscriptMessageOut */
-        TranscriptMessageOut: {
-            /**
-             * Agent Run Id
-             * Format: uuid
-             */
-            agent_run_id: string;
-            /** Blocks */
-            blocks: components["schemas"]["TranscriptBlockOut"][];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Role */
-            role: string;
-            /** Seq */
-            seq: number;
-        };
-        /** TranscriptOut */
-        TranscriptOut: {
-            /** Items */
-            items: components["schemas"]["TranscriptMessageOut"][];
-            /** Note */
-            note: string;
         };
         /** UnmergeIn */
         UnmergeIn: {
@@ -6106,26 +6295,6 @@ export interface components {
             id: string;
             /** Merged Into Id */
             merged_into_id: string | null;
-        };
-        /** UsageOut */
-        UsageOut: {
-            /** Cache Read Tokens */
-            cache_read_tokens: number;
-            /** Cache Write Tokens */
-            cache_write_tokens: number;
-            /**
-             * Cost Estimate
-             * @description US dollars from the configured price table; null without a price.
-             */
-            cost_estimate: number | null;
-            /** Input Tokens */
-            input_tokens: number;
-            /** Model Calls */
-            model_calls: number;
-            /** Output Tokens */
-            output_tokens: number;
-            /** Tool Calls */
-            tool_calls: number;
         };
         /** UserCreate */
         UserCreate: {
@@ -6260,175 +6429,6 @@ export interface components {
             label: string;
             /** Nodes */
             nodes: number;
-        };
-        /** CredentialOut */
-        omniosint__api__routers__v1__ai__CredentialOut: {
-            /** Configured */
-            configured: boolean;
-            /** Description */
-            description: string;
-            /** Name */
-            name: string;
-        };
-        /** ProviderOut */
-        omniosint__api__routers__v1__ai__ProviderOut: {
-            /** Configured */
-            configured: boolean;
-            /**
-             * Data Note
-             * @description What happens to data sent to this provider.
-             */
-            data_note: string;
-            /** Detail */
-            detail: string;
-            /** Extra */
-            extra: {
-                [key: string]: unknown;
-            };
-            /** Id */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "cloud" | "local" | "simulated";
-            /** Model */
-            model: string;
-            /** Name */
-            name: string;
-            /**
-             * Status
-             * @description configured, not_configured, unreachable or blocked.
-             */
-            status: string;
-        };
-        /** SessionOut */
-        omniosint__api__routers__v1__ai__SessionOut: {
-            /** Cancel Requested */
-            cancel_requested: boolean;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By */
-            created_by: string | null;
-            /** Finished At */
-            finished_at: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Investigation Id
-             * Format: uuid
-             */
-            investigation_id: string;
-            /** Is Simulated */
-            is_simulated: boolean;
-            /**
-             * Mode
-             * @enum {string}
-             */
-            mode: "local" | "cloud" | "simulated";
-            /** Model */
-            model: string;
-            /** Objective */
-            objective: string;
-            /** Provider */
-            provider: string;
-            /** Stage */
-            stage: string;
-            /** Status */
-            status: string;
-            /** Status Message */
-            status_message: string | null;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            usage: components["schemas"]["UsageOut"];
-        };
-        /** SessionOut */
-        omniosint__api__schemas__auth__SessionOut: {
-            /** Auth Method */
-            auth_method: string;
-            /** Client Type */
-            client_type: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Current */
-            current: boolean;
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Ip Address */
-            ip_address: string | null;
-            /**
-             * Last Seen At
-             * Format: date-time
-             */
-            last_seen_at: string;
-            /** User Agent */
-            user_agent: string | null;
-        };
-        /**
-         * CredentialOut
-         * @description A credential an adapter uses. The value is never returned.
-         */
-        omniosint__api__schemas__intel__CredentialOut: {
-            /** Configured */
-            configured: boolean;
-            /** Help */
-            help?: string | null;
-            /** Name */
-            name: string;
-            /** Required */
-            required: boolean;
-        };
-        /** ProviderOut */
-        omniosint__api__schemas__system__ProviderOut: {
-            /** Access */
-            access: string;
-            /** Access Label */
-            access_label: string;
-            /** Auth */
-            auth: string;
-            /** Category */
-            category: string;
-            /** Category Label */
-            category_label: string;
-            /** Docs Url */
-            docs_url: string;
-            /** Id */
-            id: string;
-            /** Modules */
-            modules: string[];
-            /** Name */
-            name: string;
-            /** Notes */
-            notes: string;
-            /** Phase */
-            phase: number;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "planned" | "available" | "excluded";
-            /** Status Message */
-            status_message: string;
         };
     };
     responses: never;
@@ -6982,7 +6982,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConsentsOut"];
+                    "application/json": components["schemas"]["AiConsentsOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -7034,7 +7034,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConsentIn"];
+                "application/json": components["schemas"]["AiConsentIn"];
             };
         };
         responses: {
@@ -7044,7 +7044,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConsentOut"];
+                    "application/json": components["schemas"]["AiConsentOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -7163,7 +7163,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CredentialIn"];
+                "application/json": components["schemas"]["AiCredentialIn"];
             };
         };
         responses: {
@@ -7173,7 +7173,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["omniosint__api__routers__v1__ai__CredentialOut"];
+                    "application/json": components["schemas"]["AiCredentialOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -7231,7 +7231,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["omniosint__api__routers__v1__ai__CredentialOut"];
+                    "application/json": components["schemas"]["AiCredentialOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -7290,7 +7290,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SessionListOut"];
+                    "application/json": components["schemas"]["AiSessionListOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -7340,7 +7340,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SessionIn"];
+                "application/json": components["schemas"]["AiSessionIn"];
             };
         };
         responses: {
@@ -7350,7 +7350,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["omniosint__api__routers__v1__ai__SessionOut"];
+                    "application/json": components["schemas"]["AiSessionOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -7417,7 +7417,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SessionDetailOut"];
+                    "application/json": components["schemas"]["AiSessionDetailOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -7475,7 +7475,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["omniosint__api__routers__v1__ai__SessionOut"];
+                    "application/json": components["schemas"]["AiSessionOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -7543,7 +7543,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PromotedOut"];
+                    "application/json": components["schemas"]["AiPromotedOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -7604,7 +7604,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlanDecisionIn"];
+                "application/json": components["schemas"]["AiPlanDecisionIn"];
             };
         };
         responses: {
@@ -7614,7 +7614,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SessionDetailOut"];
+                    "application/json": components["schemas"]["AiSessionDetailOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -7676,7 +7676,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ToolDecisionIn"];
+                "application/json": components["schemas"]["AiToolDecisionIn"];
             };
         };
         responses: {
@@ -7686,7 +7686,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ToolCallOut"];
+                    "application/json": components["schemas"]["AiToolCallOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -7753,7 +7753,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TranscriptOut"];
+                    "application/json": components["schemas"]["AiTranscriptOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -13430,7 +13430,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["omniosint__api__schemas__system__ProviderOut"];
+                    "application/json": components["schemas"]["ProviderOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -13484,7 +13484,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["omniosint__api__schemas__intel__CredentialOut"];
+                    "application/json": components["schemas"]["CredentialOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -13543,7 +13543,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["omniosint__api__schemas__intel__CredentialOut"];
+                    "application/json": components["schemas"]["CredentialOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */

@@ -30,6 +30,7 @@ export function user(overrides: Partial<UserOut> = {}): UserOut {
 }
 
 export const ADMIN_PERMISSIONS = [
+  "ai:use",
   "audit:read",
   "cases:create",
   "cases:delete",
