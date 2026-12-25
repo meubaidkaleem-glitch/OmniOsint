@@ -691,7 +691,7 @@ providers:
     auth: none
     docs_url: https://nominatim.org/release-docs/latest/api/Overview/
     phase: 9
-    status: planned
+    status: available
     modules: [geospatial]
     notes: >-
       The public instance has a strict usage policy (low request rate,

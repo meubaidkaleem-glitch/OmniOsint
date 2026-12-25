@@ -87,6 +87,9 @@ def indicator(text: str, wanted: IndicatorType | None = None) -> Indicator:
             display=text.lower(),
             entity_type=EntityType.DOCUMENT,
         )
+    if wanted is IndicatorType.QUESTION:
+        # Free text, as a place search sends it.
+        return Indicator(type=IndicatorType.QUESTION, value=text, display=text)
     result = classify(text)
     candidate = result.find(wanted) if wanted else result.best
     assert candidate is not None, text

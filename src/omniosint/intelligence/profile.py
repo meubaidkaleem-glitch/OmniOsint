@@ -1147,6 +1147,7 @@ def _register_builders() -> None:
     # Imported last: these builders use this module's building blocks.
     from omniosint.intelligence.exposure import exposure_sections
     from omniosint.intelligence.files import file_sections
+    from omniosint.intelligence.geo import geo_sections
     from omniosint.intelligence.software import software_sections
     from omniosint.intelligence.threat import threat_sections
     from omniosint.intelligence.vulnerability import vulnerability_sections
@@ -1156,6 +1157,7 @@ def _register_builders() -> None:
     BUILDERS["vulnerability"] = vulnerability_sections
     BUILDERS["software"] = software_sections
     BUILDERS["file"] = file_sections
+    BUILDERS["geospatial"] = geo_sections
 
 
 _register_builders()

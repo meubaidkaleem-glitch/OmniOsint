@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-12-25T14:30:24.262106Z",
+ "adapter": "nominatim",
+ "capability": "nominatim.search",
+ "input": "Eiffel Tower",
+ "type": "question",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://nominatim.openstreetmap.org/search?q=Eiffel+Tower&format=jsonv2&limit=10&addressdetails=1&accept-language=en",
+   "status": 200,
+   "content_type": "application/json; charset=utf-8",
+   "body_text": "[{\"place_id\":98616190,\"licence\":\"Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright\",\"osm_type\":\"way\",\"osm_id\":5013364,\"lat\":\"48.8582599\",\"lon\":\"2.2945006\",\"category\":\"man_made\",\"type\":\"tower\",\"place_rank\":30,\"importance\":0.6205937724353116,\"addresstype\":\"man_made\",\"name\":\"Eiffel Tower\",\"display_name\":\"Eiffel Tower, 5, Avenue Anatole France, Quartier du Gros-Caillou, 7th Arrondissement, Paris, Ile-de-France, Metropolitan France, 75007, France\",\"address\":{\"man_made\":\"Eiffel Tower\",\"house_number\":\"5\",\"road\":\"Avenue Anatole France\",\"quarter\":\"Quartier du Gros-Caillou\",\"suburb\":\"7th Arrondissement\",\"city_district\":\"Paris\",\"city\":\"Paris\",\"ISO3166-2-lvl6\":\"FR-75C\",\"state\":\"Ile-de-France\",\"ISO3166-2-lvl4\":\"FR-IDF\",\"region\":\"Metropolitan France\",\"postcode\":\"75007\",\"country\":\"France\",\"country_code\":\"fr\"},\"boundingbox\":[\"48.8574753\",\"48.8590453\",\"2.2933119\",\"2.2956897\"]}]"
+  }
+ ]
+}

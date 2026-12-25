@@ -271,6 +271,14 @@ async def test_modules_report_their_sources(
         "threat",
         "vulnerability",
         "software",
+        "file",
+        "geospatial",
+    }
+    # Analysing a file uses no provider; place names come from OpenStreetMap.
+    assert modules["file"]["providers"] == []
+    assert {item["provider_id"] for item in modules["geospatial"]["providers"]} >= {"nominatim"}
+    assert "nominatim.search" not in {
+        item["capability_id"] for item in modules["geospatial"]["providers"]
     }
     domain_sources = {
         item["capability_id"]: item["status"] for item in modules["domain"]["providers"]

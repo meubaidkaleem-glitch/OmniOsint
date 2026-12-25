@@ -145,6 +145,21 @@ files:
   # listed as visually similar: a lead to check, never an identification.
   similarity_max_distance: 8
 
+geo:
+  # Map tiles. Off by default: the tile server learns which areas you view.
+  # To turn them on, give a tile URL with {z}, {x} and {y}, for example a
+  # self-hosted server or https://tile.openstreetmap.org/{z}/{x}/{y}.png (light
+  # use only: https://operations.osmfoundation.org/policies/tiles/).
+  # Offline mode turns tiles off.
+  tile_url: null
+  tile_attribution: "© OpenStreetMap contributors"
+  tile_max_zoom: 19
+  # Place names for coordinates and place search (OpenStreetMap Nominatim).
+  # The public instance allows light use only; a self-hosted one can replace it.
+  nominatim_url: https://nominatim.openstreetmap.org
+  # How precise a place name is asked for: 14 is a neighbourhood, 18 a building.
+  reverse_zoom: 14
+
 cases:
   # A deleted investigation can be restored for this many days. Then the
   # housekeeping job purges it: its notes, findings, indicators, members and

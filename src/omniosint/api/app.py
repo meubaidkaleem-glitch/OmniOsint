@@ -25,6 +25,7 @@ from omniosint.api.routers.v1 import (
     dashboard,
     evidence,
     files,
+    geo,
     graph,
     intelligence,
     investigations,
@@ -200,6 +201,7 @@ def create_app(
     v1.include_router(graph.router)
     v1.include_router(topology.router)
     v1.include_router(files.router)
+    v1.include_router(geo.router)
     app.include_router(v1)
 
     if resolved_settings.server.serve_frontend:
@@ -231,6 +233,7 @@ def create_app(
     app.add_middleware(
         SecurityHeadersMiddleware,
         csp_exempt_prefixes=(DOCS_PATH,) if docs_enabled else (),
+        image_sources=geo.tile_sources(resolved_settings),
     )
     app.add_middleware(HostValidationMiddleware, allowed_hosts=server.allowed_hosts)
     app.add_middleware(RequestContextMiddleware, access_log=resolved_settings.logging.access_log)

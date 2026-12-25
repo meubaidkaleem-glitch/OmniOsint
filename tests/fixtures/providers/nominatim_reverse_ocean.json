@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-12-25T14:30:23.856978Z",
+ "adapter": "nominatim",
+ "capability": "nominatim.reverse",
+ "input": "0,-30",
+ "type": "coordinates",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://nominatim.openstreetmap.org/reverse?lat=0&lon=-30&format=jsonv2&zoom=14&addressdetails=1&accept-language=en",
+   "status": 200,
+   "content_type": "application/json; charset=utf-8",
+   "body_text": "{\"error\":\"Unable to geocode\"}"
+  }
+ ]
+}

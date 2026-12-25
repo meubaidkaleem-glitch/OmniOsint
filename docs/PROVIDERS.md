@@ -325,7 +325,7 @@ when the file was written; each entry is re-verified against official
 documentation when its adapter is built.
 
 <!-- BEGIN GENERATED: provider-catalogue -->
-90 entries: 41 available, 45 planned, 4 excluded.
+90 entries: 42 available, 44 planned, 4 excluded.
 
 ### Internet asset intelligence
 
@@ -429,7 +429,7 @@ documentation when its adapter is built.
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| [OpenStreetMap Nominatim](https://nominatim.org/release-docs/latest/api/Overview/) | Free | none | 9 | Planned | The public instance has a strict usage policy (low request rate, identifying user agent, no bulk use). Heavy use needs a self-hosted or commercial instance. |
+| [OpenStreetMap Nominatim](https://nominatim.org/release-docs/latest/api/Overview/) | Free | none | 9 | Available | The public instance has a strict usage policy (low request rate, identifying user agent, no bulk use). Heavy use needs a self-hosted or commercial instance. |
 | [Map tiles (configurable source)](https://operations.osmfoundation.org/policies/tiles/) | Free | none | 9 | Planned | The tile source is a setting. The public OpenStreetMap tile servers are not meant for heavy application use; attribution is always required. |
 
 ### Corporate records

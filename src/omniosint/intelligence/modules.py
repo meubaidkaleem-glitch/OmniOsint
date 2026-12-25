@@ -233,6 +233,26 @@ FILES = Module(
     evidence_kinds=frozenset({"file.analysis"}),
 )
 
+GEOSPATIAL = Module(
+    key="geospatial",
+    title="Location",
+    section="geospatial",
+    entity_types=(EntityType.GEOGRAPHIC_LOCATION,),
+    indicator_types=(IndicatorType.COORDINATES,),
+    summary=(
+        "What is at a pair of coordinates (OpenStreetMap), and the submitted files that "
+        "state this location."
+    ),
+    caveats=(
+        "A place name says what is at a point, not who was there or when.",
+        "Coordinates in a file are the file's own claim: they can be edited or wrong, and "
+        "are not proof that anyone was there.",
+        "Nothing is tracked live: locations come from evidence already collected.",
+    ),
+    provider_categories=frozenset({"geospatial"}),
+    evidence_kinds=frozenset({"geo.place", "location.embedded"}),
+)
+
 # The first module serving an entity type is its main one; EXPOSURE and THREAT
 # come after DOMAIN and IP so their profiles stay the default.
 MODULES: tuple[Module, ...] = (
@@ -247,6 +267,7 @@ MODULES: tuple[Module, ...] = (
     VULNERABILITY,
     SOFTWARE,
     FILES,
+    GEOSPATIAL,
 )
 
 

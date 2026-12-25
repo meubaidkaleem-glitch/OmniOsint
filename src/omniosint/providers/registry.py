@@ -35,6 +35,7 @@ from omniosint.providers.internetdb import InternetDbProvider
 from omniosint.providers.kev import KevProvider
 from omniosint.providers.netlas import NetlasProvider
 from omniosint.providers.nmap import NmapProvider
+from omniosint.providers.nominatim import NominatimProvider
 from omniosint.providers.nvd import NvdProvider
 from omniosint.providers.onyphe import OnypheProvider
 from omniosint.providers.osv import OsvProvider
@@ -90,6 +91,8 @@ BUILTIN_ADAPTERS: tuple[type[IntelligenceProvider], ...] = (
     # Authorised internal discovery (Phase 8): active, scope-gated, approved per job.
     NmapProvider,
     SnmpProvider,
+    # Place names (Phase 9)
+    NominatimProvider,
 )
 
 STATUS_MESSAGES = {
@@ -192,7 +195,7 @@ class ProviderRegistry:
             )
             for adapter in self._adapters.values()
             for capability in adapter.metadata.capabilities
-            if indicator_type in capability.accepts
+            if indicator_type in capability.accepts and not capability.on_request
         ]
         return sorted(
             options,

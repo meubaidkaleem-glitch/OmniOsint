@@ -18,9 +18,18 @@ import ipaddress
 from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from pydantic.fields import FieldInfo
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
@@ -235,6 +244,55 @@ class FileSettings(_Section):
     similarity_max_distance: int = Field(default=8, ge=0, le=20)
 
 
+class GeoSettings(_Section):
+    """Maps and place names (Phase 9)."""
+
+    # Map tiles are fetched by the browser from this server, which then learns
+    # which areas are viewed. Off (null) by default; offline mode turns them off.
+    # Example: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+    tile_url: str | None = Field(default=None, max_length=512)
+    tile_attribution: str = Field(
+        default="© OpenStreetMap contributors", min_length=1, max_length=300
+    )
+    tile_max_zoom: int = Field(default=19, ge=1, le=22)
+    # Place names for coordinates, and place search. A self-hosted instance can
+    # replace the public one, whose usage policy allows only light use.
+    nominatim_url: str = Field(default="https://nominatim.openstreetmap.org", max_length=512)
+    # How precise a place name is asked for: 14 is a neighbourhood, 18 a building.
+    reverse_zoom: int = Field(default=14, ge=3, le=18)
+
+    @field_validator("tile_url")
+    @classmethod
+    def _tile_url(cls, value: str | None) -> str | None:
+        if value in (None, ""):
+            return None
+        parsed = urlsplit(value)
+        local = parsed.hostname in ("localhost", "127.0.0.1", "::1")
+        if parsed.scheme != "https" and not (parsed.scheme == "http" and local):
+            raise ValueError("the tile URL must use https (or http on this computer)")
+        if not parsed.hostname or not all(part in value for part in ("{z}", "{x}", "{y}")):
+            raise ValueError("the tile URL needs a host and the {z}, {x} and {y} placeholders")
+        return value
+
+    @field_validator("nominatim_url")
+    @classmethod
+    def _nominatim_url(cls, value: str) -> str:
+        parsed = urlsplit(value)
+        if parsed.scheme not in ("https", "http") or not parsed.hostname:
+            raise ValueError("the Nominatim URL must be an http(s) URL")
+        return value.rstrip("/")
+
+    def tile_origin(self) -> str | None:
+        """The origin tiles come from, for the content security policy
+        (``{s}`` subdomains become a wildcard)."""
+        if self.tile_url is None:
+            return None
+        parsed = urlsplit(self.tile_url.replace("{s}.", "SUBDOMAIN."))
+        host = (parsed.hostname or "").replace("subdomain.", "*.")
+        port = f":{parsed.port}" if parsed.port else ""
+        return f"{parsed.scheme}://{host}{port}"
+
+
 class _MappingSource(PydanticBaseSettingsSource):
     """Feeds an already-loaded mapping into the settings pipeline."""
 
@@ -269,6 +327,7 @@ class Settings(BaseSettings):
     dns: DnsSettings = Field(default_factory=DnsSettings)
     discovery: DiscoverySettings = Field(default_factory=DiscoverySettings)
     files: FileSettings = Field(default_factory=FileSettings)
+    geo: GeoSettings = Field(default_factory=GeoSettings)
     cases: CaseSettings = Field(default_factory=CaseSettings)
 
     @classmethod

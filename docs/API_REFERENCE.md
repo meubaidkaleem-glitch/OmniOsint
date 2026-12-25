@@ -1313,6 +1313,48 @@ Requires permission: `evidence:read`
 
 Responses: `200` `FileOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
+## geospatial
+
+### `GET /api/v1/geo/settings`
+
+**Map tiles and place search here**
+
+Requires permission: `evidence:read`
+
+Responses: `200` `GeoSettingsOut`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/geo/points`
+
+**Locations in the evidence**
+
+Coordinates written into submitted images, IP geolocation estimates and place names looked up for coordinates, each with how approximate it is and a link to its evidence. Only evidence the caller may see is included.
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `investigation_id` | query | no |  |
+| `layer` | query | no |  |
+| `since` | query | no |  |
+| `until` | query | no |  |
+| `limit` | query | no |  |
+
+Responses: `200` `MapPointsOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/geo/search`
+
+**Find a place**
+
+Sends the text to OpenStreetMap Nominatim and returns matching places, to move the map. Results are not evidence and are not stored, apart from a day's cache. Send a search only when the analyst submits one (the public instance forbids searching as the user types).
+
+Requires permission: `collection:run`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `q` | query | yes |  |
+
+Responses: `200` `PlaceSearchOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `409` `ErrorResponse`
+
 ## graph
 
 ### `GET /api/v1/graph/relation-types`

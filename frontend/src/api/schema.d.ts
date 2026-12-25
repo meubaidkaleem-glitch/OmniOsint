@@ -615,6 +615,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/geo/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Locations in the evidence
+         * @description Coordinates written into submitted images, IP geolocation estimates and place names looked up for coordinates, each with how approximate it is and a link to its evidence. Only evidence the caller may see is included.
+         */
+        get: operations["points_api_v1_geo_points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find a place
+         * @description Sends the text to OpenStreetMap Nominatim and returns matching places, to move the map. Results are not evidence and are not stored, apart from a day's cache. Send a search only when the analyst submits one (the public instance forbids searching as the user types).
+         */
+        get: operations["search_api_v1_geo_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Map tiles and place search here */
+        get: operations["geo_settings_api_v1_geo_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/graph/entities/{entity_id}": {
         parameters: {
             query?: never;
@@ -3442,6 +3499,18 @@ export interface components {
             /** Vulnerability */
             vulnerability?: string | null;
         };
+        /** GeoSettingsOut */
+        GeoSettingsOut: {
+            /** Layers */
+            layers: string[];
+            /** Notes */
+            notes: string[];
+            /** Place Search */
+            place_search: boolean;
+            /** Place Search Note */
+            place_search_note: string;
+            tiles: components["schemas"]["TilesOut"];
+        };
         /** GraphEdgeOut */
         GraphEdgeOut: {
             /**
@@ -3926,6 +3995,65 @@ export interface components {
             token_type?: "bearer" | null;
             user: components["schemas"]["UserOut"];
         };
+        /** MapPointOut */
+        MapPointOut: {
+            /** Caveat */
+            caveat: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Id
+             * Format: uuid
+             * @description The evidence the point comes from.
+             */
+            id: string;
+            /** Investigation Id */
+            investigation_id: string | null;
+            /** Label */
+            label: string;
+            /** Latitude */
+            latitude: number;
+            /**
+             * Layer
+             * @enum {string}
+             */
+            layer: "stated_in_file" | "ip_estimate" | "place";
+            /** Longitude */
+            longitude: number;
+            /** Precision */
+            precision: string;
+            /**
+             * Radius M
+             * @description How approximate the point is; null if unstated.
+             */
+            radius_m: number | null;
+            /** Source */
+            source: string;
+            /** Subject */
+            subject: string;
+            /** Time */
+            time: string | null;
+            /** Time Basis */
+            time_basis: string;
+        };
+        /** MapPointsOut */
+        MapPointsOut: {
+            /** Items */
+            items: components["schemas"]["MapPointOut"][];
+            /** Notes */
+            notes: string[];
+            /** Truncated */
+            truncated: boolean;
+        };
         /** MemberIn */
         MemberIn: {
             /**
@@ -4236,6 +4364,35 @@ export interface components {
             number: number;
             /** Title */
             title: string;
+        };
+        /** PlaceOut */
+        PlaceOut: {
+            /**
+             * Bounding Box
+             * @description [south, north, west, east]
+             */
+            bounding_box: number[] | null;
+            /** Category */
+            category: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Name */
+            name: string | null;
+            /** Type */
+            type: string | null;
+        };
+        /** PlaceSearchOut */
+        PlaceSearchOut: {
+            /** Attribution */
+            attribution: string;
+            /** Cached */
+            cached: boolean;
+            /** Items */
+            items: components["schemas"]["PlaceOut"][];
         };
         /** PlanIndicatorOut */
         PlanIndicatorOut: {
@@ -5438,6 +5595,19 @@ export interface components {
             columns: components["schemas"]["ColumnOut"][];
             /** Rows */
             rows: components["schemas"]["RowOut"][];
+        };
+        /** TilesOut */
+        TilesOut: {
+            /** Attribution */
+            attribution: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Max Zoom */
+            max_zoom: number;
+            /** Note */
+            note: string;
+            /** Url */
+            url: string | null;
         };
         /** TimelineItemOut */
         TimelineItemOut: {
@@ -7761,6 +7931,164 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    points_api_v1_geo_points_get: {
+        parameters: {
+            query?: {
+                investigation_id?: string | null;
+                layer?: ("stated_in_file" | "ip_estimate" | "place")[] | null;
+                since?: string | null;
+                until?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapPointsOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_geo_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceSearchOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    geo_settings_api_v1_geo_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeoSettingsOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

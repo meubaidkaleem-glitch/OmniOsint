@@ -33,7 +33,7 @@ from omniosint.providers.errors import (
     ResponseTooLarge,
 )
 
-USER_AGENT = f"OmniOSINT/{__version__}"
+USER_AGENT = f"OmniOSINT/{__version__} (self-hosted OSINT platform)"
 DEFAULT_MAX_BYTES = 10 * 1024 * 1024
 _ALLOWED_SCHEMES = frozenset({"http", "https"})
 

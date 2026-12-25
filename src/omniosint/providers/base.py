@@ -94,6 +94,9 @@ class Capability:
     # The ports an active capability contacts unless a "ports" option narrows
     # them; the scope must permit every one (Phase 8).
     ports: tuple[int, ...] = ()
+    # Run only when asked for by name (a place search on the map), never
+    # offered in collection plans.
+    on_request: bool = False
 
     @property
     def active(self) -> bool:
