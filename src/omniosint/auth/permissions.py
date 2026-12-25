@@ -36,6 +36,7 @@ class Permission(StrEnum):
     EVIDENCE_REVIEW = "evidence:review"
     ENTITIES_RESOLVE = "entities:resolve"
     SOURCES_ASSESS = "sources:assess"
+    AI_USE = "ai:use"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -77,6 +78,10 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
         "Propose, merge and unmerge entities that are the same thing (affects every case)."
     ),
     Permission.SOURCES_ASSESS: "Assess how reliable an evidence source is.",
+    Permission.AI_USE: (
+        "Start AI investigation sessions in cases you can change, approve or reject their "
+        "plans and tool calls, and promote their verified findings."
+    ),
 }
 
 
@@ -114,6 +119,7 @@ BUILTIN_ROLES: tuple[RoleDefinition, ...] = (
                 Permission.SCOPES_READ,
                 Permission.CASES_READ,
                 Permission.CASES_CREATE,
+                Permission.AI_USE,
             }
         ),
     ),

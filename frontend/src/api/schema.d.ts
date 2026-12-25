@@ -121,6 +121,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/cases/{case_id}/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A case's consent to the cloud model */
+        get: operations["get_consent_api_v1_ai_cases__case_id__consent_get"];
+        /**
+         * Consent to sending a case's data to the cloud model
+         * @description Only the case's owner can consent. Sessions of the case may then send the case's evidence, as the agents' tools return it, to the cloud model, as described in the data note. Local-only mode must also be off and a key stored.
+         */
+        put: operations["grant_consent_api_v1_ai_cases__case_id__consent_put"];
+        post?: never;
+        /**
+         * Withdraw a case's consent to the cloud model
+         * @description Queued and waiting cloud sessions of the case are cancelled; running ones stop before their next model call.
+         */
+        delete: operations["revoke_consent_api_v1_ai_cases__case_id__consent_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/credentials/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Store a model credential
+         * @description Stores the key in the protected secret store (Windows DPAPI on Windows). The value is never returned, logged or audited. Storing the cloud key does not turn off local-only mode and does not give any case consent.
+         */
+        put: operations["set_credential_api_v1_ai_credentials__name__put"];
+        post?: never;
+        /** Remove a model credential */
+        delete: operations["delete_credential_api_v1_ai_credentials__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AI sessions */
+        get: operations["list_sessions_api_v1_ai_sessions_get"];
+        put?: never;
+        /**
+         * Start an AI investigation session
+         * @description Queues a session for the worker. The lead agent reads the case and proposes a plan, which waits for approval before anything runs.
+         */
+        post: operations["start_session_api_v1_ai_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An AI session: plan, steps, tool calls and report */
+        get: operations["get_session_api_v1_ai_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/sessions/{session_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a session */
+        post: operations["cancel_session_api_v1_ai_sessions__session_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/sessions/{session_id}/findings/{index}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a supported finding a candidate finding of the case
+         * @description Attaches the evidence the finding cites to the case and creates a candidate finding for an analyst to review. Unsupported claims and findings of simulated sessions cannot be promoted.
+         */
+        post: operations["promote_finding_api_v1_ai_sessions__session_id__findings__index__promote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/sessions/{session_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject the plan */
+        post: operations["decide_plan_api_v1_ai_sessions__session_id__plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/sessions/{session_id}/tool-calls/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or deny a proposed tool call
+         * @description The approver needs the tool's own permission too: approving a collection needs collection:run.
+         */
+        post: operations["decide_tool_call_api_v1_ai_sessions__session_id__tool_calls__call_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/sessions/{session_id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the agents and the model said */
+        get: operations["transcript_api_v1_ai_sessions__session_id__transcript_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Model providers, limits and tools
+         * @description Which model providers can be used, whether local-only mode is on, and the tools the agents may call with the permission each needs.
+         */
+        get: operations["ai_status_api_v1_ai_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/change-password": {
         parameters: {
             query?: never;
@@ -2221,7 +2416,7 @@ export interface components {
             /** Circuit */
             circuit: string;
             /** Credentials */
-            credentials: components["schemas"]["CredentialOut"][];
+            credentials: components["schemas"]["omniosint__api__schemas__intel__CredentialOut"][];
             /** Description */
             description: string;
             /** Id */
@@ -2259,6 +2454,28 @@ export interface components {
             verified_live: boolean;
             /** Version */
             version: string;
+        };
+        /** AiStatusOut */
+        AiStatusOut: {
+            /** Credentials */
+            credentials: components["schemas"]["omniosint__api__routers__v1__ai__CredentialOut"][];
+            /** Enabled */
+            enabled: boolean;
+            /** Limits */
+            limits: {
+                [key: string]: number;
+            };
+            /**
+             * Local Only
+             * @description When true, nothing is ever sent to a cloud model.
+             */
+            local_only: boolean;
+            /** Providers */
+            providers: components["schemas"]["omniosint__api__routers__v1__ai__ProviderOut"][];
+            /** Simulated */
+            simulated: boolean;
+            /** Tools */
+            tools: components["schemas"]["ToolInfoOut"][];
         };
         /** AliasOut */
         AliasOut: {
@@ -2822,6 +3039,55 @@ export interface components {
             /** Computed */
             computed: components["schemas"]["AssessmentOut"][];
         };
+        /** ConsentIn */
+        ConsentIn: {
+            /**
+             * Acknowledged
+             * @description The case owner read the provider's data note and agrees to it.
+             */
+            acknowledged: boolean;
+            /**
+             * Provider
+             * @default anthropic
+             * @constant
+             */
+            provider: "anthropic";
+        };
+        /** ConsentOut */
+        ConsentOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /** Granted By */
+            granted_by: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Provider */
+            provider: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Revoked By */
+            revoked_by: string | null;
+            /**
+             * Terms
+             * @description The data note shown when consent was given.
+             */
+            terms: string;
+        };
+        /** ConsentsOut */
+        ConsentsOut: {
+            /** Data Note */
+            data_note: string;
+            /** Items */
+            items: components["schemas"]["ConsentOut"][];
+        };
         /** CountsOut */
         CountsOut: {
             /** Evidence */
@@ -2865,19 +3131,13 @@ export interface components {
              */
             status: "collected" | "not_collected" | "unavailable";
         };
-        /**
-         * CredentialOut
-         * @description A credential an adapter uses. The value is never returned.
-         */
-        CredentialOut: {
-            /** Configured */
-            configured: boolean;
-            /** Help */
-            help?: string | null;
-            /** Name */
-            name: string;
-            /** Required */
-            required: boolean;
+        /** CredentialIn */
+        CredentialIn: {
+            /**
+             * Value
+             * @description The key. Stored in the protected secret store; never returned.
+             */
+            value: string;
         };
         /** CredentialSet */
         CredentialSet: {
@@ -4394,6 +4654,18 @@ export interface components {
             /** Items */
             items: components["schemas"]["PlaceOut"][];
         };
+        /** PlanDecisionIn */
+        PlanDecisionIn: {
+            /** Approve */
+            approve: boolean;
+            /** Note */
+            note?: string | null;
+            /**
+             * Steps
+             * @description The steps to run; all of them when omitted.
+             */
+            steps?: number[] | null;
+        };
         /** PlanIndicatorOut */
         PlanIndicatorOut: {
             /** Display */
@@ -4570,6 +4842,14 @@ export interface components {
              */
             simulated_left_out: number;
         };
+        /** PromotedOut */
+        PromotedOut: {
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+        };
         /** ProposeIn */
         ProposeIn: {
             /**
@@ -4602,39 +4882,7 @@ export interface components {
             categories: components["schemas"]["CategoryOut"][];
             counts: components["schemas"]["ProviderCounts"];
             /** Items */
-            items: components["schemas"]["ProviderOut"][];
-        };
-        /** ProviderOut */
-        ProviderOut: {
-            /** Access */
-            access: string;
-            /** Access Label */
-            access_label: string;
-            /** Auth */
-            auth: string;
-            /** Category */
-            category: string;
-            /** Category Label */
-            category_label: string;
-            /** Docs Url */
-            docs_url: string;
-            /** Id */
-            id: string;
-            /** Modules */
-            modules: string[];
-            /** Name */
-            name: string;
-            /** Notes */
-            notes: string;
-            /** Phase */
-            phase: number;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "planned" | "available" | "excluded";
-            /** Status Message */
-            status_message: string;
+            items: components["schemas"]["omniosint__api__schemas__system__ProviderOut"][];
         };
         /**
          * ProviderQuotaOut
@@ -4976,6 +5224,36 @@ export interface components {
             /** Evidence Ids */
             evidence_ids: string[];
         };
+        /** RunOut */
+        RunOut: {
+            /** Agent */
+            agent: string;
+            /** Error */
+            error: string | null;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Objective */
+            objective: string;
+            /** Seq */
+            seq: number;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+            /** Summary */
+            summary: string | null;
+            /** Usage */
+            usage: {
+                [key: string]: unknown;
+            };
+        };
         /** RuntimeInfo */
         RuntimeInfo: {
             /** Pid */
@@ -5301,6 +5579,89 @@ export interface components {
             /** Port */
             port: number;
         };
+        /** SessionDetailOut */
+        SessionDetailOut: {
+            /** Cancel Requested */
+            cancel_requested: boolean;
+            /** Case Ref */
+            case_ref: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "local" | "cloud" | "simulated";
+            /** Model */
+            model: string;
+            /** Objective */
+            objective: string;
+            /** Plan */
+            plan: {
+                [key: string]: unknown;
+            } | null;
+            /** Plan Decided At */
+            plan_decided_at: string | null;
+            /** Plan Decided By */
+            plan_decided_by: string | null;
+            /** Provider */
+            provider: string;
+            /** Report */
+            report: {
+                [key: string]: unknown;
+            } | null;
+            /** Runs */
+            runs: components["schemas"]["RunOut"][];
+            /** Stage */
+            stage: string;
+            /** Status */
+            status: string;
+            /** Status Message */
+            status_message: string | null;
+            /** Tool Calls */
+            tool_calls: components["schemas"]["ToolCallOut"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            usage: components["schemas"]["UsageOut"];
+        };
+        /** SessionIn */
+        SessionIn: {
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /** Objective */
+            objective: string;
+            /**
+             * Provider
+             * @default local
+             * @enum {string}
+             */
+            provider: "local" | "anthropic" | "simulated";
+        };
         /** SessionInfo */
         SessionInfo: {
             /** Auth Method */
@@ -5319,40 +5680,12 @@ export interface components {
         /** SessionList */
         SessionList: {
             /** Items */
-            items: components["schemas"]["SessionOut"][];
+            items: components["schemas"]["omniosint__api__schemas__auth__SessionOut"][];
         };
-        /** SessionOut */
-        SessionOut: {
-            /** Auth Method */
-            auth_method: string;
-            /** Client Type */
-            client_type: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Current */
-            current: boolean;
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Ip Address */
-            ip_address: string | null;
-            /**
-             * Last Seen At
-             * Format: date-time
-             */
-            last_seen_at: string;
-            /** User Agent */
-            user_agent: string | null;
+        /** SessionListOut */
+        SessionListOut: {
+            /** Items */
+            items: components["schemas"]["omniosint__api__routers__v1__ai__SessionOut"][];
         };
         /** SetupRequest */
         SetupRequest: {
@@ -5637,6 +5970,69 @@ export interface components {
             /** Items */
             items: components["schemas"]["TimelineItemOut"][];
         };
+        /** ToolCallOut */
+        ToolCallOut: {
+            /**
+             * Agent Run Id
+             * Format: uuid
+             */
+            agent_run_id: string;
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Error */
+            is_error: boolean | null;
+            /** Needs Approval */
+            needs_approval: boolean;
+            /**
+             * Result
+             * @description What the tool returned (sensitive values masked).
+             */
+            result: unknown;
+            /** Status */
+            status: string;
+            /** Tool */
+            tool: string;
+        };
+        /** ToolDecisionIn */
+        ToolDecisionIn: {
+            /** Approve */
+            approve: boolean;
+            /** Note */
+            note?: string | null;
+        };
+        /** ToolInfoOut */
+        ToolInfoOut: {
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Needs Approval */
+            needs_approval: boolean;
+            /** Permission */
+            permission: string;
+        };
         /** TopologyOut */
         TopologyOut: {
             graph: components["schemas"]["GraphOut"];
@@ -5649,6 +6045,52 @@ export interface components {
             };
             /** Zones */
             zones: components["schemas"]["ZoneOut"][];
+        };
+        /** TranscriptBlockOut */
+        TranscriptBlockOut: {
+            /** Input */
+            input?: {
+                [key: string]: unknown;
+            } | null;
+            /** Is Error */
+            is_error?: boolean | null;
+            /** Text */
+            text?: string | null;
+            /** Tool */
+            tool?: string | null;
+            /** Tool Use Id */
+            tool_use_id?: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "text" | "tool_use" | "tool_result";
+        };
+        /** TranscriptMessageOut */
+        TranscriptMessageOut: {
+            /**
+             * Agent Run Id
+             * Format: uuid
+             */
+            agent_run_id: string;
+            /** Blocks */
+            blocks: components["schemas"]["TranscriptBlockOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Role */
+            role: string;
+            /** Seq */
+            seq: number;
+        };
+        /** TranscriptOut */
+        TranscriptOut: {
+            /** Items */
+            items: components["schemas"]["TranscriptMessageOut"][];
+            /** Note */
+            note: string;
         };
         /** UnmergeIn */
         UnmergeIn: {
@@ -5664,6 +6106,26 @@ export interface components {
             id: string;
             /** Merged Into Id */
             merged_into_id: string | null;
+        };
+        /** UsageOut */
+        UsageOut: {
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Cache Write Tokens */
+            cache_write_tokens: number;
+            /**
+             * Cost Estimate
+             * @description US dollars from the configured price table; null without a price.
+             */
+            cost_estimate: number | null;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Model Calls */
+            model_calls: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Tool Calls */
+            tool_calls: number;
         };
         /** UserCreate */
         UserCreate: {
@@ -5798,6 +6260,175 @@ export interface components {
             label: string;
             /** Nodes */
             nodes: number;
+        };
+        /** CredentialOut */
+        omniosint__api__routers__v1__ai__CredentialOut: {
+            /** Configured */
+            configured: boolean;
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+        };
+        /** ProviderOut */
+        omniosint__api__routers__v1__ai__ProviderOut: {
+            /** Configured */
+            configured: boolean;
+            /**
+             * Data Note
+             * @description What happens to data sent to this provider.
+             */
+            data_note: string;
+            /** Detail */
+            detail: string;
+            /** Extra */
+            extra: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cloud" | "local" | "simulated";
+            /** Model */
+            model: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @description configured, not_configured, unreachable or blocked.
+             */
+            status: string;
+        };
+        /** SessionOut */
+        omniosint__api__routers__v1__ai__SessionOut: {
+            /** Cancel Requested */
+            cancel_requested: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "local" | "cloud" | "simulated";
+            /** Model */
+            model: string;
+            /** Objective */
+            objective: string;
+            /** Provider */
+            provider: string;
+            /** Stage */
+            stage: string;
+            /** Status */
+            status: string;
+            /** Status Message */
+            status_message: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            usage: components["schemas"]["UsageOut"];
+        };
+        /** SessionOut */
+        omniosint__api__schemas__auth__SessionOut: {
+            /** Auth Method */
+            auth_method: string;
+            /** Client Type */
+            client_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Current */
+            current: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ip Address */
+            ip_address: string | null;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** User Agent */
+            user_agent: string | null;
+        };
+        /**
+         * CredentialOut
+         * @description A credential an adapter uses. The value is never returned.
+         */
+        omniosint__api__schemas__intel__CredentialOut: {
+            /** Configured */
+            configured: boolean;
+            /** Help */
+            help?: string | null;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+        };
+        /** ProviderOut */
+        omniosint__api__schemas__system__ProviderOut: {
+            /** Access */
+            access: string;
+            /** Access Label */
+            access_label: string;
+            /** Auth */
+            auth: string;
+            /** Category */
+            category: string;
+            /** Category Label */
+            category_label: string;
+            /** Docs Url */
+            docs_url: string;
+            /** Id */
+            id: string;
+            /** Modules */
+            modules: string[];
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string;
+            /** Phase */
+            phase: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "available" | "excluded";
+            /** Status Message */
+            status_message: string;
         };
     };
     responses: never;
@@ -6330,6 +6961,873 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_consent_api_v1_ai_cases__case_id__consent_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentsOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grant_consent_api_v1_ai_cases__case_id__consent_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_consent_api_v1_ai_cases__case_id__consent_delete: {
+        parameters: {
+            query?: {
+                provider?: "anthropic";
+            };
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_credential_api_v1_ai_credentials__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["omniosint__api__routers__v1__ai__CredentialOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_credential_api_v1_ai_credentials__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["omniosint__api__routers__v1__ai__CredentialOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sessions_api_v1_ai_sessions_get: {
+        parameters: {
+            query?: {
+                investigation_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionListOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_session_api_v1_ai_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["omniosint__api__routers__v1__ai__SessionOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_session_api_v1_ai_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionDetailOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_session_api_v1_ai_sessions__session_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["omniosint__api__routers__v1__ai__SessionOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    promote_finding_api_v1_ai_sessions__session_id__findings__index__promote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotedOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_plan_api_v1_ai_sessions__session_id__plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionDetailOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_tool_call_api_v1_ai_sessions__session_id__tool_calls__call_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolCallOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transcript_api_v1_ai_sessions__session_id__transcript_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ai_status_api_v1_ai_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStatusOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -11932,7 +13430,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProviderOut"];
+                    "application/json": components["schemas"]["omniosint__api__schemas__system__ProviderOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -11986,7 +13484,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CredentialOut"];
+                    "application/json": components["schemas"]["omniosint__api__schemas__intel__CredentialOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -12045,7 +13543,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CredentialOut"];
+                    "application/json": components["schemas"]["omniosint__api__schemas__intel__CredentialOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */

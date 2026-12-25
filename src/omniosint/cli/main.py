@@ -19,6 +19,7 @@ from rich.table import Table
 
 from omniosint import __version__
 from omniosint.cli import (
+    ai_commands,
     backup_commands,
     case_commands,
     collection_commands,
@@ -79,6 +80,7 @@ software_commands.register(app)
 graph_commands.register(app)
 topology_commands.register(app)
 file_commands.register(app)
+ai_commands.register(app)
 
 
 def _version_callback(value: bool) -> None:

@@ -1,6 +1,7 @@
 """Background worker process.
 
-Keeps a heartbeat, runs the collection job queue and housekeeping. The
+Keeps a heartbeat, runs the collection job queue, AI investigation sessions
+and housekeeping. The
 monitoring scheduler and report rendering join the same process in later
 phases.
 """
@@ -14,6 +15,7 @@ import signal
 from datetime import timedelta
 
 from omniosint import __version__
+from omniosint.ai.runner import AiRunner
 from omniosint.cases.service import purge_due_cases
 from omniosint.collection.executor import Collector
 from omniosint.collection.runtime import IntelRuntime
@@ -75,11 +77,14 @@ class Worker:
         loop = asyncio.get_running_loop()
         next_housekeeping = loop.time()
         collecting: asyncio.Task[None] | None = None
+        investigating: asyncio.Task[None] | None = None
         try:
             self._intel = await IntelRuntime.build(self._settings, self._paths, self._db)
             collector = Collector(self._db, self._settings, self._intel.manager, self._intel.store)
             collecting = asyncio.create_task(collector.run_forever(stop))
             log.info("worker.collecting", worker=collector.owner)
+            runner = AiRunner(self._db, self._intel, self._settings, owner=collector.owner)
+            investigating = asyncio.create_task(runner.run_forever(stop))
         except Exception as exc:
             log.error("worker.collection_unavailable", error=type(exc).__name__)
         try:
@@ -95,9 +100,10 @@ class Worker:
                     continue
         finally:
             stop.set()
-            if collecting is not None:
-                with contextlib.suppress(Exception):
-                    await collecting
+            for task in (collecting, investigating):
+                if task is not None:
+                    with contextlib.suppress(Exception):
+                        await task
             if self._intel is not None:
                 await self._intel.aclose()
             await self.heartbeat.stop()

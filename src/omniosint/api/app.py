@@ -20,6 +20,7 @@ from omniosint.api.middleware import (
 )
 from omniosint.api.routers.v1 import (
     admin,
+    ai,
     auth,
     collection,
     dashboard,
@@ -202,6 +203,7 @@ def create_app(
     v1.include_router(topology.router)
     v1.include_router(files.router)
     v1.include_router(geo.router)
+    v1.include_router(ai.router)
     app.include_router(v1)
 
     if resolved_settings.server.serve_frontend:

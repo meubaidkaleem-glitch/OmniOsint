@@ -351,7 +351,7 @@ Requires a signed-in user.
 |---|---|---|---|
 | `provider_id` | path | yes |  |
 
-Responses: `200` `ProviderOut`, `401` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `omniosint__api__schemas__system__ProviderOut`, `401` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `PUT /api/v1/providers/{provider_id}/credentials/{name}`
 
@@ -368,7 +368,7 @@ Requires permission: `system:manage`
 
 Request body: `CredentialSet`
 
-Responses: `200` `CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `omniosint__api__schemas__intel__CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `DELETE /api/v1/providers/{provider_id}/credentials/{name}`
 
@@ -383,7 +383,7 @@ Requires permission: `system:manage`
 | `provider_id` | path | yes |  |
 | `name` | path | yes |  |
 
-Responses: `200` `CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `omniosint__api__schemas__intel__CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ## intelligence
 
@@ -1012,6 +1012,196 @@ Requires permission: `cases:read`
 | `include_raw` | query | no |  |
 
 Responses: `200`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+## ai
+
+### `GET /api/v1/ai/status`
+
+**Model providers, limits and tools**
+
+Which model providers can be used, whether local-only mode is on, and the tools the agents may call with the permission each needs.
+
+Requires permission: `cases:read`
+
+Responses: `200` `AiStatusOut`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `PUT /api/v1/ai/credentials/{name}`
+
+**Store a model credential**
+
+Stores the key in the protected secret store (Windows DPAPI on Windows). The value is never returned, logged or audited. Storing the cloud key does not turn off local-only mode and does not give any case consent.
+
+Requires permission: `system:manage`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `name` | path | yes |  |
+
+Request body: `CredentialIn`
+
+Responses: `200` `omniosint__api__routers__v1__ai__CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `DELETE /api/v1/ai/credentials/{name}`
+
+**Remove a model credential**
+
+Requires permission: `system:manage`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `name` | path | yes |  |
+
+Responses: `200` `omniosint__api__routers__v1__ai__CredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/ai/cases/{case_id}/consent`
+
+**A case's consent to the cloud model**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case_id` | path | yes |  |
+
+Responses: `200` `ConsentsOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `PUT /api/v1/ai/cases/{case_id}/consent`
+
+**Consent to sending a case's data to the cloud model**
+
+Only the case's owner can consent. Sessions of the case may then send the case's evidence, as the agents' tools return it, to the cloud model, as described in the data note. Local-only mode must also be off and a key stored.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case_id` | path | yes |  |
+
+Request body: `ConsentIn`
+
+Responses: `201` `ConsentOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `DELETE /api/v1/ai/cases/{case_id}/consent`
+
+**Withdraw a case's consent to the cloud model**
+
+Queued and waiting cloud sessions of the case are cancelled; running ones stop before their next model call.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case_id` | path | yes |  |
+| `provider` | query | no |  |
+
+Responses: `204`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/ai/sessions`
+
+**Start an AI investigation session**
+
+Queues a session for the worker. The lead agent reads the case and proposes a plan, which waits for approval before anything runs.
+
+Requires permission: `ai:use`
+
+Request body: `SessionIn`
+
+Responses: `201` `omniosint__api__routers__v1__ai__SessionOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/ai/sessions`
+
+**AI sessions**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `investigation_id` | query | no |  |
+| `limit` | query | no |  |
+
+Responses: `200` `SessionListOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/ai/sessions/{session_id}`
+
+**An AI session: plan, steps, tool calls and report**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `session_id` | path | yes |  |
+
+Responses: `200` `SessionDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/ai/sessions/{session_id}/transcript`
+
+**What the agents and the model said**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `session_id` | path | yes |  |
+
+Responses: `200` `TranscriptOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/ai/sessions/{session_id}/plan`
+
+**Approve or reject the plan**
+
+Requires permission: `ai:use`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `session_id` | path | yes |  |
+
+Request body: `PlanDecisionIn`
+
+Responses: `200` `SessionDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/ai/sessions/{session_id}/tool-calls/{call_id}`
+
+**Approve or deny a proposed tool call**
+
+The approver needs the tool's own permission too: approving a collection needs collection:run.
+
+Requires permission: `ai:use`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `session_id` | path | yes |  |
+| `call_id` | path | yes |  |
+
+Request body: `ToolDecisionIn`
+
+Responses: `200` `ToolCallOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/ai/sessions/{session_id}/cancel`
+
+**Cancel a session**
+
+Requires permission: `ai:use`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `session_id` | path | yes |  |
+
+Responses: `200` `omniosint__api__routers__v1__ai__SessionOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/ai/sessions/{session_id}/findings/{index}/promote`
+
+**Make a supported finding a candidate finding of the case**
+
+Attaches the evidence the finding cites to the case and creates a candidate finding for an analyst to review. Unsupported claims and findings of simulated sessions cannot be promoted.
+
+Requires permission: `ai:use`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `session_id` | path | yes |  |
+| `index` | path | yes |  |
+
+Responses: `201` `PromotedOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
 
 ## collection
 

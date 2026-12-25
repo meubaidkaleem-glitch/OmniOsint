@@ -36,7 +36,7 @@ PHASES: dict[int, str] = {
     14: "Hardening and release",
 }
 
-CURRENT_PHASE = 9
+CURRENT_PHASE = 10
 
 
 @dataclass(frozen=True, slots=True)
@@ -387,13 +387,26 @@ FEATURES: tuple[Feature, ...] = (
         title="AI Investigation Center",
         group="Analysis",
         phase=10,
-        status=_P,
+        status=FeatureStatus.PARTIAL,
         summary="Tool-based AI assistance with approval gates and evidence citations.",
         capabilities=(
-            "Lead orchestrator with specialist, verification and reporting agents",
-            "Local and cloud models; local-only mode",
-            "Every tool call permission-checked, approved where needed and recorded",
-            "Unsupported claims are flagged, never presented as findings",
+            "A lead agent plans; the plan runs only once an analyst approves it",
+            "Specialist agents (evidence analysis, passive collection) with their own tools",
+            "Every tool call permission-checked as the user, recorded, and approved where it "
+            "changes anything",
+            "Findings checked against the evidence the session read; unsupported claims are "
+            "flagged, never presented as findings",
+            "Local models (OpenAI-compatible server on this computer or network) and Claude "
+            "through the Anthropic API; local-only mode on by default",
+            "Per-case consent before any case data goes to a cloud model; withdrawing it stops "
+            "running sessions",
+            "Token usage and cost estimates per session and step",
+        ),
+        limitations=(
+            "Verification is deterministic code: it checks that every finding cites evidence "
+            "the session retrieved, not that the evidence means what the finding says. An "
+            "analyst reviews each promoted finding. Models can be wrong or decline a step; the "
+            "transcript shows what they said. Reports for export are in Phase 13."
         ),
     ),
     Feature(

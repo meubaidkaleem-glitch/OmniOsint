@@ -293,6 +293,98 @@ class GeoSettings(_Section):
         return f"{parsed.scheme}://{host}{port}"
 
 
+class AiPrice(_Section):
+    """US dollars per million tokens, as the provider publishes them."""
+
+    input: float = Field(ge=0)
+    output: float = Field(ge=0)
+    cache_read: float = Field(default=0.0, ge=0)
+    cache_write: float = Field(default=0.0, ge=0)
+
+
+class CloudModelSettings(_Section):
+    """The cloud model (Anthropic Messages API through the official SDK)."""
+
+    base_url: str = Field(default="https://api.anthropic.com", max_length=512)
+    model: str = Field(default="claude-opus-5-6", min_length=1, max_length=128)
+    # low, medium, high, xhigh or max. Claude Opus 5.6 defaults to medium.
+    effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    # Ask the API to re-run a request the model declines on a fallback model
+    # (server-side refusal fallback). Off sends exactly one model per request.
+    refusal_fallback: bool = True
+    timeout_seconds: float = Field(default=300.0, ge=10, le=3600)
+    max_output_tokens: int = Field(default=16000, ge=1024, le=64000)
+
+    @field_validator("base_url")
+    @classmethod
+    def _base_url(cls, value: str) -> str:
+        parsed = urlsplit(value)
+        if parsed.scheme != "https" or not parsed.hostname:
+            raise ValueError("the cloud model URL must be an https URL")
+        return value.rstrip("/")
+
+
+class LocalModelSettings(_Section):
+    """A model server on this computer or this network that speaks the
+    OpenAI-compatible chat API (Ollama, llama.cpp server, LM Studio)."""
+
+    base_url: str = Field(default="http://127.0.0.1:11434/v1", max_length=512)
+    # Empty until the administrator names a model the server has, e.g. qwen3:8b.
+    model: str = Field(default="", max_length=128)
+    # The networks the server may be in. Public addresses are always refused:
+    # a "local" model on the Internet would be a cloud model.
+    allowed_networks: tuple[str, ...] = ("127.0.0.0/8", "::1/128")
+    timeout_seconds: float = Field(default=600.0, ge=10, le=3600)
+    max_output_tokens: int = Field(default=4096, ge=256, le=64000)
+
+    @field_validator("base_url")
+    @classmethod
+    def _local_url(cls, value: str) -> str:
+        parsed = urlsplit(value)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            raise ValueError("the local model URL must be an http(s) URL")
+        return value.rstrip("/")
+
+    @field_validator("allowed_networks")
+    @classmethod
+    def _networks(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        for item in value:
+            network = ipaddress.ip_network(item, strict=False)
+            if network.is_global:
+                raise ValueError(f"{item} is a public network; a local model must not be public")
+        return value
+
+
+class AiSettings(_Section):
+    """The AI investigation engine (Phase 10)."""
+
+    enabled: bool = True
+    # Local-only mode: no request is ever made to a cloud model. On by default;
+    # turning it off also needs a stored key and per-case consent.
+    local_only: bool = True
+    # The built-in simulated model: scripted, contacts nothing, for tests and
+    # demonstrations. Its sessions are labelled simulated everywhere.
+    simulated: bool = False
+    max_plan_steps: int = Field(default=6, ge=1, le=12)
+    max_turns_per_step: int = Field(default=10, ge=2, le=40)
+    max_tool_calls: int = Field(default=60, ge=1, le=500)
+    # Characters of one tool result passed to the model; the rest is cut and
+    # the model is told so.
+    tool_result_chars: int = Field(default=12000, ge=1000, le=200000)
+    # Longest a collection_status call waits for jobs to finish.
+    collection_wait_seconds: int = Field(default=60, ge=0, le=600)
+    # Sessions the worker works on at once.
+    max_concurrent_sessions: int = Field(default=2, ge=1, le=16)
+    # A session whose worker stops is resumed after its lease runs out; the
+    # lease is renewed before every model call, so it must outlast the
+    # longest model call and tool call.
+    session_lease_seconds: int = Field(default=900, ge=120, le=7200)
+    cloud: CloudModelSettings = Field(default_factory=CloudModelSettings)
+    local: LocalModelSettings = Field(default_factory=LocalModelSettings)
+    # Cost estimates. A model without an entry is shown with no estimate.
+    pricing: dict[str, AiPrice] = Field(default_factory=dict)
+
+
 class _MappingSource(PydanticBaseSettingsSource):
     """Feeds an already-loaded mapping into the settings pipeline."""
 
@@ -328,6 +420,7 @@ class Settings(BaseSettings):
     discovery: DiscoverySettings = Field(default_factory=DiscoverySettings)
     files: FileSettings = Field(default_factory=FileSettings)
     geo: GeoSettings = Field(default_factory=GeoSettings)
+    ai: AiSettings = Field(default_factory=AiSettings)
     cases: CaseSettings = Field(default_factory=CaseSettings)
 
     @classmethod

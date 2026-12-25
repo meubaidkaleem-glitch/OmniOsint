@@ -1,5 +1,6 @@
 """ORM models. Importing this package registers every table on ``Base.metadata``."""
 
+from omniosint.database.models.ai import AgentRun, AiCaseConsent, AiMessage, AiSession, AiToolCall
 from omniosint.database.models.audit import AuditEvent
 from omniosint.database.models.case import (
     AnalystNote,
@@ -42,6 +43,11 @@ from omniosint.database.models.search import SavedSearch, SearchHistoryEntry
 from omniosint.database.models.system import ServiceInstance, SystemSetting
 
 __all__ = [
+    "AgentRun",
+    "AiCaseConsent",
+    "AiMessage",
+    "AiSession",
+    "AiToolCall",
     "AnalystNote",
     "AuditEvent",
     "CollectionJob",

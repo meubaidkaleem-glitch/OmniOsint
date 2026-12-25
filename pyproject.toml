@@ -25,6 +25,7 @@ classifiers = [
 # requirements.txt (generated - see docs/DEVELOPER_GUIDE.md "Dependency management").
 dependencies = [
     "alembic>=1.14",
+    "anthropic>=2.25",
     "argon2-cffi>=23.1",
     "asyncpg>=0.30",
     "cryptography>=44",

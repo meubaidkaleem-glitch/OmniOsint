@@ -55,17 +55,51 @@ class DestinationPolicy:
     """Which addresses outbound requests may reach."""
 
     allowed_networks: tuple[IPNetwork, ...] = ()
+    # False for servers that must not be on the Internet (a local model).
+    allow_public: bool = True
 
     def check(self, address: IPAddress) -> None:
         info = classify_address(address)
         if info.is_public:
-            return
+            if self.allow_public:
+                return
+            raise DestinationBlocked(
+                f"Refused to connect to {address}: a public address, and only "
+                "local networks are allowed here.",
+                details={"address": str(address), "scope": info.scope.value},
+            )
         if any(address in network for network in self.allowed_networks):
             return
         raise DestinationBlocked(
             f"Refused to connect to {address}: {info.scope.value.replace('_', '-')} address.",
             details={"address": str(address), "scope": info.scope.value},
         )
+
+
+async def checked_addresses(
+    host: str, port: int, policy: DestinationPolicy, resolver: Resolver = system_resolver
+) -> list[str]:
+    """The addresses ``host`` resolves to that ``policy`` allows; raises if none."""
+    try:
+        literal = ipaddress.ip_address(host.strip("[]"))
+        candidates = [str(literal)]
+    except ValueError:
+        try:
+            candidates = await resolver(host, port)
+        except OSError as error:
+            raise ProviderUnavailable(f"The name {host} could not be resolved.") from error
+    allowed: list[str] = []
+    refusal: DestinationBlocked | None = None
+    for candidate in candidates:
+        try:
+            policy.check(ipaddress.ip_address(candidate))
+        except DestinationBlocked as error:
+            refusal = refusal or error
+            continue
+        allowed.append(candidate)
+    if not allowed:
+        raise refusal or DestinationBlocked(f"{host} did not resolve to any address.")
+    return allowed
 
 
 class GuardedNetworkBackend(httpcore.AsyncNetworkBackend):
@@ -88,25 +122,7 @@ class GuardedNetworkBackend(httpcore.AsyncNetworkBackend):
         local_address: str | None = None,
         socket_options: Iterable[Any] | None = None,
     ) -> httpcore.AsyncNetworkStream:
-        try:
-            literal = ipaddress.ip_address(host.strip("[]"))
-            candidates = [str(literal)]
-        except ValueError:
-            try:
-                candidates = await self._resolver(host, port)
-            except OSError as error:
-                raise ProviderUnavailable(f"The name {host} could not be resolved.") from error
-        allowed: list[str] = []
-        refusal: DestinationBlocked | None = None
-        for candidate in candidates:
-            try:
-                self._policy.check(ipaddress.ip_address(candidate))
-            except DestinationBlocked as error:
-                refusal = refusal or error
-                continue
-            allowed.append(candidate)
-        if not allowed:
-            raise refusal or DestinationBlocked(f"{host} did not resolve to any address.")
+        allowed = await checked_addresses(host, port, self._policy, self._resolver)
         last_error: Exception | None = None
         for address in allowed:
             try:
