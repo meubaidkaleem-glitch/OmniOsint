@@ -35,6 +35,9 @@ import { expect, test, type Page } from "@playwright/test";
  * records a discovery scope for the test lab range, imports an lldpd neighbour
  * table and an Nmap XML file into it, and the inventory and the zoned map show
  * the devices and hosts. The page itself never contacts anything.
+ * Phase 11: monitoring. A watch on an indicator runs through the worker's
+ * scheduler with the simulated provider: its first run is the baseline, and a
+ * second run with the same data raises no alert.
  */
 
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
@@ -81,9 +84,10 @@ test.describe.serial("Phase 1 interface", () => {
   test("the dashboard reports real records and unavailable metrics honestly", async ({ page }) => {
     await signIn(page, ADMIN.username, ADMIN.password);
     await expect(page.getByText("Active user accounts")).toBeVisible();
-    const notYet = page.locator("section", { has: page.getByRole("heading", { name: "Not yet available" }) });
-    await expect(notYet.getByText("Recent alerts")).toBeVisible();
-    await expect(notYet.getByText("Phase 11").first()).toBeVisible();
+    // Since Phase 11 every metric has a data source: watches and alerts are real counts.
+    await expect(page.getByText("Active watches")).toBeVisible();
+    await expect(page.getByText("Alerts, last 7 days")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Not yet available" })).toHaveCount(0);
     // Since Phase 7 a verified finding is a real count: one citing verified evidence.
     await expect(page.getByText("Findings citing verified evidence")).toBeVisible();
     // Real adapters only: 14 from Phase 4, 7 from Phase 5, 12 from Phase 6 and 8 from Phase 8.
@@ -94,8 +98,8 @@ test.describe.serial("Phase 1 interface", () => {
     await signIn(page, ADMIN.username, ADMIN.password);
     const nav = page.getByRole("navigation", { name: "Main navigation" });
     await expect(nav.getByRole("link")).toHaveCount(20);
-    await nav.getByRole("link", { name: /Monitoring and Alerts/ }).click();
-    await expect(page.getByRole("heading", { name: "Monitoring and Alerts" })).toBeVisible();
+    await nav.getByRole("link", { name: /Reports and Evidence/ }).click();
+    await expect(page.getByRole("heading", { name: "Reports and Evidence" })).toBeVisible();
     await expect(page.getByRole("main").getByText("Planned — not yet implemented").first()).toBeVisible();
     await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
     await capture(page, "03-planned-section");
@@ -737,5 +741,41 @@ test.describe.serial("Phase 10 AI investigation", () => {
     await expect(page.getByRole("button", { name: "Promote to a case finding" })).toHaveCount(0);
     await page.getByRole("heading", { name: "Report" }).evaluate((node) => node.scrollIntoView({ block: "start" }));
     await capture(page, "40-ai-report");
+  });
+});
+
+test.describe.serial("Phase 11 monitoring", () => {
+  test("a watch's first run is a baseline and an unchanged run raises no alert", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.goto("/investigations");
+    await page.getByRole("button", { name: /New investigation/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Title").fill("Brand watch");
+    await dialog.getByRole("button", { name: "Create investigation" }).click();
+    await expect(page.getByRole("heading", { name: /Brand watch/ })).toBeVisible();
+
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    await nav.getByRole("link", { name: /Monitoring and Alerts/ }).click();
+    await expect(page.getByRole("heading", { name: "Set up a watch" })).toBeVisible();
+    const caseSelect = page.getByLabel("Investigation", { exact: true });
+    const caseValue = await caseSelect.locator("option", { hasText: "Brand watch" }).getAttribute("value");
+    await caseSelect.selectOption(caseValue ?? "");
+    await page.getByLabel("Indicator", { exact: true }).fill("example.org");
+    await page.getByLabel("Name").fill("example.org records");
+    await expect(page.getByRole("checkbox", { name: "Webhook (not configured)" })).toBeDisabled();
+    await capture(page, "41-monitoring");
+    await page.getByRole("button", { name: "Start watching" }).click();
+    await page.waitForURL(/\/monitoring\/watches\/[0-9a-f-]+$/);
+    await expect(page.getByRole("heading", { name: "example.org records" })).toBeVisible();
+
+    // The scheduler starts the run, the worker collects, the next pass compares.
+    const runs = panel(page, "Runs");
+    await expect(runs.getByText("Compared", { exact: true })).toHaveCount(1, { timeout: 60_000 });
+    await expect(page.getByText("No alerts from this watch")).toBeVisible();
+
+    await page.getByRole("button", { name: "Run now" }).click();
+    await expect(runs.getByText("Compared", { exact: true })).toHaveCount(2, { timeout: 60_000 });
+    await expect(page.getByText("No alerts from this watch")).toBeVisible();
+    await capture(page, "42-watch");
   });
 });

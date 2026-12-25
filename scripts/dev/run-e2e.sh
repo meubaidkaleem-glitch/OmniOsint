@@ -33,6 +33,8 @@ export OMNIOSINT_COLLECTION__OFFLINE_MODE="${OMNIOSINT_COLLECTION__OFFLINE_MODE:
 # The Phase 10 journey runs an AI session with the scripted simulated model,
 # which contacts nothing; its sessions are labelled simulated.
 export OMNIOSINT_AI__SIMULATED="${OMNIOSINT_AI__SIMULATED:-true}"
+# The Phase 11 journey waits for the worker's monitoring scheduler: tick fast.
+export OMNIOSINT_MONITORING__TICK_SECONDS="${OMNIOSINT_MONITORING__TICK_SECONDS:-2}"
 
 cleanup() {
   "$PYTHON" -m omniosint stop >/dev/null 2>&1 || true

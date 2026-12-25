@@ -304,8 +304,28 @@ both say so in the limitations. Details in the Phase 10 report in
 
 ## Phase 11 — Historical intelligence, monitoring, brand protection
 
+**Build.** Entity timelines and comparison of observations, watches that collect
+again on a schedule, change alerts with severity and explanation,
+acknowledgement and suppression, webhook and e-mail notifications, lookalike
+domains, RSS and Atom feeds.
+
 **Acceptance.** An earlier observation can be compared with a newer one; changes
 show source and timestamp; scheduled jobs respect quotas and rate limits.
+
+| # | Criterion | How it is verified |
+|---|---|---|
+| 1 | An earlier observation can be compared with a newer one | `GET /history/compare` puts the earlier observation first whatever the order asked, and refuses observations of different entities (`tests/integration/test_monitoring_api.py::test_a_change_raises_an_alert_with_both_observations`, `test_lookalike_and_feed_watches`); volatile values (TTLs, resolver, timings) are context, never changes, and record order is not a change (`tests/unit/test_phase11_history.py`). The History page compares any two ticked observations (`frontend/src/pages/monitoring/monitoring.test.tsx`), and each alert shows its two observations |
+| 2 | Changes show source and timestamp | Every timeline point, comparison side and alert carries the provider, source and collection time of each observation, and links to the evidence record; alert texts say the change happened at some time between the two collections (ADR-056; same tests) |
+| 3 | Scheduled jobs respect quotas and rate limits | Each run is an ordinary passive collection through the provider manager, so quotas, rate limits and circuit breakers apply unchanged (ADR-055). Runs are capped per hour across all watches (deferred when over); a watch cannot run more often than `monitoring.min_interval_minutes`; paid-only or approval-needing plans are refused or left out; a paused case skips runs and a case the owner can no longer change pauses the watch (`test_watches_follow_the_case_and_the_owner`). The browser journey runs a watch through the worker's scheduler: baseline, then an unchanged run with no alert |
+| — | Brand protection and feeds | Lookalike names and the DNS check (`tests/unit/test_phase11_brand.py`, `test_lookalike_and_feed_watches`); checked live against dns.google for google.com (39 of 40 generated names registered) and for a made-up domain (none). RSS 2.0 read from a live feed (rfc-editor.org); Atom and RSS 1.0 from constructed feeds; entity-expansion and external-entity feeds refused |
+| — | Notifications | Minimal payloads by default, signed webhooks, refused redirects, STARTTLS e-mail and nothing in offline mode (ADR-057; `test_a_change_raises_an_alert_with_both_observations`, `test_notification_set_up_is_for_administrators`, `tests/unit/test_phase11_brand.py`). No real webhook receiver or mail server was used |
+
+**Status.** Every criterion is met. Historical DNS and WHOIS from paid sources
+(SecurityTrails, WhoisXML API), urlscan.io, Spamhaus, Have I Been Pwned and
+EmailRep stay planned: they need keys or commercial terms, and history here
+comes from OmniOSINT's own collections. Desktop notifications come with the
+desktop app work in Phase 14. Details in the Phase 11 report in
+[CHANGELOG](../CHANGELOG.md).
 
 ## Phase 12 — Advanced analytics and workflow builder
 

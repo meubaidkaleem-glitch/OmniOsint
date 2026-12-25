@@ -74,6 +74,8 @@ export function useWatch(id: string) {
   return useQuery({
     queryKey: monitoringKeys.watch(id),
     queryFn: ({ signal }) => api.get<WatchOut>(`/monitoring/watches/${id}`, undefined, signal),
+    // The scheduler changes it in the background: refresh while it is enabled.
+    refetchInterval: (query) => (query.state.data?.enabled ? 10_000 : false),
   });
 }
 
@@ -81,8 +83,9 @@ export function useWatchRuns(id: string) {
   return useQuery({
     queryKey: monitoringKeys.runs(id),
     queryFn: ({ signal }) => api.get<WatchRunList>(`/monitoring/watches/${id}/runs`, { limit: 50 }, signal),
-    // Poll while a run is still collecting.
-    refetchInterval: (query) => (query.state.data?.items.some((run) => run.status === "collecting") ? 3000 : false),
+    // Quickly while a run is collecting; otherwise now and then, as the
+    // scheduler starts runs in the background.
+    refetchInterval: (query) => (query.state.data?.items.some((run) => run.status === "collecting") ? 3000 : 10_000),
   });
 }
 

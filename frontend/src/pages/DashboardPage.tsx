@@ -61,6 +61,7 @@ function HealthPanel({ data }: { data: DashboardResponse }) {
 }
 
 function PlannedMetrics({ metrics }: { metrics: Metric[] }) {
+  if (metrics.length === 0) return null;
   return (
     <Panel
       title="Not yet available"

@@ -253,7 +253,7 @@ type; they do not own storage, HTTP, rate limiting or graph logic.
 | Relationship engine | Typed, evidence-linked edges; status derived from visible evidence (derived, candidate, observed, supported, needs review) or an analyst decision (verified, conflicting, rejected) | 7 (built) |
 | Entity resolution | Candidate matching with analyst review; never merges on name, username, avatar or location alone | 7 |
 | Confidence engine | Six separate dimensions, each with a stored rationale; no single blended score | 7 |
-| Temporal engine | First seen, last seen, change detection, snapshots | 11 |
+| Temporal engine | Timelines of an entity's observations by source, first and last seen, comparison of two observations with volatile values kept apart (`history/`) | 11, **implemented** |
 
 Design rules fixed now because changing them later is expensive:
 
@@ -348,7 +348,7 @@ data folder, or the folders above its executable.
 
 The remote page gets no access to Tauri commands: the two commands are declared
 in an app manifest and granted only to the bundled status page by the
-capability file. Background/tray operation arrives with monitoring in Phase 11.
+capability file. Monitoring runs in the backend's worker (Phase 11), so it does not need the window open; tray operation and desktop notifications are planned for Phase 14.
 
 ## 9. AI investigation system
 
@@ -413,6 +413,55 @@ capability file. Background/tray operation arrives with monitoring in Phase 11.
   Using the cloud model also needs a stored key and the case owner's consent,
   which records the provider's data note; both are checked again before every
   request, so withdrawing consent stops a running session (ADR-053).
+
+## 9a. History and monitoring
+
+**[Built — Phase 11]** Code in `src/omniosint/history/` and
+`src/omniosint/monitoring/`; tables in migration 0008.
+
+```
+ watch (indicator | lookalikes | feed, interval, owner)
+   │  scheduler pass in the worker (FOR UPDATE SKIP LOCKED, hourly cap)
+   v
+ prepare_collection ─► collection.submit (passive, free first, fresh, approval steps left out)
+   │                       │ provider manager: quotas, rate limits, cache bypass
+   v                       v
+ watch_run (collecting) ◄─ jobs finish ─► evidence
+   │  next pass: group evidence into series (provider|source|kind|entity)
+   v
+ compare(previous evidence of the series, new evidence) ─► changes?
+   │ no: nothing          │ yes: severity rule ─► alert (open or suppressed)
+   v                      v
+ run evaluated        notifier (webhook signed / e-mail), minimal by default
+```
+
+* **History is computed from evidence, never stored separately.** A timeline
+  groups an entity's evidence into series by provider, source and kind, oldest
+  first, with a fingerprint per observation; consecutive equal fingerprints
+  are "same as before". `history/diff.py` compares two normalised observations:
+  attributes path by path, lists as sets, related entities separately, and
+  volatile values (TTLs, resolver, timings, fetch times) as context only.
+* **A watch is a collection run on a schedule** (ADR-055). Each run is an
+  ordinary passive collection request in the watch's investigation, made on
+  behalf of the user who set the watch up, with that user's current
+  permissions. Steps that need approval (active or above the paid threshold)
+  are left out; a watch whose plan has nothing that can run unattended is
+  refused when it is created.
+* **Alerts compare a series with its own previous observation** (ADR-056).
+  The first run of a series is its baseline. An alert names both observations,
+  their sources and collection times, and says that the change happened at
+  some time between them.
+* **Severity is a fixed rule by kind of data** (`monitoring/severity.py`): name
+  servers, mail servers, lookalike registrations and threat listings are high;
+  other DNS, certificate, registration and routing data medium; feed items low;
+  a change that only removes things drops one level.
+* **Notifications carry no case data by default** (ADR-057). Webhooks are
+  signed with HMAC-SHA256 and go through the guarded HTTP client to one
+  configured address; e-mail uses STARTTLS unless the server is on loopback.
+  Nothing is sent in offline mode. Secrets are in the protected secret store.
+* **Lookalike domains and feeds are adapters** like any other (ADR-058),
+  marked to run only when chosen by name, so an ordinary search never makes
+  hundreds of DNS queries or reads an address as a feed.
 
 ## 10. Security architecture
 
@@ -1135,6 +1184,62 @@ promoted.
 *Alternatives.* Testing only against recorded model answers.
 *Reason.* Browser journeys and demonstrations need the real engine end to
 end; a simulated result must never pass for a real one.
+
+### ADR-055 A watch is a passive collection on a schedule, run as its owner
+*Decision.* A watch stores what to collect, how often and for which
+investigation. The worker's scheduler claims due watches (`FOR UPDATE SKIP
+LOCKED`), and each run submits an ordinary collection request: passive, free
+sources first, the cache bypassed, and approval-needing steps left out. It runs
+with the permissions of the user who set the watch up, checked at every run; a
+missing user, a lost permission or a case the user can no longer change pauses
+the watch with the reason, and a paused or awaiting-review case skips the run.
+Runs are capped per hour across all watches.
+*Alternatives.* A separate monitoring collector with its own adapters and
+storage; system-owned watches.
+*Reason.* "Scheduled jobs respect quotas and rate limits": reusing the
+collection pipeline means the provider manager's quotas, rate limits and
+circuit breakers apply unchanged, and every observation is ordinary evidence
+with provenance. Running as a person keeps the access model whole.
+
+### ADR-056 An alert compares a series with its own previous observation
+*Decision.* Evidence is grouped into series by provider, source, kind and
+entity. A run's observation is compared with the most recent earlier
+observation of the same series in the watch's recent runs; the first is a
+baseline and raises nothing. Volatile values are reported as context, never as
+changes. An alert stores both evidence identifiers and their collection times.
+*Alternatives.* Comparing with the first observation ever; comparing across
+providers.
+*Reason.* Providers disagree with each other for reasons that are not changes;
+comparing a source with itself is the only comparison that means "this source
+now reports something different". The exact moment of a change is unknown and
+the alert says so.
+
+### ADR-057 Notifications are minimal unless an administrator chooses otherwise
+*Decision.* A notification carries the alert identifier, severity, the watch's
+name, the investigation identifier, whether the data is simulated and, when
+`monitoring.public_url` is set, a link. Titles and explanations, which name the
+watched indicator, are included only with `monitoring.notification_detail:
+full`. Webhooks are signed (`X-OmniOSINT-Signature`, HMAC-SHA256), refuse
+redirects and go only to the configured address through the guarded client;
+e-mail requires STARTTLS except on loopback. Offline mode sends nothing.
+*Alternatives.* Full alert text by default.
+*Reason.* "Sensitive information must be redacted by default": a chat channel
+or mailbox is outside the investigation's access control.
+
+### ADR-058 Lookalike and feed checks run only when chosen
+*Decision.* Lookalike names are generated locally (`brand/lookalikes.py`:
+twelve techniques, taken in turn, at most 400 names) and checked in DNS through
+the configured resolver: name servers first, then addresses and mail servers
+for the names that exist. Feeds are fetched through the guarded client and
+parsed with `defusedxml`; linked pages are never fetched. Both capabilities are
+marked `when_named`: they appear in a plan only when their provider is chosen,
+as lookalike and feed watches do.
+*Alternatives.* Registrar or zone-file feeds (paid); making them part of every
+domain or URL search.
+*Reason.* A lookalike check is up to three DNS queries per name; doing that on
+every search would be a surprise to the user and to the resolver. A
+registration says nothing about who registered a name or why, and the
+observation says so.
 
 ## 16. Runtime dependencies
 

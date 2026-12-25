@@ -483,6 +483,16 @@ async def test_lookalike_and_feed_watches(
     # The lookalike is in the graph as a candidate relationship, not a fact.
     graph = await call(client, owner, "GET", f"/history/entities/{brand['entity_id']}")
     assert graph.status_code == 200
+    # Observations of two different entities are not compared.
+    mixed = await call(
+        client,
+        owner,
+        "GET",
+        "/history/compare",
+        earlier=brand["later_evidence_id"],
+        later=press["later_evidence_id"],
+    )
+    assert mixed.status_code == 422, mixed.text
 
 
 def test_monitoring_from_the_command_line(tmp_path: Any, clean_database: str) -> None:
