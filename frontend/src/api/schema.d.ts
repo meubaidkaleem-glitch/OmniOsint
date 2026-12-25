@@ -3836,30 +3836,6 @@ export interface components {
                 [key: string]: string[];
             };
         };
-        /** ComparisonOut */
-        ComparisonOut: {
-            /** Changes */
-            changes: components["schemas"]["HistoryChangeOut"][];
-            /**
-             * Context
-             * @description Differences in values that change on every collection.
-             */
-            context: components["schemas"]["HistoryChangeOut"][];
-            earlier: components["schemas"]["HistorySideOut"];
-            later: components["schemas"]["HistorySideOut"];
-            /** Note */
-            note: string;
-            /** Notes */
-            notes: string[];
-            /** Related Added */
-            related_added: components["schemas"]["HistoryRelatedOut"][];
-            /** Related Removed */
-            related_removed: components["schemas"]["HistoryRelatedOut"][];
-            /** Summary */
-            summary: string;
-            /** Unchanged */
-            unchanged: boolean;
-        };
         /** ComponentDetail */
         ComponentDetail: {
             /** Data */
@@ -4764,6 +4740,30 @@ export interface components {
              */
             path: string;
         };
+        /** HistoryComparisonOut */
+        HistoryComparisonOut: {
+            /** Changes */
+            changes: components["schemas"]["HistoryChangeOut"][];
+            /**
+             * Context
+             * @description Differences in values that change on every collection.
+             */
+            context: components["schemas"]["HistoryChangeOut"][];
+            earlier: components["schemas"]["HistorySideOut"];
+            later: components["schemas"]["HistorySideOut"];
+            /** Note */
+            note: string;
+            /** Notes */
+            notes: string[];
+            /** Related Added */
+            related_added: components["schemas"]["HistoryRelatedOut"][];
+            /** Related Removed */
+            related_removed: components["schemas"]["HistoryRelatedOut"][];
+            /** Summary */
+            summary: string;
+            /** Unchanged */
+            unchanged: boolean;
+        };
         /** HistoryEntityOut */
         HistoryEntityOut: {
             /** Display Name */
@@ -4878,6 +4878,23 @@ export interface components {
             provider: string;
             /** Source Id */
             source_id: string;
+        };
+        /** HistoryTimelineOut */
+        HistoryTimelineOut: {
+            entity: components["schemas"]["HistoryEntityOut"];
+            /** First Seen */
+            first_seen: string | null;
+            /** Last Seen */
+            last_seen: string | null;
+            /** Note */
+            note: string;
+            /** Series */
+            series: components["schemas"]["HistorySeriesOut"][];
+            /**
+             * Truncated
+             * @description Only the newest 1000 observations were read.
+             */
+            truncated: boolean;
         };
         /** ImportOut */
         ImportOut: {
@@ -6879,6 +6896,11 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** TimelineOut */
+        TimelineOut: {
+            /** Items */
+            items: components["schemas"]["TimelineItemOut"][];
+        };
         /** TopologyOut */
         TopologyOut: {
             graph: components["schemas"]["GraphOut"];
@@ -7225,28 +7247,6 @@ export interface components {
             label: string;
             /** Nodes */
             nodes: number;
-        };
-        /** TimelineOut */
-        omniosint__api__routers__v1__history__TimelineOut: {
-            entity: components["schemas"]["HistoryEntityOut"];
-            /** First Seen */
-            first_seen: string | null;
-            /** Last Seen */
-            last_seen: string | null;
-            /** Note */
-            note: string;
-            /** Series */
-            series: components["schemas"]["HistorySeriesOut"][];
-            /**
-             * Truncated
-             * @description Only the newest 1000 observations were read.
-             */
-            truncated: boolean;
-        };
-        /** TimelineOut */
-        omniosint__api__schemas__cases__TimelineOut: {
-            /** Items */
-            items: components["schemas"]["TimelineItemOut"][];
         };
     };
     responses: never;
@@ -11496,7 +11496,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ComparisonOut"];
+                    "application/json": components["schemas"]["HistoryComparisonOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -11556,7 +11556,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["omniosint__api__routers__v1__history__TimelineOut"];
+                    "application/json": components["schemas"]["HistoryTimelineOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -14221,7 +14221,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["omniosint__api__schemas__cases__TimelineOut"];
+                    "application/json": components["schemas"]["TimelineOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */

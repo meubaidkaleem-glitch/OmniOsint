@@ -1,22 +1,46 @@
 import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { NavLink } from "react-router";
 
+import { useAlertSummary } from "@/api/monitoring";
 import type { FeatureOut } from "@/api/types";
 import { cn } from "@/lib/format";
 import { NAV_GROUPS, NAV_SECTIONS, type NavSection, canSee } from "@/lib/navigation";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useUiStore } from "@/stores/ui";
 
+/** Open alerts, shown on the Monitoring link. */
+function OpenAlerts({ collapsed }: { collapsed: boolean }) {
+  const summary = useAlertSummary();
+  const count = summary.data?.total_open ?? 0;
+  if (!count) return null;
+  const high = (summary.data?.open.high ?? 0) > 0;
+  return (
+    <span
+      aria-label={`${count} open alert${count === 1 ? "" : "s"}`}
+      className={cn(
+        "rounded-full px-1.5 text-[10px] font-semibold leading-4",
+        high ? "bg-danger text-white" : "bg-accent text-white",
+        collapsed && "absolute right-1 top-0.5",
+      )}
+    >
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
 function SectionLink({
   section,
   feature,
   collapsed,
+  permissions,
 }: {
   section: NavSection;
   feature: FeatureOut | undefined;
   collapsed: boolean;
+  permissions: readonly string[];
 }) {
   const Icon = section.icon;
+  const badge = section.key === "monitoring" && permissions.includes("cases:read");
   const planned = feature?.status === "planned";
   return (
     <NavLink
@@ -31,7 +55,7 @@ function SectionLink({
             : planned
               ? "text-fg-subtle hover:bg-surface-3 hover:text-fg-muted"
               : "text-fg-muted hover:bg-surface-3 hover:text-fg",
-          collapsed && "justify-center px-0",
+          collapsed && "relative justify-center px-0",
         )
       }
       data-feature-status={feature?.status ?? "unknown"}
@@ -39,9 +63,11 @@ function SectionLink({
       {({ isActive }) => (
         <>
           <Icon className={cn("size-4 shrink-0", isActive && "text-accent")} aria-hidden />
+          {badge && collapsed ? <OpenAlerts collapsed /> : null}
           {!collapsed ? (
             <>
               <span className="min-w-0 flex-1 truncate">{section.title}</span>
+              {badge ? <OpenAlerts collapsed={false} /> : null}
               {planned ? (
                 <span className="text-[10px] uppercase tracking-wide text-fg-subtle/80" aria-label="planned">
                   P{feature?.phase}
@@ -95,6 +121,7 @@ export function Sidebar({
               section={section}
               feature={features.get(section.key)}
               collapsed={collapsed}
+              permissions={permissions}
             />
           ))}
         </div>
@@ -125,6 +152,7 @@ export function Sidebar({
                       section={section}
                       feature={features.get(section.key)}
                       collapsed={collapsed}
+                      permissions={permissions}
                     />
                   ))}
                 </div>

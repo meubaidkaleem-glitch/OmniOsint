@@ -4,7 +4,7 @@ Generated from the OpenAPI document by `scripts/dev/gen_docs.py`. Do not edit by
 hand. The live document is served at `/api/v1/openapi.json`; interactive
 documentation is available at `/api/docs` in development mode.
 
-API version: `0.10.0`
+API version: `0.11.0`
 
 ## Conventions
 
@@ -982,7 +982,7 @@ Requires permission: `cases:read`
 |---|---|---|---|
 | `case` | path | yes |  |
 
-Responses: `200` `omniosint__api__schemas__cases__TimelineOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `TimelineOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `GET /api/v1/investigations/{case}/entities`
 
@@ -1030,7 +1030,7 @@ Requires permission: `evidence:read`
 | `entity_id` | path | yes |  |
 | `include_simulated` | query | no |  |
 
-Responses: `200` `omniosint__api__routers__v1__history__TimelineOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `HistoryTimelineOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `GET /api/v1/history/compare`
 
@@ -1045,7 +1045,7 @@ Requires permission: `evidence:read`
 | `earlier` | query | yes | An evidence id. |
 | `later` | query | yes | Another evidence id of the same entity. |
 
-Responses: `200` `ComparisonOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `HistoryComparisonOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ## monitoring
 

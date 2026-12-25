@@ -69,21 +69,21 @@ describe("dashboard", () => {
 describe("planned sections", () => {
   it("state the plan and offer no controls", async () => {
     mockApi(shellHandlers());
-    renderApp("/monitoring");
-    expect(await screen.findByRole("heading", { name: "Monitoring and Alerts" })).toBeInTheDocument();
+    renderApp("/reports");
+    expect(await screen.findByRole("heading", { name: "Reports and Evidence" })).toBeInTheDocument();
     const main = screen.getByRole("main");
     expect(within(main).getAllByText("Planned — not yet implemented").length).toBeGreaterThan(0);
-    expect(within(main).getByText("Monitoring and Alerts capability one")).toBeInTheDocument();
+    expect(within(main).getByText("Reports and Evidence capability one")).toBeInTheDocument();
     expect(within(main).queryAllByRole("button")).toHaveLength(0);
     expect(within(main).queryAllByRole("textbox")).toHaveLength(0);
   });
 
   it("marks planned sections in the sidebar", async () => {
     mockApi(shellHandlers());
-    renderApp("/monitoring");
+    renderApp("/reports");
     const nav = await screen.findByRole("navigation", { name: "Main navigation" });
     await waitFor(() =>
-      expect(within(nav).getByRole("link", { name: /Monitoring/ })).toHaveAttribute(
+      expect(within(nav).getByRole("link", { name: /Reports/ })).toHaveAttribute(
         "data-feature-status",
         "planned",
       ),

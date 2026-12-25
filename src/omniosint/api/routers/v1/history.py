@@ -59,7 +59,7 @@ class HistoryEntityOut(BaseModel):
     is_simulated: bool
 
 
-class TimelineOut(BaseModel):
+class HistoryTimelineOut(BaseModel):
     entity: HistoryEntityOut
     first_seen: datetime | None
     last_seen: datetime | None
@@ -91,7 +91,7 @@ class HistoryRelatedOut(BaseModel):
     relation: str
 
 
-class ComparisonOut(BaseModel):
+class HistoryComparisonOut(BaseModel):
     earlier: HistorySideOut
     later: HistorySideOut
     unchanged: bool
@@ -106,9 +106,9 @@ class ComparisonOut(BaseModel):
     note: str
 
 
-def comparison_out(compared: service.Compared) -> ComparisonOut:
+def comparison_out(compared: service.Compared) -> HistoryComparisonOut:
     body = compared.comparison.to_json()
-    return ComparisonOut(
+    return HistoryComparisonOut(
         earlier=HistorySideOut(**service.side(compared.earlier)),
         later=HistorySideOut(**service.side(compared.later)),
         notes=compared.notes,
@@ -119,7 +119,7 @@ def comparison_out(compared: service.Compared) -> ComparisonOut:
 
 @router.get(
     "/entities/{entity_id}",
-    response_model=TimelineOut,
+    response_model=HistoryTimelineOut,
     summary="An entity's observations over time",
     description=(
         "Observations grouped by source and kind, oldest first, each marked if it differs "
@@ -133,12 +133,12 @@ async def entity_timeline(
     principal: CanRead,
     session: SessionDep,
     include_simulated: bool = True,
-) -> TimelineOut:
+) -> HistoryTimelineOut:
     visibility = await visibility_for(session, caller_of(principal))
     found = await service.timeline(
         session, entity_id, visibility=visibility, include_simulated=include_simulated
     )
-    return TimelineOut(
+    return HistoryTimelineOut(
         entity=HistoryEntityOut(
             id=found.entity.id,
             type=found.entity.type,
@@ -175,7 +175,7 @@ async def entity_timeline(
 
 @router.get(
     "/compare",
-    response_model=ComparisonOut,
+    response_model=HistoryComparisonOut,
     summary="Compare two observations",
     description=(
         "What changed between two observations of the same entity. The earlier one is "
@@ -190,7 +190,7 @@ async def compare(
     session: SessionDep,
     earlier: Annotated[uuid.UUID, Query(description="An evidence id.")],
     later: Annotated[uuid.UUID, Query(description="Another evidence id of the same entity.")],
-) -> ComparisonOut:
+) -> HistoryComparisonOut:
     visibility = await visibility_for(session, caller_of(principal))
     return comparison_out(
         await service.compare_evidence(session, earlier, later, visibility=visibility)

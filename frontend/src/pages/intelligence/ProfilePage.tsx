@@ -253,6 +253,12 @@ export function ProfilePage({ section, module }: { section: IntelligenceSection;
           <>
             <Link
               className="inline-flex h-9 items-center rounded-md px-3 text-sm text-accent hover:bg-surface-3"
+              to={`/historical/${data.entity.id}`}
+            >
+              History
+            </Link>
+            <Link
+              className="inline-flex h-9 items-center rounded-md px-3 text-sm text-accent hover:bg-surface-3"
               to={`/graph?entity=${data.entity.id}`}
             >
               Relationship graph

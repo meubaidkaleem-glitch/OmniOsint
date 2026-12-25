@@ -466,6 +466,31 @@ async def alert_counts(session: AsyncSession, visibility: Visibility) -> dict[st
     return counts
 
 
+async def dashboard_counts(
+    session: AsyncSession, visibility: Visibility, since: datetime
+) -> tuple[int, int]:
+    """Enabled watches, and alerts raised since ``since``, in readable cases."""
+    watches = (
+        await session.execute(
+            _visible(
+                select(func.count()).select_from(Watch).where(Watch.enabled.is_(True)),
+                Watch.investigation_id,
+                visibility,
+            )
+        )
+    ).scalar_one()
+    alerts = (
+        await session.execute(
+            _visible(
+                select(func.count()).select_from(Alert).where(Alert.created_at >= since),
+                Alert.investigation_id,
+                visibility,
+            )
+        )
+    ).scalar_one()
+    return int(watches), int(alerts)
+
+
 async def _alert_for(
     session: AsyncSession, alert_id: uuid.UUID, caller: Caller, need: str
 ) -> Alert:

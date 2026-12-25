@@ -87,7 +87,7 @@ test.describe.serial("Phase 1 interface", () => {
     // Since Phase 7 a verified finding is a real count: one citing verified evidence.
     await expect(page.getByText("Findings citing verified evidence")).toBeVisible();
     // Real adapters only: 14 from Phase 4, 7 from Phase 5, 12 from Phase 6 and 8 from Phase 8.
-    await expect(page.getByText("51 integrations available.")).toBeVisible();
+    await expect(page.getByText("53 integrations available.")).toBeVisible();
   });
 
   test("navigation has twenty sections and planned ones say so", async ({ page }) => {
@@ -102,7 +102,7 @@ test.describe.serial("Phase 1 interface", () => {
 
     await nav.getByRole("link", { name: "Integrations" }).click();
     await expect(page.getByRole("heading", { name: /catalogued sources/ })).toBeVisible();
-    await expect(page.getByText(/^51 available · \d+ planned · \d+ excluded$/)).toBeVisible();
+    await expect(page.getByText(/^53 available · \d+ planned · \d+ excluded$/)).toBeVisible();
     await capture(page, "04-integrations");
   });
 

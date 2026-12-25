@@ -173,3 +173,25 @@ export type AiConsentsOut = Schemas["AiConsentsOut"];
 export type AiTranscriptOut = Schemas["AiTranscriptOut"];
 export type AiPromotedOut = Schemas["AiPromotedOut"];
 export type AiCredentialOut = Schemas["AiCredentialOut"];
+
+// Monitoring and history (Phase 11)
+export type WatchIn = Schemas["WatchIn"];
+export type WatchPatch = Schemas["WatchPatch"];
+export type WatchOut = Schemas["WatchOut"];
+export type WatchList = Schemas["WatchList"];
+export type WatchRunOut = Schemas["WatchRunOut"];
+export type WatchRunList = Schemas["WatchRunList"];
+export type AlertOut = Schemas["AlertOut"];
+export type AlertList = Schemas["AlertList"];
+export type AlertDetailOut = Schemas["AlertDetailOut"];
+export type AlertSideOut = Schemas["AlertSideOut"];
+export type AlertStatusIn = Schemas["AlertStatusIn"];
+export type AlertSummaryOut = Schemas["AlertSummaryOut"];
+export type MonitoringSettingsOut = Schemas["MonitoringSettingsOut"];
+export type MonitoringCredentialOut = Schemas["MonitoringCredentialOut"];
+export type TestNotificationOut = Schemas["TestNotificationOut"];
+export type HistoryTimelineOut = Schemas["HistoryTimelineOut"];
+export type HistorySeriesOut = Schemas["HistorySeriesOut"];
+export type HistoryPointOut = Schemas["HistoryPointOut"];
+export type HistoryChangeOut = Schemas["HistoryChangeOut"];
+export type HistoryComparisonOut = Schemas["HistoryComparisonOut"];

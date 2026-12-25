@@ -48,6 +48,16 @@ const AiSessionPage = lazy(() =>
   import("@/pages/ai/AiSessionPage").then((module) => ({ default: module.AiSessionPage })),
 );
 
+const MonitoringPage = lazy(() =>
+  import("@/pages/monitoring/MonitoringPage").then((module) => ({ default: module.MonitoringPage })),
+);
+const WatchPage = lazy(() => import("@/pages/monitoring/WatchPage").then((module) => ({ default: module.WatchPage })));
+const AlertPage = lazy(() => import("@/pages/monitoring/AlertPage").then((module) => ({ default: module.AlertPage })));
+const HistoryIndexPage = lazy(() =>
+  import("@/pages/history/HistoryPage").then((module) => ({ default: module.HistoryIndexPage })),
+);
+const HistoryPage = lazy(() => import("@/pages/history/HistoryPage").then((module) => ({ default: module.HistoryPage })));
+
 const TopologyPage = lazy(() =>
   import("@/pages/topology/TopologyPage").then((module) => ({ default: module.TopologyPage })),
 );
@@ -72,7 +82,9 @@ const BUILT_SECTIONS = new Set([
   "geospatial",
   "social_media",
   "relationship_graph",
+  "historical",
   "ai_investigation",
+  "monitoring",
   "integrations",
   "administration",
 ]);
@@ -104,6 +116,46 @@ export const routes: RouteObject[] = [
         element: (
           <Lazy>
             <TopologyPage />
+          </Lazy>
+        ),
+      },
+      {
+        path: "monitoring",
+        element: (
+          <Lazy>
+            <MonitoringPage />
+          </Lazy>
+        ),
+      },
+      {
+        path: "monitoring/watches/:watchId",
+        element: (
+          <Lazy>
+            <WatchPage />
+          </Lazy>
+        ),
+      },
+      {
+        path: "monitoring/alerts/:alertId",
+        element: (
+          <Lazy>
+            <AlertPage />
+          </Lazy>
+        ),
+      },
+      {
+        path: "historical",
+        element: (
+          <Lazy>
+            <HistoryIndexPage />
+          </Lazy>
+        ),
+      },
+      {
+        path: "historical/:entityId",
+        element: (
+          <Lazy>
+            <HistoryPage />
           </Lazy>
         ),
       },

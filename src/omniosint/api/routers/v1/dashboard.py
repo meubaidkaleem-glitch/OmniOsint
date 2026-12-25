@@ -50,6 +50,7 @@ from omniosint.database.models import (
     User,
     UserSession,
 )
+from omniosint.monitoring import service as monitoring
 from omniosint.providers.catalog import load_catalogue
 from omniosint.system.health import collect_health
 
@@ -370,6 +371,13 @@ async def dashboard(
                     int(simulated_evidence),
                 )
             )
+
+    if principal.has(Permission.CASES_READ.value):
+        watched, recent_alerts = await monitoring.dashboard_counts(
+            session, visibility, now - timedelta(days=7)
+        )
+        metrics.append(_available("monitored_assets", "Active watches", watched))
+        metrics.append(_available("alerts_recent", "Alerts, last 7 days", recent_alerts))
 
     metrics.extend(
         Metric(

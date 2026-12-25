@@ -483,3 +483,29 @@ async def test_lookalike_and_feed_watches(
     # The lookalike is in the graph as a candidate relationship, not a fact.
     graph = await call(client, owner, "GET", f"/history/entities/{brand['entity_id']}")
     assert graph.status_code == 200
+
+
+def test_monitoring_from_the_command_line(tmp_path: Any, clean_database: str) -> None:
+    from tests.integration.test_cli import cli_env, run_cli
+
+    env = cli_env(tmp_path, clean_database)
+    for arguments in (("monitoring", "watches"), ("monitoring", "alerts")):
+        listed = run_cli(*arguments, "--json", env=env)
+        assert listed.returncode == 0, listed.stdout + listed.stderr
+        assert json.loads(listed.stdout) == []
+    text = run_cli("monitoring", "alerts", env=env)
+    assert "No open alerts." in text.stdout
+    # One scheduler pass with nothing due starts nothing.
+    passed = run_cli("monitoring", "run-due", "--json", env=env)
+    assert passed.returncode == 0, passed.stdout + passed.stderr
+    assert json.loads(passed.stdout) == {
+        "started": 0,
+        "skipped": 0,
+        "paused": 0,
+        "evaluated": 0,
+        "alerts": 0,
+        "deferred": 0,
+    }
+    missing = run_cli("history", "00000000-0000-4000-8000-000000000000", env=env)
+    assert missing.returncode != 0
+    assert "not found" in (missing.stdout + missing.stderr).lower()

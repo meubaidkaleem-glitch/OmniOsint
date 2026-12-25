@@ -36,7 +36,7 @@ PHASES: dict[int, str] = {
     14: "Hardening and release",
 }
 
-CURRENT_PHASE = 10
+CURRENT_PHASE = 11
 
 
 @dataclass(frozen=True, slots=True)
@@ -373,13 +373,19 @@ FEATURES: tuple[Feature, ...] = (
         title="Historical Intelligence",
         group="Analysis",
         phase=11,
-        status=_P,
-        summary="How entities changed over time.",
+        status=FeatureStatus.PARTIAL,
+        summary="How entities changed over time, from OmniOSINT's own collections.",
         capabilities=(
-            "Historical DNS, certificates and website snapshots",
-            "First seen, last seen and change detection",
-            "Snapshot comparison",
-            "Evidence-backed digital footprint history",
+            "Timeline of every observation of an entity, grouped by source and kind",
+            "Comparison of an earlier observation with a newer one: what was added, removed "
+            "or changed, with both sources and collection times",
+            "Volatile values (TTLs, resolver, timings) shown as context, never as changes",
+            "Website snapshots (Wayback) and certificate history (crt.sh, Cert Spotter) as sources",
+        ),
+        limitations=(
+            "History starts with the first collection: OmniOSINT does not buy historical DNS "
+            "or WHOIS data (SecurityTrails, WhoisXML API are not yet integrated). A change "
+            "happened at some time between two collections; the exact moment is not known."
         ),
     ),
     Feature(
@@ -414,13 +420,24 @@ FEATURES: tuple[Feature, ...] = (
         title="Monitoring and Alerts",
         group="Operations",
         phase=11,
-        status=_P,
-        summary="Scheduled checks on watched indicators with change alerts.",
+        status=FeatureStatus.PARTIAL,
+        summary=(
+            "Scheduled checks on watched indicators, lookalike domains and feeds, with "
+            "change alerts."
+        ),
         capabilities=(
-            "Watchlists for domains, IPs, ASNs, certificates, brands and repositories",
-            "Change detection with severity, explanation and evidence",
-            "Acknowledgement and suppression",
-            "Desktop, email and webhook notifications",
+            "Watches for any indicator, run as passive collections on a schedule within "
+            "provider quotas, rate limits and an hourly cap",
+            "Lookalike domains: generated names checked in DNS for registration",
+            "RSS and Atom feeds, filtered by keyword",
+            "Change alerts with severity, explanation and the two observations compared",
+            "Acknowledgement and suppression with a note and an end date",
+            "Webhook (signed) and e-mail notifications, carrying no case data by default",
+        ),
+        limitations=(
+            "Severity comes from fixed rules by kind of data, not from analysis of what "
+            "changed. Desktop notifications come with the desktop app (Phase 14). A watch "
+            "notices a change only at its next run."
         ),
     ),
     Feature(
@@ -499,7 +516,4 @@ class PlannedMetric:
 
 # Dashboard metrics named in the brief (section 13.3) that have no data source
 # until their module is built. They are reported as unavailable, never as zero.
-PLANNED_DASHBOARD_METRICS: tuple[PlannedMetric, ...] = (
-    PlannedMetric("monitored_assets", "Monitored assets", 11),
-    PlannedMetric("alerts_recent", "Recent alerts", 11),
-)
+PLANNED_DASHBOARD_METRICS: tuple[PlannedMetric, ...] = ()

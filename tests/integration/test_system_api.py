@@ -62,9 +62,9 @@ async def test_info_is_public(client: httpx.AsyncClient):
 async def test_feature_registry(client: httpx.AsyncClient, admin: ApiUser):
     assert (await client.get("/api/v1/system/features")).status_code == 401
     body = (await client.get("/api/v1/system/features", headers=admin.headers)).json()
-    assert body["current_phase"] == 10
+    assert body["current_phase"] == 11
     assert len(body["features"]) == 20
-    assert body["counts"] == {"available": 1, "partial": 16, "planned": 3}
+    assert body["counts"] == {"available": 1, "partial": 18, "planned": 1}
     search = next(f for f in body["features"] if f["key"] == "universal_search")
     assert search["status"] == "partial" and search["phase"] == 2 and search["limitations"]
     cases = next(f for f in body["features"] if f["key"] == "investigations")
@@ -95,11 +95,10 @@ async def test_dashboard_numbers_are_records_or_explicitly_unavailable(
     assert metrics["findings_verified"] == {**metrics["findings_verified"], "value": 0}
     assert metrics["reviews_pending"]["value"] == 0
     assert metrics["merges_pending"]["value"] == 0
-    for key in ("alerts_recent", "monitored_assets"):
-        metric = metrics[key]
-        assert metric["available"] is False
-        assert metric["value"] is None, "an unavailable metric must never be reported as 0"
-        assert metric["planned_phase"] > 1
+    # Monitoring (Phase 11): real counts, zero watches and alerts so far.
+    assert metrics["monitored_assets"] == {**metrics["monitored_assets"], "value": 0}
+    assert metrics["alerts_recent"] == {**metrics["alerts_recent"], "available": True, "value": 0}
+    assert all(metric["available"] for metric in metrics.values()), "nothing planned is left"
     assert body["providers"]["available"] == len(AVAILABLE_IN_CATALOGUE)
     # Provider usage is a real count (nothing collected yet), quotas only once checked.
     assert metrics["provider_calls_today"] == {**metrics["provider_calls_today"], "value": 0}

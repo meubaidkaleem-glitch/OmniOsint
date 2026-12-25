@@ -64,7 +64,6 @@ def test_version_and_help(tmp_path: Path):
     "arguments",
     [
         ("reports", "list"),
-        ("monitoring", "list"),
         ("report", "generate", "--case", "C-1", "--format", "pdf"),
     ],
 )
