@@ -17,9 +17,8 @@ from __future__ import annotations
 
 import ssl
 from collections.abc import Awaitable, Callable, Iterable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import anthropic
 import httpcore2
 import httpx2
 
@@ -42,6 +41,9 @@ from omniosint.ai.providers.base import LLMProvider
 from omniosint.core.config import CloudModelSettings
 from omniosint.net.http import DestinationPolicy, Resolver, checked_addresses, system_resolver
 from omniosint.providers.errors import DestinationBlocked, ProviderUnavailable
+
+if TYPE_CHECKING:
+    import anthropic
 
 PROVIDER_ID = "anthropic"
 CREDENTIAL = "anthropic.api_key"
@@ -228,17 +230,25 @@ class ClaudeProvider(LLMProvider):
         self._settings = settings
         self._api_key = api_key
         self._allowed = allowed
+        self._transport = transport
         self._client: anthropic.AsyncAnthropic | None = None
-        if api_key:
+
+    def _sdk(self) -> anthropic.AsyncAnthropic:
+        # The SDK takes over a second to import, so it is loaded only when a
+        # request is made, not by every command that imports this module.
+        import anthropic
+
+        if self._client is None:
             self._client = anthropic.AsyncAnthropic(
-                api_key=api_key,
-                base_url=settings.base_url,
-                timeout=settings.timeout_seconds,
+                api_key=self._api_key,
+                base_url=self._settings.base_url,
+                timeout=self._settings.timeout_seconds,
                 max_retries=2,
                 http_client=anthropic.DefaultAsyncHttpxClient(
-                    transport=transport or GuardedSdkTransport()
+                    transport=self._transport or GuardedSdkTransport()
                 ),
             )
+        return self._client
 
     @property
     def model(self) -> str:
@@ -250,9 +260,9 @@ class ClaudeProvider(LLMProvider):
             name="Claude (Anthropic API)",
             kind="cloud",
             model=self.model,
-            configured=self._client is not None,
-            status="configured" if self._client is not None else "not_configured",
-            detail="" if self._client is not None else f"Store {CREDENTIAL} to use it.",
+            configured=bool(self._api_key),
+            status="configured" if self._api_key else "not_configured",
+            detail="" if self._api_key else f"Store {CREDENTIAL} to use it.",
             data_note=DATA_NOTE,
             extra={"effort": self._settings.effort, "base_url": self._settings.base_url},
         )
@@ -282,11 +292,13 @@ class ClaudeProvider(LLMProvider):
         return body
 
     async def complete(self, request: ModelRequest) -> ModelResponse:
-        if self._client is None:
+        if not self._api_key:
             raise AiNotConfigured(f"The cloud model needs {CREDENTIAL}.")
         await self._allowed()
+        import anthropic  # loaded here, not at module level: see _sdk
+
         try:
-            response = await self._client.beta.messages.create(**self._body(request))
+            response = await self._sdk().beta.messages.create(**self._body(request))
         except anthropic.AuthenticationError as error:
             raise AiNotConfigured("Anthropic rejected the API key.") from error
         except anthropic.PermissionDeniedError as error:
