@@ -25,27 +25,20 @@ import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import func
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omniosint.audit.service import Actor, RequestInfo, record
 from omniosint.cases.access import Caller
 from omniosint.cases.service import (
-    attach_collected,
     case_scope_ids,
-    ensure_writable,
-    open_case,
 )
 from omniosint.collection.runtime import IntelRuntime
 from omniosint.core.errors import Conflict, ValidationFailed
-from omniosint.core.timeutil import utcnow
-from omniosint.database.models import RawObject, ScopeRule
-from omniosint.evidence.objectstore import ENCRYPTION, sha256_hex
-from omniosint.evidence.service import Provenance, record_observation, register_entities_in_order
+from omniosint.database.models import ScopeRule
+from omniosint.evidence.imports import open_case_for_import, record_upload, store_upload
+from omniosint.evidence.objectstore import sha256_hex
 from omniosint.evidence.sources import TOPOLOGY_IMPORT
 from omniosint.indicators.types import EntityType
 from omniosint.net.context import DEVICE_TYPES, context_for_scope
@@ -79,7 +72,6 @@ NOT_VERIFIED = (
     "Read from Cisco's documented output layout; OmniOSINT has not checked this format "
     "against a live device."
 )
-COLLECTABLE = ("draft", "planned", "running")
 DEVICE_TYPE_NAMES = {item.value: item for item in DEVICE_TYPES}
 
 
@@ -449,51 +441,21 @@ async def import_network_data(
     if not items:
         raise _refused("Nothing in the file describes a host or a neighbour.")
     if investigation_id is not None:
-        case = (await open_case(session, investigation_id, caller, "edit", lock=True)).case
-        ensure_writable(case)
-        if case.status not in COLLECTABLE:
-            raise Conflict(
-                "Evidence is added to a case only while it is draft, planned or running."
-            )
+        case = await open_case_for_import(session, investigation_id, caller)
         if scope.id not in await case_scope_ids(session, case.id):
             raise _refused("The scope is not attached to this investigation.", "scope_id")
     sha256 = sha256_hex(content)
-    stored = runtime.store.put(content)
+    content_type = "application/xml" if parsed.format == "nmap_xml" else "text/plain"
+    stored = await store_upload(session, runtime, content, content_type)
     try:
-        now = utcnow()
-        raw = insert(RawObject).values(
-            sha256=stored.sha256,
-            size=stored.size,
-            content_type="application/xml" if parsed.format == "nmap_xml" else "text/plain",
-            encryption=ENCRYPTION,
-            retain_until=now + timedelta(days=runtime.settings.collection.raw_retention_days),
-        )
-        await session.execute(
-            raw.on_conflict_do_update(
-                index_elements=[RawObject.sha256],
-                set_={
-                    "retain_until": func.greatest(RawObject.retain_until, raw.excluded.retain_until)
-                },
-            )
-        )
-        await register_entities_in_order(session, [(item, now) for item in items], simulated=False)
-        provenance = Provenance(
+        recorded = await record_upload(
+            session,
+            stored,
+            items,
             source_id=TOPOLOGY_IMPORT,
-            provider_id=TOPOLOGY_IMPORT,
-            adapter_version="1.0",
             capability=f"topology.import.{parsed.format}",
-            job_id=None,
-            result_id=None,
-            raw_sha256=sha256,
-            collected_at=now,
-            simulated=False,
             investigation_id=investigation_id,
         )
-        recorded = [await record_observation(session, item, provenance) for item in items]
-        if investigation_id is not None:
-            await attach_collected(
-                session, investigation_id, [item.id for item in recorded], "collected"
-            )
         devices = {item.entity_value for item in items if item.entity_type in DEVICE_TYPES}
         hosts = sum(1 for item in items if item.kind == "network.host")
         record(
@@ -516,8 +478,7 @@ async def import_network_data(
         )
         await session.commit()
     except Exception:
-        if stored.created:
-            runtime.store.delete(stored.sha256)
+        stored.discard()
         raise
     return ImportResult(
         sha256=sha256,

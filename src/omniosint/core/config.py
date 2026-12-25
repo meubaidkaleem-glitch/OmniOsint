@@ -210,6 +210,31 @@ class DiscoverySettings(_Section):
     snmp_retries: int = Field(default=1, ge=0, le=5)
 
 
+class FileSettings(_Section):
+    """Images and documents analysts submit (Phase 9). Files are parsed in a
+    separate process with these limits; nothing in them is run or fetched."""
+
+    max_bytes: int = Field(default=25 * 1024 * 1024, ge=1024, le=200 * 1024 * 1024)
+    # The parsing process is stopped after this long, and (on Linux and macOS)
+    # cannot use more memory or CPU time than this.
+    parse_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
+    parse_memory_mb: int = Field(default=1024, ge=128, le=8192)
+    # Images larger than this many pixels are refused (decompression bombs).
+    max_image_pixels: int = Field(default=60_000_000, ge=1_000_000, le=500_000_000)
+    max_pdf_pages: int = Field(default=500, ge=1, le=10_000)
+    # Text read from a file, and how much of it is kept with the evidence.
+    max_text_chars: int = Field(default=500_000, ge=1000, le=5_000_000)
+    stored_text_chars: int = Field(default=50_000, ge=1000, le=1_000_000)
+    # Optical character recognition with the Tesseract the user installed
+    # (looked up on the PATH when empty). Never installed by OmniOSINT.
+    tesseract_path: str | None = Field(default=None, max_length=1024)
+    ocr_languages: str = Field(default="eng", pattern=r"^[A-Za-z_]{3,16}(\+[A-Za-z_]{3,16}){0,4}$")
+    ocr_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
+    # Two images whose perceptual hashes differ in at most this many of 64 bits
+    # are listed as visually similar (a candidate, never an identification).
+    similarity_max_distance: int = Field(default=8, ge=0, le=20)
+
+
 class _MappingSource(PydanticBaseSettingsSource):
     """Feeds an already-loaded mapping into the settings pipeline."""
 
@@ -243,6 +268,7 @@ class Settings(BaseSettings):
     collection: CollectionSettings = Field(default_factory=CollectionSettings)
     dns: DnsSettings = Field(default_factory=DnsSettings)
     discovery: DiscoverySettings = Field(default_factory=DiscoverySettings)
+    files: FileSettings = Field(default_factory=FileSettings)
     cases: CaseSettings = Field(default_factory=CaseSettings)
 
     @classmethod

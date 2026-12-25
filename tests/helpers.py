@@ -213,7 +213,12 @@ def clean_environment() -> dict[str, str]:
 
 def stand_in_nmap(directory: Path, *, record_to: Path, outputs: dict[str, Path]) -> Path:
     """A stand-in for the Nmap executable that prints a recorded run, so the
-    subprocess plumbing is exercised without scanning anything.
+    subprocess plumbing is exercised without scanning anything."""
+    return stand_in_tool(directory, "nmap", record_to=record_to, outputs=outputs)
+
+
+def stand_in_tool(directory: Path, name: str, *, record_to: Path, outputs: dict[str, Path]) -> Path:
+    """A stand-in for a local tool (Nmap, Tesseract) that prints recorded output.
 
     Each call appends its arguments to ``record_to``; the output is the file
     of the first key in ``outputs`` that is one of the arguments, else of the
@@ -225,7 +230,7 @@ def stand_in_nmap(directory: Path, *, record_to: Path, outputs: dict[str, Path])
     import sys
 
     choices = json.dumps({key: str(path) for key, path in outputs.items()})
-    script = directory / "nmap_stand_in.py"
+    script = directory / f"{name}_stand_in.py"
     script.write_text(
         f"#!{sys.executable}\n"
         "import json, sys\n"
@@ -238,7 +243,7 @@ def stand_in_nmap(directory: Path, *, record_to: Path, outputs: dict[str, Path])
         encoding="utf-8",
     )
     if os.name == "nt":
-        wrapper = directory / "nmap.cmd"
+        wrapper = directory / f"{name}.cmd"
         wrapper.write_text(f'@"{sys.executable}" "{script}" %*\r\n', encoding="utf-8")
         return wrapper
     script.chmod(script.stat().st_mode | stat.S_IXUSR)

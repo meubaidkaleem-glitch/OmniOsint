@@ -23,6 +23,7 @@ from omniosint.cli import (
     case_commands,
     collection_commands,
     db_commands,
+    file_commands,
     graph_commands,
     intel_commands,
     providers_commands,
@@ -77,6 +78,7 @@ intel_commands.register(app)
 software_commands.register(app)
 graph_commands.register(app)
 topology_commands.register(app)
+file_commands.register(app)
 
 
 def _version_callback(value: bool) -> None:

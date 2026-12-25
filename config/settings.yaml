@@ -123,6 +123,28 @@ discovery:
   snmp_timeout_seconds: 3
   snmp_retries: 1
 
+files:
+  # Images and documents you submit (Phase 9). They are parsed in a separate
+  # process with these limits; nothing in a file is run or fetched.
+  max_bytes: 26214400
+  parse_timeout_seconds: 60
+  # Memory and CPU limits apply on Linux and macOS; on Windows the timeout and
+  # the parsers' own limits apply.
+  parse_memory_mb: 1024
+  max_image_pixels: 60000000
+  max_pdf_pages: 500
+  max_text_chars: 500000
+  # How much of a file's text is kept with the evidence.
+  stored_text_chars: 50000
+  # OCR uses the Tesseract you installed; null: looked up on the PATH.
+  # OmniOSINT never installs it.
+  tesseract_path: null
+  ocr_languages: eng
+  ocr_timeout_seconds: 60
+  # Images whose perceptual hashes differ in at most this many of 64 bits are
+  # listed as visually similar: a lead to check, never an identification.
+  similarity_max_distance: 8
+
 cases:
   # A deleted investigation can be restored for this many days. Then the
   # housekeeping job purges it: its notes, findings, indicators, members and

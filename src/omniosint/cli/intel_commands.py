@@ -97,16 +97,19 @@ def profile_command(
     """
     use_json(json_output)
     runtime = load_runtime()
-    if indicator_type is IndicatorType.DOCUMENT:
-        # Documents are not typed in: an imported one (an SBOM) is named by its SHA-256.
+    if indicator_type in (IndicatorType.DOCUMENT, IndicatorType.IMAGE):
+        # Files are not typed in: an imported one is named by its SHA-256.
         digest = input_value.strip().lower()
         if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
-            fail("Give the SHA-256 of an imported document, as `omniosint sbom import` shows.")
+            fail(
+                "Give the SHA-256 of an imported file, as `omniosint file analyse` or "
+                "`omniosint sbom import` shows."
+            )
         indicator = Indicator(
-            type=IndicatorType.DOCUMENT,
+            type=indicator_type,
             value=digest,
             display=digest,
-            entity_type=EntityType.DOCUMENT,
+            entity_type=EntityType(indicator_type.value),
         )
     else:
         indicator, _result = resolve(
@@ -125,9 +128,13 @@ def profile_command(
     if module is None:
         fail(f"No intelligence module covers {indicator.type.value.replace('_', ' ')} yet.")
 
+    # Without --module, the entity's evidence decides between modules that serve it.
+    chosen = module if module_key is not None else None
+    entity_types = dict.fromkeys(kind for item in candidates for kind in item.entity_types)
+
     async def work(database: Database, intel: IntelRuntime) -> Profile | None:
         async with database.session() as session:
-            for entity_type in module.entity_types:
+            for entity_type in entity_types:
                 entity = await entity_by_key(session, EntityType(entity_type), indicator.value)
                 if entity is not None:
                     return await build_profile(
@@ -135,7 +142,7 @@ def profile_command(
                         entity,
                         visibility=EVERYTHING,
                         registry=intel.registry,
-                        module=module,
+                        module=chosen,
                     )
         return None
 

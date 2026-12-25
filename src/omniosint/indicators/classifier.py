@@ -226,8 +226,8 @@ def _hints(text: str) -> list[str]:
     return hints
 
 
-def extract_mentions(text: str) -> list[Candidate]:
-    """Indicators named inside free text, such as a question."""
+def extract_mentions(text: str, *, limit: int = MAX_MENTIONS) -> list[Candidate]:
+    """Indicators named inside free text, such as a question or a document."""
     found: list[Candidate] = []
     seen: set[tuple[IndicatorType, str]] = set()
     strict: tuple[Parser, ...] = (
@@ -255,7 +255,7 @@ def extract_mentions(text: str) -> list[Candidate]:
                         seen.add(key)
                         found.append(item)
                 break
-        if len(found) >= MAX_MENTIONS:
+        if len(found) >= limit:
             break
     return found
 

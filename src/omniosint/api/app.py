@@ -24,6 +24,7 @@ from omniosint.api.routers.v1 import (
     collection,
     dashboard,
     evidence,
+    files,
     graph,
     intelligence,
     investigations,
@@ -198,6 +199,7 @@ def create_app(
     v1.include_router(software.router)
     v1.include_router(graph.router)
     v1.include_router(topology.router)
+    v1.include_router(files.router)
     app.include_router(v1)
 
     if resolved_settings.server.serve_frontend:
@@ -209,7 +211,7 @@ def create_app(
     app.add_middleware(
         OriginGuardMiddleware,
         allowed_origins=server.cors_origins,
-        binary_paths=(topology.IMPORT_PATH,),
+        binary_paths=(topology.IMPORT_PATH, files.UPLOAD_PATH),
     )
     if server.cors_origins:
         app.add_middleware(
@@ -224,7 +226,7 @@ def create_app(
         BodySizeLimitMiddleware,
         max_bytes=server.max_request_body_bytes,
         upload_max_bytes=server.max_upload_bytes,
-        upload_paths=(*software.UPLOAD_PATHS, topology.IMPORT_PATH),
+        upload_paths=(*software.UPLOAD_PATHS, topology.IMPORT_PATH, files.UPLOAD_PATH),
     )
     app.add_middleware(
         SecurityHeadersMiddleware,

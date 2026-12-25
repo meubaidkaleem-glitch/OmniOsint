@@ -557,6 +557,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List analysed images and documents */
+        get: operations["list_files_api_v1_files_get"];
+        put?: never;
+        /**
+         * Analyse an image or document
+         * @description The request body is the file itself. It is read in a separate process with time and memory limits; nothing in it is run, rendered or fetched. The file is stored encrypted as evidence with its metadata, text, the identifiers its text mentions, its links, any coordinates written into it, and earlier images that look similar. Executables, archives and unrecognised binary files are refused (422).
+         */
+        post: operations["submit_file_api_v1_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What file analysis can do here */
+        get: operations["file_status_api_v1_files_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{sha256}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What was read from a file
+         * @description The most recent analysis of the file that the caller may see.
+         */
+        get: operations["get_file_api_v1_files__sha256__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/graph/entities/{entity_id}": {
         parameters: {
             query?: never;
@@ -3106,6 +3164,156 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** FileList */
+        FileList: {
+            /** Items */
+            items: components["schemas"]["FileSummaryOut"][];
+        };
+        /**
+         * FileOut
+         * @description What was read from a file. Metadata is the file's own statement.
+         */
+        FileOut: {
+            /**
+             * Analysed At
+             * Format: date-time
+             */
+            analysed_at: string;
+            /** Attachments */
+            attachments: {
+                [key: string]: unknown;
+            }[];
+            /** Caveats */
+            caveats: string[];
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /**
+             * Entity Type
+             * @enum {string}
+             */
+            entity_type: "image" | "document";
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** File Name */
+            file_name: string | null;
+            /** Flags */
+            flags: {
+                [key: string]: unknown;
+            };
+            /** Format */
+            format: string;
+            /** Image */
+            image: {
+                [key: string]: unknown;
+            } | null;
+            /** Investigation Id */
+            investigation_id: string | null;
+            /**
+             * Kind
+             * @description image, svg, pdf, office, email, html or text.
+             */
+            kind: string;
+            /** Link Count */
+            link_count: number;
+            /** Links */
+            links: string[];
+            /** Location */
+            location: {
+                [key: string]: unknown;
+            } | null;
+            /** Media Type */
+            media_type: string;
+            /** Mentions */
+            mentions: {
+                [key: string]: string;
+            }[];
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+            ocr: components["schemas"]["OcrOut"];
+            /** Sha256 */
+            sha256: string;
+            /** Similar */
+            similar: components["schemas"]["SimilarOut"][];
+            /** Size */
+            size: number;
+            /**
+             * Text
+             * @description The text read from the file, up to files.stored_text_chars.
+             */
+            text: string;
+            /** Text Chars */
+            text_chars: number;
+            /** Text Truncated */
+            text_truncated: boolean;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** FileStatusOut */
+        FileStatusOut: {
+            /** Formats */
+            formats: string[];
+            /** Max Image Pixels */
+            max_image_pixels: number;
+            /** Max Pdf Pages */
+            max_pdf_pages: number;
+            /** Max Upload Bytes */
+            max_upload_bytes: number;
+            /** Ocr Available */
+            ocr_available: boolean;
+            /** Ocr Message */
+            ocr_message: string;
+            /** Parse Timeout Seconds */
+            parse_timeout_seconds: number;
+            /** Similarity Max Distance */
+            similarity_max_distance: number;
+        };
+        /** FileSummaryOut */
+        FileSummaryOut: {
+            /**
+             * Analysed At
+             * Format: date-time
+             */
+            analysed_at: string;
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /**
+             * Entity Type
+             * @enum {string}
+             */
+            entity_type: "image" | "document";
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** File Name */
+            file_name: string | null;
+            /** Format */
+            format: string | null;
+            /** Has Location */
+            has_location: boolean;
+            /** Investigation Id */
+            investigation_id: string | null;
+            /** Mentions */
+            mentions: number;
+            /** Sha256 */
+            sha256: string;
+            /** Similar */
+            similar: number;
+            /** Size */
+            size: number | null;
+        };
         /** FindingIn */
         FindingIn: {
             /** Category */
@@ -3974,6 +4182,23 @@ export interface components {
         NoteUpdateIn: {
             /** Body */
             body: string;
+        };
+        /** OcrOut */
+        OcrOut: {
+            /**
+             * Chars
+             * @default 0
+             */
+            chars: number;
+            /** Languages */
+            languages?: string | null;
+            /** Message */
+            message?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "not_installed" | "failed" | "skipped";
         };
         /** PasswordReset */
         PasswordReset: {
@@ -5001,6 +5226,20 @@ export interface components {
              * @description Where the one-time setup token is stored on this machine.
              */
             token_file?: string | null;
+        };
+        /** SimilarOut */
+        SimilarOut: {
+            /**
+             * Distance
+             * @description Bits that differ between the pHashes, of 64.
+             */
+            distance: number;
+            /** Entity Id */
+            entity_id?: string | null;
+            /** Name */
+            name: string | null;
+            /** Sha256 */
+            sha256: string;
         };
         /** SnapshotDetailOut */
         SnapshotDetailOut: {
@@ -7294,6 +7533,234 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_files_api_v1_files_get: {
+        parameters: {
+            query?: {
+                kind?: ("image" | "document") | null;
+                investigation_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileList"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_file_api_v1_files_post: {
+        parameters: {
+            query?: {
+                file_name?: string | null;
+                /** @description Read text in images with Tesseract, if installed. */
+                ocr?: boolean;
+                investigation_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The file is larger than server.max_upload_bytes. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    file_status_api_v1_files_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileStatusOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_file_api_v1_files__sha256__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

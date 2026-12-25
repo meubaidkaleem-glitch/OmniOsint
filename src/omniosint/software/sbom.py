@@ -25,24 +25,19 @@ import json
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import func
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omniosint.audit.service import Actor, RequestInfo, record
 from omniosint.cases.access import Caller
-from omniosint.cases.service import attach_collected, ensure_writable, open_case
 from omniosint.collection import service as collection
 from omniosint.collection.planner import PlanOptions
 from omniosint.collection.runtime import IntelRuntime
-from omniosint.core.errors import Conflict, ValidationFailed
-from omniosint.core.timeutil import utcnow
-from omniosint.database.models import CollectionRequest, RawObject
-from omniosint.evidence.objectstore import ENCRYPTION, sha256_hex
-from omniosint.evidence.service import Provenance, record_observation, register_entities_in_order
+from omniosint.core.errors import ValidationFailed
+from omniosint.database.models import CollectionRequest
+from omniosint.evidence.imports import open_case_for_import, record_upload, store_upload
+from omniosint.evidence.objectstore import sha256_hex
 from omniosint.indicators.software import parse_purl
 from omniosint.indicators.types import EntityType, IndicatorType
 from omniosint.providers.assets import mapping
@@ -55,7 +50,6 @@ MAX_BYTES = 20 * 1024 * 1024
 MAX_COMPONENTS = 5000
 MAX_PURLS = 2000  # what OSV's batch check takes in one request (osv.MAX_PURLS)
 MAX_DEPENDS = 200
-COLLECTABLE = ("draft", "planned", "running")
 
 
 @dataclass(slots=True)
@@ -405,50 +399,19 @@ async def import_sbom(
     """Store an SBOM as evidence and, if asked, queue its OSV check. Commits."""
     parsed = parse_sbom(content)
     if investigation_id is not None:
-        case = (await open_case(session, investigation_id, caller, "edit", lock=True)).case
-        ensure_writable(case)
-        if case.status not in COLLECTABLE:
-            raise Conflict(
-                "Evidence is added to a case only while it is draft, planned or running."
-            )
+        await open_case_for_import(session, investigation_id, caller)
     sha256 = sha256_hex(content)
-    stored = runtime.store.put(content)
+    stored = await store_upload(session, runtime, content, "application/json")
     try:
-        now = utcnow()
-        raw = insert(RawObject).values(
-            sha256=stored.sha256,
-            size=stored.size,
-            content_type="application/json",
-            encryption=ENCRYPTION,
-            retain_until=now + timedelta(days=runtime.settings.collection.raw_retention_days),
-        )
-        await session.execute(
-            raw.on_conflict_do_update(
-                index_elements=[RawObject.sha256],
-                set_={
-                    "retain_until": func.greatest(RawObject.retain_until, raw.excluded.retain_until)
-                },
-            )
-        )
         items = observations(parsed, sha256, (file_name or "")[:200] or None)
-        await register_entities_in_order(session, [(item, now) for item in items], simulated=False)
-        provenance = Provenance(
+        recorded = await record_upload(
+            session,
+            stored,
+            items,
             source_id=SOURCE_ID,
-            provider_id=SOURCE_ID,
-            adapter_version="1.0",
             capability="sbom.import",
-            job_id=None,
-            result_id=None,
-            raw_sha256=sha256,
-            collected_at=now,
-            simulated=False,
             investigation_id=investigation_id,
         )
-        recorded = [await record_observation(session, item, provenance) for item in items]
-        if investigation_id is not None:
-            await attach_collected(
-                session, investigation_id, [item.id for item in recorded], "collected"
-            )
         record(
             session,
             action="software.sbom_imported",
@@ -466,8 +429,7 @@ async def import_sbom(
         )
         await session.commit()
     except Exception:
-        if stored.created:
-            runtime.store.delete(stored.sha256)
+        stored.discard()
         raise
     check_request, message = None, None
     if check:

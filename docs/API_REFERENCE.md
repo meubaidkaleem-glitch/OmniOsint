@@ -1259,6 +1259,60 @@ Request body: `ReliabilityIn`
 
 Responses: `200` `SourceOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
+## files
+
+### `GET /api/v1/files/status`
+
+**What file analysis can do here**
+
+Requires permission: `evidence:read`
+
+Responses: `200` `FileStatusOut`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `POST /api/v1/files`
+
+**Analyse an image or document**
+
+The request body is the file itself. It is read in a separate process with time and memory limits; nothing in it is run, rendered or fetched. The file is stored encrypted as evidence with its metadata, text, the identifiers its text mentions, its links, any coordinates written into it, and earlier images that look similar. Executables, archives and unrecognised binary files are refused (422).
+
+Requires permission: `collection:run`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `file_name` | query | no |  |
+| `ocr` | query | no | Read text in images with Tesseract, if installed. |
+| `investigation_id` | query | no |  |
+
+Responses: `201` `FileOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`, `413`
+
+### `GET /api/v1/files`
+
+**List analysed images and documents**
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `kind` | query | no |  |
+| `investigation_id` | query | no |  |
+| `limit` | query | no |  |
+
+Responses: `200` `FileList`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/files/{sha256}`
+
+**What was read from a file**
+
+The most recent analysis of the file that the caller may see.
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `sha256` | path | yes |  |
+
+Responses: `200` `FileOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
 ## graph
 
 ### `GET /api/v1/graph/relation-types`

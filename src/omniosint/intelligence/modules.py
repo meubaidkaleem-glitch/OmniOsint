@@ -22,6 +22,9 @@ class Module:
     # as internet asset providers saw it); each draws on its own sources.
     provider_categories: frozenset[str] | None = None
     excluded_categories: frozenset[str] = field(default_factory=frozenset)
+    # Kinds of evidence that make this the entity's main module, when several
+    # serve its type (an SBOM document, an analysed Word file).
+    evidence_kinds: frozenset[str] = field(default_factory=frozenset)
 
     def uses(self, category: str) -> bool:
         """Whether a provider of ``category`` is one of this module's sources."""
@@ -206,6 +209,28 @@ SOFTWARE = Module(
         "Whether the vulnerable code is present or reachable is not verified.",
     ),
     provider_categories=frozenset({VULNERABILITY_SOURCES}),
+    evidence_kinds=frozenset({"software.sbom", "software.sbom_check"}),
+)
+FILES = Module(
+    key="file",
+    title="Image or document",
+    section="image_document",
+    entity_types=(EntityType.IMAGE, EntityType.DOCUMENT),
+    indicator_types=(IndicatorType.IMAGE, IndicatorType.DOCUMENT, IndicatorType.FILE),
+    summary=(
+        "What a submitted image or document contains: metadata, text, the identifiers it "
+        "mentions, links, any location written into it, and similar images."
+    ),
+    caveats=(
+        "Metadata (authors, dates, cameras, locations) is what the file says about itself. "
+        "Anyone can edit it, so it identifies no one.",
+        "Similar images are a lead to check, not proof that they show the same person, "
+        "place or thing.",
+        "Files are read in a separate process with limits; nothing in them is run, "
+        "rendered or fetched.",
+    ),
+    provider_categories=frozenset(),
+    evidence_kinds=frozenset({"file.analysis"}),
 )
 
 # The first module serving an entity type is its main one; EXPOSURE and THREAT
@@ -221,12 +246,21 @@ MODULES: tuple[Module, ...] = (
     THREAT,
     VULNERABILITY,
     SOFTWARE,
+    FILES,
 )
 
 
 def module_for(entity_type: EntityType) -> Module | None:
     """The main module of an entity type (the first that serves it)."""
     return next((module for module in MODULES if entity_type in module.entity_types), None)
+
+
+def module_for_evidence(entity_type: EntityType, kinds: set[str]) -> Module | None:
+    """The main module of an entity with evidence of ``kinds``: the first that
+    claims one of them, else the type's main module."""
+    serving = modules_for(entity_type)
+    claimed = next((module for module in serving if module.evidence_kinds & kinds), None)
+    return claimed or (serving[0] if serving else None)
 
 
 def modules_for(entity_type: EntityType) -> list[Module]:

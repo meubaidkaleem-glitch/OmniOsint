@@ -1,7 +1,7 @@
 """Classification of files by their content.
 
 Only the first bytes are read. Nothing is parsed, opened or executed: that is
-the work of the document and image modules (Phase 9) with their safety limits.
+the work of ``omniosint.files``, in a separate process with its safety limits.
 """
 
 from __future__ import annotations
@@ -208,7 +208,8 @@ def classify_file_content(
     ):
         notes.append(_EXECUTABLE_NOTE)
     notes.append(
-        "Detected from the first bytes only. Uploads and content analysis arrive in Phase 9."
+        "Detected from the first bytes only. Submit the file under Images and documents to "
+        "read its metadata and text."
     )
     details: dict[str, object] = {"format": kind.format, "media_type": kind.mime}
     if name:

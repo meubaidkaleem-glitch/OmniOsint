@@ -125,6 +125,46 @@ _TYPES = (
     ),
     RelationType("observed_alongside", "was observed alongside", "was observed alongside"),
     RelationType("probed_at", "was probed at", "was the probe target of"),
+    # What a submitted image or document contains (Phase 9).
+    RelationType(
+        "mentions",
+        "mentions",
+        "is mentioned in",
+        description="The identifier appears in the file's text: the file names it, nothing more.",
+    ),
+    RelationType("links_to", "links to", "is linked from"),
+    RelationType(
+        "message_from",
+        "says it is from",
+        "is the stated sender of",
+        description="The message's From header, which the sender writes and can forge.",
+    ),
+    RelationType("message_to", "is addressed to", "is a stated recipient of"),
+    RelationType("message_cc", "is copied to", "is a stated copy recipient of"),
+    RelationType("message_reply_to", "asks for replies to", "is the stated reply address of"),
+    RelationType(
+        "received_from",
+        "passed through",
+        "relayed",
+        description="An address in the message's Received lines. Only lines added by servers "
+        "you trust are reliable; earlier ones can be forged.",
+    ),
+    RelationType("has_attachment", "has the attachment", "is attached to"),
+    RelationType(
+        "embedded_location",
+        "states the location",
+        "is the location stated in",
+        description="Coordinates written into the file (EXIF GPS). They can be edited or "
+        "wrong, and are not proof that anyone was there.",
+    ),
+    RelationType(
+        "visually_similar_to",
+        "looks similar to",
+        "looks similar to",
+        inferred=True,
+        description="The images' perceptual hashes are close. Similar images are a lead to "
+        "check, not proof that they show the same person, place or thing.",
+    ),
     # Relationships that follow from the identifiers themselves.
     RelationType(
         "address_at",

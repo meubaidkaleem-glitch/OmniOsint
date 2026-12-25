@@ -22,14 +22,17 @@ _DMS_RE = re.compile(
     "^\\s*" + _DMS_PART.format(n="a") + r"\s*[,;]?\s*" + _DMS_PART.format(n="b") + "\\s*$",
     re.IGNORECASE,
 )
-COORDINATE_NOTE = (
-    "Coordinates as entered. Place names and maps arrive with the geospatial module (Phase 9)."
-)
+COORDINATE_NOTE = "Coordinates as entered: a point on the map, not where anyone is."
 
 
 def _format(value: float) -> str:
     text = f"{value:.6f}".rstrip("0").rstrip(".")
     return "0" if text in ("-0", "") else text
+
+
+def coordinate_key(latitude: float, longitude: float) -> str:
+    """The registry key of a geographic location: ``lat,lon`` to six decimals."""
+    return f"{_format(latitude)},{_format(longitude)}"
 
 
 def _decimals(text: str) -> int:
@@ -48,7 +51,7 @@ def _result(
         details["decimal_places"] = precision
         if precision < 2:
             notes.append("Few decimal places: this is only a rough area.")
-    value = f"{_format(lat)},{_format(lon)}"
+    value = coordinate_key(lat, lon)
     return [
         candidate(
             IndicatorType.COORDINATES,

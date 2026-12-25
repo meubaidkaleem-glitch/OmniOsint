@@ -21,6 +21,7 @@ from omniosint.providers.catalog import ProviderCatalogue, ProviderEntry
 ANALYST_INPUT = "omniosint.input"
 SBOM_IMPORT = "omniosint.sbom"
 TOPOLOGY_IMPORT = "omniosint.topology_import"
+FILE_IMPORT = "omniosint.file_import"
 
 _KIND_BY_ACCESS = {
     "free": "api",
@@ -107,6 +108,19 @@ BUILTIN_SOURCES = (
         terms_note=(
             "Neighbour tables (LLDP, CDP) and Nmap scans exported from devices and tools by "
             "users, within an approved scope: what those devices and tools reported."
+        ),
+        simulated=False,
+    ),
+    SourceRow(
+        id=FILE_IMPORT,
+        name="Image and document import",
+        kind="upload",
+        provider_id=None,
+        homepage_url=None,
+        upstream=(),
+        terms_note=(
+            "Images and documents supplied by users. Their metadata (author, dates, camera, "
+            "location) is what the file says about itself, which anyone can edit."
         ),
         simulated=False,
     ),

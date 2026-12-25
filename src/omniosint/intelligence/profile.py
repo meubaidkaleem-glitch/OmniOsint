@@ -25,7 +25,7 @@ from omniosint.evidence.entities import canonical_value
 from omniosint.indicators.types import EntityType, IndicatorType
 from omniosint.indicators.web import domain_facts
 from omniosint.intelligence import inference
-from omniosint.intelligence.modules import Module, module_for
+from omniosint.intelligence.modules import Module, module_for_evidence
 from omniosint.providers.registry import ProviderRegistry
 
 MAX_EVIDENCE = 3000
@@ -1054,10 +1054,12 @@ async def build_profile(
 ) -> Profile | None:
     """The profile of ``entity`` in ``module`` (its main module by default), or
     ``None`` when the module does not cover its type."""
-    module = module or module_for(EntityType(entity.type))
+    loaded, simulated = await load(session, [entity.id], visibility)
+    module = module or module_for_evidence(
+        EntityType(entity.type), {item.observation_kind for item in loaded.items}
+    )
     if module is None or EntityType(entity.type) not in module.entity_types:
         return None
-    loaded, simulated = await load(session, [entity.id], visibility)
     sections = await BUILDERS[module.key](session, entity, loaded, visibility)
     covered = loaded
     if module.key == "email":
@@ -1144,6 +1146,7 @@ def as_dict(profile: Profile) -> dict[str, Any]:
 def _register_builders() -> None:
     # Imported last: these builders use this module's building blocks.
     from omniosint.intelligence.exposure import exposure_sections
+    from omniosint.intelligence.files import file_sections
     from omniosint.intelligence.software import software_sections
     from omniosint.intelligence.threat import threat_sections
     from omniosint.intelligence.vulnerability import vulnerability_sections
@@ -1152,6 +1155,7 @@ def _register_builders() -> None:
     BUILDERS["threat"] = threat_sections
     BUILDERS["vulnerability"] = vulnerability_sections
     BUILDERS["software"] = software_sections
+    BUILDERS["file"] = file_sections
 
 
 _register_builders()

@@ -39,6 +39,7 @@ platforms (for example `colorama` on Windows) are not listed here.
 | mdurl | 0.1.2 | MIT License |
 | opentelemetry-api | 1.45.2 | Apache-2.0 |
 | phonenumbers | 9.0.42 | Apache-2.0 |
+| pillow | 13.0.0 | MIT-CMU |
 | platformdirs | 4.14.5 | MIT |
 | psutil | 7.2.2 | BSD-3-Clause |
 | publicsuffixlist | 1.1.2.20261101 | MPL-2.0 |
@@ -47,6 +48,7 @@ platforms (for example `colorama` on Windows) are not listed here.
 | pydantic-settings | 2.16.3 | MIT |
 | pydantic_core | 2.50.4 | MIT |
 | Pygments | 2.21.0 | BSD-2-Clause |
+| pypdf | 7.3.1 | BSD-3-Clause |
 | python-dotenv | 1.2.4 | BSD-3-Clause |
 | PyYAML | 6.0.3 | MIT License |
 | redis | 8.1.0 | MIT |
