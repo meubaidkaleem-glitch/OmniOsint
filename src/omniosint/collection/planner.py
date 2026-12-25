@@ -9,8 +9,8 @@ provider capability with a status:
   calls above the configured threshold);
 * ``blocked``: cannot run as asked (the reason says why: no scope, scope
   denies the target, active operation in passive mode);
-* ``skipped``: not chosen (paid while "free first", or not among the selected
-  providers);
+* ``skipped``: not chosen (paid while "free first", not among the selected
+  providers, or a capability that runs only when its provider is chosen);
 * ``unavailable``: the adapter exists but is not configured or not enabled;
 * ``planned`` / ``excluded``: from the catalogue; no adapter exists.
 """
@@ -344,6 +344,10 @@ class Planner:
             return step("unavailable", state.message)
         if options.providers is not None and state.id not in options.providers:
             return step("skipped", "Not among the selected providers.")
+        if capability.when_named and options.providers is None:
+            return step(
+                "skipped", f"Runs only when {state.name} is chosen (it makes many lookups)."
+            )
         assert state.adapter is not None
         if reason := state.adapter.not_applicable(indicator, capability):
             return step("skipped", reason)

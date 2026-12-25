@@ -129,18 +129,28 @@ def compare_rows(earlier: list[Evidence], later: list[Evidence]) -> Comparison:
     return compare(_combined(earlier), _combined(later))
 
 
-def keyword_matches(comparison: Comparison, keywords: list[str]) -> Comparison:
-    """Only the added feed items that mention a keyword."""
+def new_feed_items(comparison: Comparison, keywords: list[str]) -> Comparison:
+    """Feed items that are new (not an edited item: same id), and, when there
+    are keywords, mention one of them."""
+    edited = {
+        change.before.get("id")
+        for change in comparison.changes
+        if change.path == "items[]"
+        and change.change == "removed"
+        and isinstance(change.before, dict)
+    }
     wanted = [word.lower() for word in keywords]
     kept = []
     for change in comparison.changes:
-        if change.change != "added" or not isinstance(change.after, dict):
+        item = change.after
+        if change.path != "items[]" or change.change != "added" or not isinstance(item, dict):
             continue
-        text = " ".join(
-            str(change.after.get(key) or "") for key in ("title", "summary", "link")
-        ).lower()
-        if any(word in text for word in wanted):
-            kept.append(change)
+        if item.get("id") in edited:
+            continue
+        text = " ".join(str(item.get(key) or "") for key in ("title", "summary", "link")).lower()
+        if wanted and not any(word in text for word in wanted):
+            continue
+        kept.append(change)
     return Comparison(changes=kept)
 
 
@@ -492,9 +502,9 @@ class Monitor:
                 if comparison.unchanged:
                     continue
                 changed += 1
-                keywords = list((watch.options or {}).get("keywords") or [])
-                if watch.kind == "feed" and keywords:
-                    comparison = keyword_matches(comparison, keywords)
+                if watch.kind == "feed":
+                    keywords = list((watch.options or {}).get("keywords") or [])
+                    comparison = new_feed_items(comparison, keywords)
                     if comparison.unchanged:
                         continue
                 alert = await self._alert(session, watch, run, key, earlier, current, comparison)

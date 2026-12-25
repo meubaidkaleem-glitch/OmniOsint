@@ -1447,6 +1447,467 @@
         "title": "AiUsageOut",
         "type": "object"
       },
+      "AlertDetailOut": {
+        "properties": {
+          "alert": {
+            "$ref": "#/components/schemas/AlertOut"
+          },
+          "changes": {
+            "additionalProperties": true,
+            "description": "The comparison as computed for the alert.",
+            "title": "Changes",
+            "type": "object"
+          },
+          "earlier": {
+            "$ref": "#/components/schemas/AlertSideOut"
+          },
+          "later": {
+            "$ref": "#/components/schemas/AlertSideOut"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "watch_name": {
+            "title": "Watch Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alert",
+          "watch_name",
+          "earlier",
+          "later",
+          "changes",
+          "note"
+        ],
+        "title": "AlertDetailOut",
+        "type": "object"
+      },
+      "AlertList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AlertList",
+        "type": "object"
+      },
+      "AlertNotificationOut": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "status"
+        ],
+        "title": "AlertNotificationOut",
+        "type": "object"
+      },
+      "AlertOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "earlier_collected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earlier Collected At"
+          },
+          "earlier_evidence_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earlier Evidence Id"
+          },
+          "entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Id"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "investigation_id": {
+            "format": "uuid",
+            "title": "Investigation Id",
+            "type": "string"
+          },
+          "is_simulated": {
+            "title": "Is Simulated",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "later_collected_at": {
+            "format": "date-time",
+            "title": "Later Collected At",
+            "type": "string"
+          },
+          "later_evidence_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Later Evidence Id"
+          },
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/AlertNotificationOut"
+            },
+            "title": "Notifications",
+            "type": "array"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "acknowledged",
+              "suppressed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status At"
+          },
+          "status_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status By"
+          },
+          "status_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Note"
+          },
+          "suppressed_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppressed Until"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "watch_id": {
+            "format": "uuid",
+            "title": "Watch Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "watch_id",
+          "investigation_id",
+          "entity_id",
+          "provider",
+          "kind",
+          "severity",
+          "title",
+          "explanation",
+          "earlier_evidence_id",
+          "later_evidence_id",
+          "earlier_collected_at",
+          "later_collected_at",
+          "is_simulated",
+          "status",
+          "status_by",
+          "status_at",
+          "status_note",
+          "suppressed_until",
+          "notifications",
+          "created_at"
+        ],
+        "title": "AlertOut",
+        "type": "object"
+      },
+      "AlertSideOut": {
+        "properties": {
+          "available": {
+            "description": "False when the evidence has since been deleted.",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "collected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collected At"
+          },
+          "evidence_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Id"
+          },
+          "is_simulated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Simulated"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "collected_at",
+          "available"
+        ],
+        "title": "AlertSideOut",
+        "type": "object"
+      },
+      "AlertStatusIn": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "acknowledged",
+              "suppressed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suppressed_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required to suppress; at most 365 days ahead.",
+            "title": "Suppressed Until"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "AlertStatusIn",
+        "type": "object"
+      },
+      "AlertSummaryOut": {
+        "properties": {
+          "open": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Open alerts by severity.",
+            "title": "Open",
+            "type": "object"
+          },
+          "total_open": {
+            "title": "Total Open",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "open",
+          "total_open"
+        ],
+        "title": "AlertSummaryOut",
+        "type": "object"
+      },
       "AliasOut": {
         "properties": {
           "id": {
@@ -2786,6 +3247,33 @@
         "title": "ChangePasswordResponse",
         "type": "object"
       },
+      "ChannelOut": {
+        "properties": {
+          "channel": {
+            "enum": [
+              "webhook",
+              "email"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "configured",
+          "detail"
+        ],
+        "title": "ChannelOut",
+        "type": "object"
+      },
       "CiteIn": {
         "additionalProperties": false,
         "properties": {
@@ -2954,6 +3442,78 @@
           "sources"
         ],
         "title": "CompareOut",
+        "type": "object"
+      },
+      "ComparisonOut": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "context": {
+            "description": "Differences in values that change on every collection.",
+            "items": {
+              "$ref": "#/components/schemas/HistoryChangeOut"
+            },
+            "title": "Context",
+            "type": "array"
+          },
+          "earlier": {
+            "$ref": "#/components/schemas/HistorySideOut"
+          },
+          "later": {
+            "$ref": "#/components/schemas/HistorySideOut"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "related_added": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryRelatedOut"
+            },
+            "title": "Related Added",
+            "type": "array"
+          },
+          "related_removed": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryRelatedOut"
+            },
+            "title": "Related Removed",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "earlier",
+          "later",
+          "unchanged",
+          "summary",
+          "changes",
+          "context",
+          "related_added",
+          "related_removed",
+          "notes",
+          "note"
+        ],
+        "title": "ComparisonOut",
         "type": "object"
       },
       "ComponentDetail": {
@@ -5479,6 +6039,65 @@
         "title": "HealthOut",
         "type": "object"
       },
+      "HistoryChangeOut": {
+        "properties": {
+          "after": {
+            "title": "After"
+          },
+          "before": {
+            "title": "Before"
+          },
+          "change": {
+            "enum": [
+              "added",
+              "removed",
+              "changed"
+            ],
+            "title": "Change",
+            "type": "string"
+          },
+          "path": {
+            "description": "Where in the attributes; [] marks a list item.",
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "change"
+        ],
+        "title": "HistoryChangeOut",
+        "type": "object"
+      },
+      "HistoryEntityOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_simulated": {
+            "title": "Is Simulated",
+            "type": "boolean"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "display_name",
+          "is_simulated"
+        ],
+        "title": "HistoryEntityOut",
+        "type": "object"
+      },
       "HistoryEntryOut": {
         "properties": {
           "created_at": {
@@ -5531,6 +6150,174 @@
           "items"
         ],
         "title": "HistoryList",
+        "type": "object"
+      },
+      "HistoryPointOut": {
+        "properties": {
+          "changed": {
+            "description": "Differs from the previous observation in this series.",
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "collected_at": {
+            "format": "date-time",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "fingerprint": {
+            "description": "Equal fingerprints mean the same observation.",
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "is_simulated": {
+            "title": "Is Simulated",
+            "type": "boolean"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "collected_at",
+          "observed_at",
+          "fingerprint",
+          "changed",
+          "is_simulated"
+        ],
+        "title": "HistoryPointOut",
+        "type": "object"
+      },
+      "HistoryRelatedOut": {
+        "properties": {
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "value",
+          "relation"
+        ],
+        "title": "HistoryRelatedOut",
+        "type": "object"
+      },
+      "HistorySeriesOut": {
+        "properties": {
+          "changes": {
+            "title": "Changes",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "observations": {
+            "title": "Observations",
+            "type": "integer"
+          },
+          "points": {
+            "description": "Oldest first; at most 100.",
+            "items": {
+              "$ref": "#/components/schemas/HistoryPointOut"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "source_id",
+          "kind",
+          "observations",
+          "changes",
+          "points"
+        ],
+        "title": "HistorySeriesOut",
+        "type": "object"
+      },
+      "HistorySideOut": {
+        "properties": {
+          "collected_at": {
+            "format": "date-time",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "is_simulated": {
+            "title": "Is Simulated",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "provider",
+          "source_id",
+          "kind",
+          "collected_at",
+          "observed_at",
+          "is_simulated"
+        ],
+        "title": "HistorySideOut",
         "type": "object"
       },
       "ImportOut": {
@@ -6971,6 +7758,110 @@
           "cost"
         ],
         "title": "ModuleProviderOut",
+        "type": "object"
+      },
+      "MonitoringCredentialIn": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "description": "Stored in the protected secret store; never returned.",
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "MonitoringCredentialIn",
+        "type": "object"
+      },
+      "MonitoringCredentialOut": {
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "configured"
+        ],
+        "title": "MonitoringCredentialOut",
+        "type": "object"
+      },
+      "MonitoringSettingsOut": {
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelOut"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "credentials": {
+            "items": {
+              "$ref": "#/components/schemas/MonitoringCredentialOut"
+            },
+            "title": "Credentials",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "kinds": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "object"
+          },
+          "max_runs_per_hour": {
+            "title": "Max Runs Per Hour",
+            "type": "integer"
+          },
+          "min_interval_minutes": {
+            "title": "Min Interval Minutes",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "notification_detail": {
+            "enum": [
+              "minimal",
+              "full"
+            ],
+            "title": "Notification Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "min_interval_minutes",
+          "max_runs_per_hour",
+          "notification_detail",
+          "channels",
+          "credentials",
+          "kinds",
+          "notes"
+        ],
+        "title": "MonitoringSettingsOut",
         "type": "object"
       },
       "NetworkList": {
@@ -10754,6 +11645,47 @@
         "title": "TableOut",
         "type": "object"
       },
+      "TestNotificationIn": {
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "enum": [
+              "webhook",
+              "email"
+            ],
+            "title": "Channel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel"
+        ],
+        "title": "TestNotificationIn",
+        "type": "object"
+      },
+      "TestNotificationOut": {
+        "properties": {
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "status",
+          "detail"
+        ],
+        "title": "TestNotificationOut",
+        "type": "object"
+      },
       "TilesOut": {
         "properties": {
           "attribution": {
@@ -10856,22 +11788,6 @@
           "simulated"
         ],
         "title": "TimelineItemOut",
-        "type": "object"
-      },
-      "TimelineOut": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/TimelineItemOut"
-            },
-            "title": "Items",
-            "type": "array"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "TimelineOut",
         "type": "object"
       },
       "TopologyOut": {
@@ -11313,6 +12229,540 @@
         "title": "VerificationOut",
         "type": "object"
       },
+      "WatchIn": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "input": {
+            "description": "The indicator; a domain for lookalikes, a feed address for feeds.",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Input",
+            "type": "string"
+          },
+          "interval_minutes": {
+            "default": 1440,
+            "maximum": 129600.0,
+            "minimum": 1.0,
+            "title": "Interval Minutes",
+            "type": "integer"
+          },
+          "investigation_id": {
+            "format": "uuid",
+            "title": "Investigation Id",
+            "type": "string"
+          },
+          "keywords": {
+            "description": "Feed watches: alert only on new items that mention one of these.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Keywords",
+            "type": "array"
+          },
+          "kind": {
+            "default": "indicator",
+            "enum": [
+              "indicator",
+              "lookalikes",
+              "feed"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "notify": {
+            "items": {
+              "enum": [
+                "webhook",
+                "email"
+              ],
+              "type": "string"
+            },
+            "title": "Notify",
+            "type": "array"
+          },
+          "notify_min_severity": {
+            "default": "medium",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Notify Min Severity",
+            "type": "string"
+          },
+          "providers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 40,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Providers to ask (indicator watches). Default: the free ones the plan picks.",
+            "title": "Providers"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IndicatorType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the input is ambiguous."
+          }
+        },
+        "required": [
+          "investigation_id",
+          "name",
+          "input"
+        ],
+        "title": "WatchIn",
+        "type": "object"
+      },
+      "WatchList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WatchOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "WatchList",
+        "type": "object"
+      },
+      "WatchOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The user the watch runs on behalf of.",
+            "title": "Created By"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "indicator_type": {
+            "title": "Indicator Type",
+            "type": "string"
+          },
+          "indicator_value": {
+            "title": "Indicator Value",
+            "type": "string"
+          },
+          "input_text": {
+            "title": "Input Text",
+            "type": "string"
+          },
+          "interval_minutes": {
+            "title": "Interval Minutes",
+            "type": "integer"
+          },
+          "investigation_id": {
+            "format": "uuid",
+            "title": "Investigation Id",
+            "type": "string"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Keywords",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "indicator",
+              "lookalikes",
+              "feed"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "next_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run At"
+          },
+          "notify": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notify",
+            "type": "array"
+          },
+          "notify_min_severity": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Notify Min Severity",
+            "type": "string"
+          },
+          "paused_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the scheduler stopped the watch.",
+            "title": "Paused Reason"
+          },
+          "providers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Providers"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "investigation_id",
+          "name",
+          "kind",
+          "input_text",
+          "indicator_type",
+          "indicator_value",
+          "providers",
+          "keywords",
+          "interval_minutes",
+          "notify",
+          "notify_min_severity",
+          "enabled",
+          "paused_reason",
+          "next_run_at",
+          "last_run_at",
+          "runs",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WatchOut",
+        "type": "object"
+      },
+      "WatchPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "clear_providers": {
+            "default": false,
+            "description": "Let the plan choose again.",
+            "title": "Clear Providers",
+            "type": "boolean"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "interval_minutes": {
+            "anyOf": [
+              {
+                "maximum": 129600.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Minutes"
+          },
+          "keywords": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keywords"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notify": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "webhook",
+                    "email"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notify"
+          },
+          "notify_min_severity": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notify Min Severity"
+          },
+          "providers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 40,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Providers"
+          }
+        },
+        "title": "WatchPatch",
+        "type": "object"
+      },
+      "WatchRunList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WatchRunOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "WatchRunList",
+        "type": "object"
+      },
+      "WatchRunOut": {
+        "properties": {
+          "alerts": {
+            "title": "Alerts",
+            "type": "integer"
+          },
+          "changes": {
+            "title": "Changes",
+            "type": "integer"
+          },
+          "evaluated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluated At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "series": {
+            "title": "Series",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "collecting",
+              "evaluated",
+              "skipped",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "request_id",
+          "status",
+          "message",
+          "series",
+          "changes",
+          "alerts",
+          "started_at",
+          "evaluated_at"
+        ],
+        "title": "WatchRunOut",
+        "type": "object"
+      },
       "ZoneOut": {
         "properties": {
           "context": {
@@ -11356,6 +12806,79 @@
           "nodes"
         ],
         "title": "ZoneOut",
+        "type": "object"
+      },
+      "omniosint__api__routers__v1__history__TimelineOut": {
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/HistoryEntityOut"
+          },
+          "first_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/HistorySeriesOut"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "truncated": {
+            "description": "Only the newest 1000 observations were read.",
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "entity",
+          "first_seen",
+          "last_seen",
+          "series",
+          "truncated",
+          "note"
+        ],
+        "title": "TimelineOut",
+        "type": "object"
+      },
+      "omniosint__api__schemas__cases__TimelineOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "TimelineOut",
         "type": "object"
       }
     }
@@ -17929,6 +19452,180 @@
         "x-permission": "cases:read"
       }
     },
+    "/api/v1/history/compare": {
+      "get": {
+        "description": "What changed between two observations of the same entity. The earlier one is whichever was collected first, whatever the order given. Each side shows its source and when it was collected.",
+        "operationId": "compare_api_v1_history_compare_get",
+        "parameters": [
+          {
+            "description": "An evidence id.",
+            "in": "query",
+            "name": "earlier",
+            "required": true,
+            "schema": {
+              "description": "An evidence id.",
+              "format": "uuid",
+              "title": "Earlier",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Another evidence id of the same entity.",
+            "in": "query",
+            "name": "later",
+            "required": true,
+            "schema": {
+              "description": "Another evidence id of the same entity.",
+              "format": "uuid",
+              "title": "Later",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request contains invalid values."
+          }
+        },
+        "summary": "Compare two observations",
+        "tags": [
+          "history"
+        ],
+        "x-permission": "evidence:read"
+      }
+    },
+    "/api/v1/history/entities/{entity_id}": {
+      "get": {
+        "description": "Observations grouped by source and kind, oldest first, each marked if it differs from the one before it.",
+        "operationId": "entity_timeline_api_v1_history_entities__entity_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_simulated",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Simulated",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/omniosint__api__routers__v1__history__TimelineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "An entity's observations over time",
+        "tags": [
+          "history"
+        ],
+        "x-permission": "evidence:read"
+      }
+    },
     "/api/v1/intelligence/modules": {
       "get": {
         "description": "Each module with the indicator and entity types it serves and the provider capabilities that collect for it, with their real status.",
@@ -21837,7 +23534,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TimelineOut"
+                  "$ref": "#/components/schemas/omniosint__api__schemas__cases__TimelineOut"
                 }
               }
             },
@@ -21887,6 +23584,1243 @@
         "summary": "Timeline",
         "tags": [
           "investigations"
+        ],
+        "x-permission": "cases:read"
+      }
+    },
+    "/api/v1/monitoring/alerts": {
+      "get": {
+        "description": "Alerts in the cases the caller can read, newest first.",
+        "operationId": "list_alerts_api_v1_monitoring_alerts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "investigation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Investigation Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "watch_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Watch Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "open",
+                      "acknowledged",
+                      "suppressed"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 200,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Alerts",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "cases:read"
+      }
+    },
+    "/api/v1/monitoring/alerts/summary": {
+      "get": {
+        "operationId": "alert_summary_api_v1_monitoring_alerts_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          }
+        },
+        "summary": "Open alerts by severity",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "cases:read"
+      }
+    },
+    "/api/v1/monitoring/alerts/{alert_id}": {
+      "get": {
+        "description": "The alert with the two observations it compares, each with its source and time.",
+        "operationId": "get_alert_api_v1_monitoring_alerts__alert_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Alert Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get an alert",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "cases:read"
+      }
+    },
+    "/api/v1/monitoring/alerts/{alert_id}/status": {
+      "post": {
+        "description": "Suppressing an alert also suppresses new alerts of the same watch and series until the given time: they are still recorded, but not notified.",
+        "operationId": "set_alert_status_api_v1_monitoring_alerts__alert_id__status_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Alert Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertStatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request contains invalid values."
+          }
+        },
+        "summary": "Acknowledge, suppress or reopen an alert",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "cases:read"
+      }
+    },
+    "/api/v1/monitoring/credentials/{name}": {
+      "delete": {
+        "operationId": "delete_credential_api_v1_monitoring_credentials__name__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringCredentialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove a notification credential",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "system:manage"
+      },
+      "put": {
+        "description": "The webhook signing secret or the SMTP password. Never returned or logged.",
+        "operationId": "set_credential_api_v1_monitoring_credentials__name__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitoringCredentialIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringCredentialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request contains invalid values."
+          }
+        },
+        "summary": "Store a notification credential",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "system:manage"
+      }
+    },
+    "/api/v1/monitoring/settings": {
+      "get": {
+        "operationId": "monitoring_settings_api_v1_monitoring_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          }
+        },
+        "summary": "Monitoring limits and notification channels",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "cases:read"
+      }
+    },
+    "/api/v1/monitoring/test-notification": {
+      "post": {
+        "description": "Sends a notification that names no case, to check a channel's set-up.",
+        "operationId": "test_notification_api_v1_monitoring_test_notification_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestNotificationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestNotificationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request contains invalid values."
+          }
+        },
+        "summary": "Send a test notification",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "system:manage"
+      }
+    },
+    "/api/v1/monitoring/watches": {
+      "get": {
+        "description": "Watches in the cases the caller can read, newest first.",
+        "operationId": "list_watches_api_v1_monitoring_watches_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "investigation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Investigation Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 200,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Watches",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "cases:read"
+      },
+      "post": {
+        "description": "The watch's first run starts on the scheduler's next pass and records a baseline. Refused when nothing in the plan could run without approval.",
+        "operationId": "create_watch_api_v1_monitoring_watches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The change conflicts with the current state."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request contains invalid values."
+          }
+        },
+        "summary": "Create a watch",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "collection:run"
+      }
+    },
+    "/api/v1/monitoring/watches/{watch_id}": {
+      "delete": {
+        "description": "Deletes the watch with its runs and alerts. The evidence collected stays.",
+        "operationId": "delete_watch_api_v1_monitoring_watches__watch_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "watch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Watch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a watch",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "collection:run"
+      },
+      "get": {
+        "operationId": "get_watch_api_v1_monitoring_watches__watch_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "watch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Watch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a watch",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "cases:read"
+      },
+      "patch": {
+        "description": "Turning a paused watch back on makes it run on the caller's behalf.",
+        "operationId": "update_watch_api_v1_monitoring_watches__watch_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "watch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Watch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request contains invalid values."
+          }
+        },
+        "summary": "Change a watch",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "collection:run"
+      }
+    },
+    "/api/v1/monitoring/watches/{watch_id}/run": {
+      "post": {
+        "description": "Makes the watch due; the scheduler starts it on its next pass.",
+        "operationId": "run_watch_api_v1_monitoring_watches__watch_id__run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "watch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Watch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The change conflicts with the current state."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run a watch now",
+        "tags": [
+          "monitoring"
+        ],
+        "x-permission": "collection:run"
+      }
+    },
+    "/api/v1/monitoring/watches/{watch_id}/runs": {
+      "get": {
+        "description": "Newest first, with why a run was skipped or failed.",
+        "operationId": "list_runs_api_v1_monitoring_watches__watch_id__runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "watch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Watch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 200,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchRunList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not permitted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "A watch's runs",
+        "tags": [
+          "monitoring"
         ],
         "x-permission": "cases:read"
       }
@@ -24315,6 +27249,14 @@
     {
       "description": "Cases: members, scopes, indicators, collection history, evidence, findings, notes, activity, timeline, export and comparison. A case you cannot open answers 404.",
       "name": "investigations"
+    },
+    {
+      "description": "Observations of an entity over time and what changed between two.",
+      "name": "history"
+    },
+    {
+      "description": "Watches on indicators, run on a schedule within quotas and rate limits, and the alerts raised when what a source reports changes.",
+      "name": "monitoring"
     }
   ]
 }

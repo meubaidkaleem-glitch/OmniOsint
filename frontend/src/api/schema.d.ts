@@ -1143,6 +1143,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/history/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare two observations
+         * @description What changed between two observations of the same entity. The earlier one is whichever was collected first, whatever the order given. Each side shows its source and when it was collected.
+         */
+        get: operations["compare_api_v1_history_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/history/entities/{entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An entity's observations over time
+         * @description Observations grouped by source and kind, oldest first, each marked if it differs from the one before it.
+         */
+        get: operations["entity_timeline_api_v1_history_entities__entity_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/intelligence/modules": {
         parameters: {
             query?: never;
@@ -1778,6 +1818,230 @@ export interface paths {
          * @description Observations (by the time the source says they were true, else when collected), collection runs, findings and status changes, newest first.
          */
         get: operations["case_timeline_api_v1_investigations__case__timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Alerts
+         * @description Alerts in the cases the caller can read, newest first.
+         */
+        get: operations["list_alerts_api_v1_monitoring_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/alerts/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open alerts by severity */
+        get: operations["alert_summary_api_v1_monitoring_alerts_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/alerts/{alert_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an alert
+         * @description The alert with the two observations it compares, each with its source and time.
+         */
+        get: operations["get_alert_api_v1_monitoring_alerts__alert_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/alerts/{alert_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge, suppress or reopen an alert
+         * @description Suppressing an alert also suppresses new alerts of the same watch and series until the given time: they are still recorded, but not notified.
+         */
+        post: operations["set_alert_status_api_v1_monitoring_alerts__alert_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/credentials/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Store a notification credential
+         * @description The webhook signing secret or the SMTP password. Never returned or logged.
+         */
+        put: operations["set_credential_api_v1_monitoring_credentials__name__put"];
+        post?: never;
+        /** Remove a notification credential */
+        delete: operations["delete_credential_api_v1_monitoring_credentials__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monitoring limits and notification channels */
+        get: operations["monitoring_settings_api_v1_monitoring_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/test-notification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a test notification
+         * @description Sends a notification that names no case, to check a channel's set-up.
+         */
+        post: operations["test_notification_api_v1_monitoring_test_notification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/watches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Watches
+         * @description Watches in the cases the caller can read, newest first.
+         */
+        get: operations["list_watches_api_v1_monitoring_watches_get"];
+        put?: never;
+        /**
+         * Create a watch
+         * @description The watch's first run starts on the scheduler's next pass and records a baseline. Refused when nothing in the plan could run without approval.
+         */
+        post: operations["create_watch_api_v1_monitoring_watches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/watches/{watch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a watch */
+        get: operations["get_watch_api_v1_monitoring_watches__watch_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a watch
+         * @description Deletes the watch with its runs and alerts. The evidence collected stays.
+         */
+        delete: operations["delete_watch_api_v1_monitoring_watches__watch_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a watch
+         * @description Turning a paused watch back on makes it run on the caller's behalf.
+         */
+        patch: operations["update_watch_api_v1_monitoring_watches__watch_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/monitoring/watches/{watch_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a watch now
+         * @description Makes the watch due; the scheduler starts it on its next pass.
+         */
+        post: operations["run_watch_api_v1_monitoring_watches__watch_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/watches/{watch_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A watch's runs
+         * @description Newest first, with why a run was skipped or failed.
+         */
+        get: operations["list_runs_api_v1_monitoring_watches__watch_id__runs_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2891,6 +3155,156 @@ export interface components {
             /** Tool Calls */
             tool_calls: number;
         };
+        /** AlertDetailOut */
+        AlertDetailOut: {
+            alert: components["schemas"]["AlertOut"];
+            /**
+             * Changes
+             * @description The comparison as computed for the alert.
+             */
+            changes: {
+                [key: string]: unknown;
+            };
+            earlier: components["schemas"]["AlertSideOut"];
+            later: components["schemas"]["AlertSideOut"];
+            /** Note */
+            note: string;
+            /** Watch Name */
+            watch_name: string;
+        };
+        /** AlertList */
+        AlertList: {
+            /** Items */
+            items: components["schemas"]["AlertOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** AlertNotificationOut */
+        AlertNotificationOut: {
+            /** At */
+            at?: string | null;
+            /** Channel */
+            channel: string;
+            /** Detail */
+            detail?: string | null;
+            /** Status */
+            status: string;
+        };
+        /** AlertOut */
+        AlertOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Earlier Collected At */
+            earlier_collected_at: string | null;
+            /** Earlier Evidence Id */
+            earlier_evidence_id: string | null;
+            /** Entity Id */
+            entity_id: string | null;
+            /** Explanation */
+            explanation: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /** Kind */
+            kind: string;
+            /**
+             * Later Collected At
+             * Format: date-time
+             */
+            later_collected_at: string;
+            /** Later Evidence Id */
+            later_evidence_id: string | null;
+            /** Notifications */
+            notifications: components["schemas"]["AlertNotificationOut"][];
+            /** Provider */
+            provider: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "low" | "medium" | "high";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "acknowledged" | "suppressed";
+            /** Status At */
+            status_at: string | null;
+            /** Status By */
+            status_by: string | null;
+            /** Status Note */
+            status_note: string | null;
+            /** Suppressed Until */
+            suppressed_until: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Watch Id
+             * Format: uuid
+             */
+            watch_id: string;
+        };
+        /** AlertSideOut */
+        AlertSideOut: {
+            /**
+             * Available
+             * @description False when the evidence has since been deleted.
+             */
+            available: boolean;
+            /** Collected At */
+            collected_at: string | null;
+            /** Evidence Id */
+            evidence_id: string | null;
+            /** Is Simulated */
+            is_simulated?: boolean | null;
+            /** Kind */
+            kind?: string | null;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+        };
+        /** AlertStatusIn */
+        AlertStatusIn: {
+            /** Note */
+            note?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "acknowledged" | "suppressed";
+            /**
+             * Suppressed Until
+             * @description Required to suppress; at most 365 days ahead.
+             */
+            suppressed_until?: string | null;
+        };
+        /** AlertSummaryOut */
+        AlertSummaryOut: {
+            /**
+             * Open
+             * @description Open alerts by severity.
+             */
+            open: {
+                [key: string]: number;
+            };
+            /** Total Open */
+            total_open: number;
+        };
         /** AliasOut */
         AliasOut: {
             /** Id */
@@ -3337,6 +3751,18 @@ export interface components {
             /** Other Sessions Ended */
             other_sessions_ended: number;
         };
+        /** ChannelOut */
+        ChannelOut: {
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "webhook" | "email";
+            /** Configured */
+            configured: boolean;
+            /** Detail */
+            detail: string;
+        };
         /** CiteIn */
         CiteIn: {
             /**
@@ -3409,6 +3835,30 @@ export interface components {
             sources: {
                 [key: string]: string[];
             };
+        };
+        /** ComparisonOut */
+        ComparisonOut: {
+            /** Changes */
+            changes: components["schemas"]["HistoryChangeOut"][];
+            /**
+             * Context
+             * @description Differences in values that change on every collection.
+             */
+            context: components["schemas"]["HistoryChangeOut"][];
+            earlier: components["schemas"]["HistorySideOut"];
+            later: components["schemas"]["HistorySideOut"];
+            /** Note */
+            note: string;
+            /** Notes */
+            notes: string[];
+            /** Related Added */
+            related_added: components["schemas"]["HistoryRelatedOut"][];
+            /** Related Removed */
+            related_removed: components["schemas"]["HistoryRelatedOut"][];
+            /** Summary */
+            summary: string;
+            /** Unchanged */
+            unchanged: boolean;
         };
         /** ComponentDetail */
         ComponentDetail: {
@@ -4297,6 +4747,37 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** HistoryChangeOut */
+        HistoryChangeOut: {
+            /** After */
+            after?: unknown;
+            /** Before */
+            before?: unknown;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "added" | "removed" | "changed";
+            /**
+             * Path
+             * @description Where in the attributes; [] marks a list item.
+             */
+            path: string;
+        };
+        /** HistoryEntityOut */
+        HistoryEntityOut: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /** Type */
+            type: string;
+        };
         /** HistoryEntryOut */
         HistoryEntryOut: {
             /**
@@ -4320,6 +4801,83 @@ export interface components {
         HistoryList: {
             /** Items */
             items: components["schemas"]["HistoryEntryOut"][];
+        };
+        /** HistoryPointOut */
+        HistoryPointOut: {
+            /**
+             * Changed
+             * @description Differs from the previous observation in this series.
+             */
+            changed: boolean;
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /**
+             * Fingerprint
+             * @description Equal fingerprints mean the same observation.
+             */
+            fingerprint: string;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /** Observed At */
+            observed_at: string | null;
+        };
+        /** HistoryRelatedOut */
+        HistoryRelatedOut: {
+            /** Relation */
+            relation: string;
+            /** Type */
+            type: string;
+            /** Value */
+            value: string;
+        };
+        /** HistorySeriesOut */
+        HistorySeriesOut: {
+            /** Changes */
+            changes: number;
+            /** Kind */
+            kind: string;
+            /** Observations */
+            observations: number;
+            /**
+             * Points
+             * @description Oldest first; at most 100.
+             */
+            points: components["schemas"]["HistoryPointOut"][];
+            /** Provider */
+            provider: string;
+            /** Source Id */
+            source_id: string;
+        };
+        /** HistorySideOut */
+        HistorySideOut: {
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /** Kind */
+            kind: string;
+            /** Observed At */
+            observed_at: string | null;
+            /** Provider */
+            provider: string;
+            /** Source Id */
+            source_id: string;
         };
         /** ImportOut */
         ImportOut: {
@@ -4847,6 +5405,47 @@ export interface components {
              * @description Whether the adapter was run against the live service; adapters built from documentation alone say false.
              */
             verified_live: boolean;
+        };
+        /** MonitoringCredentialIn */
+        MonitoringCredentialIn: {
+            /**
+             * Value
+             * @description Stored in the protected secret store; never returned.
+             */
+            value: string;
+        };
+        /** MonitoringCredentialOut */
+        MonitoringCredentialOut: {
+            /** Configured */
+            configured: boolean;
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+        };
+        /** MonitoringSettingsOut */
+        MonitoringSettingsOut: {
+            /** Channels */
+            channels: components["schemas"]["ChannelOut"][];
+            /** Credentials */
+            credentials: components["schemas"]["MonitoringCredentialOut"][];
+            /** Enabled */
+            enabled: boolean;
+            /** Kinds */
+            kinds: {
+                [key: string]: string;
+            };
+            /** Max Runs Per Hour */
+            max_runs_per_hour: number;
+            /** Min Interval Minutes */
+            min_interval_minutes: number;
+            /** Notes */
+            notes: string[];
+            /**
+             * Notification Detail
+             * @enum {string}
+             */
+            notification_detail: "minimal" | "full";
         };
         /** NetworkList */
         NetworkList: {
@@ -6227,6 +6826,23 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["RowOut"][];
         };
+        /** TestNotificationIn */
+        TestNotificationIn: {
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "webhook" | "email";
+        };
+        /** TestNotificationOut */
+        TestNotificationOut: {
+            /** Channel */
+            channel: string;
+            /** Detail */
+            detail: string;
+            /** Status */
+            status: string;
+        };
         /** TilesOut */
         TilesOut: {
             /** Attribution */
@@ -6262,11 +6878,6 @@ export interface components {
             simulated: boolean;
             /** Title */
             title: string;
-        };
-        /** TimelineOut */
-        TimelineOut: {
-            /** Items */
-            items: components["schemas"]["TimelineItemOut"][];
         };
         /** TopologyOut */
         TopologyOut: {
@@ -6414,6 +7025,191 @@ export interface components {
              */
             status: "unverified" | "corroborated" | "verified" | "disputed";
         };
+        /** WatchIn */
+        WatchIn: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Input
+             * @description The indicator; a domain for lookalikes, a feed address for feeds.
+             */
+            input: string;
+            /**
+             * Interval Minutes
+             * @default 1440
+             */
+            interval_minutes: number;
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /**
+             * Keywords
+             * @description Feed watches: alert only on new items that mention one of these.
+             */
+            keywords?: string[];
+            /**
+             * Kind
+             * @default indicator
+             * @enum {string}
+             */
+            kind: "indicator" | "lookalikes" | "feed";
+            /** Name */
+            name: string;
+            /** Notify */
+            notify?: ("webhook" | "email")[];
+            /**
+             * Notify Min Severity
+             * @default medium
+             * @enum {string}
+             */
+            notify_min_severity: "low" | "medium" | "high";
+            /**
+             * Providers
+             * @description Providers to ask (indicator watches). Default: the free ones the plan picks.
+             */
+            providers?: string[] | null;
+            /** @description When the input is ambiguous. */
+            type?: components["schemas"]["IndicatorType"] | null;
+        };
+        /** WatchList */
+        WatchList: {
+            /** Items */
+            items: components["schemas"]["WatchOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** WatchOut */
+        WatchOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * @description The user the watch runs on behalf of.
+             */
+            created_by: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Indicator Type */
+            indicator_type: string;
+            /** Indicator Value */
+            indicator_value: string;
+            /** Input Text */
+            input_text: string;
+            /** Interval Minutes */
+            interval_minutes: number;
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /** Keywords */
+            keywords: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "indicator" | "lookalikes" | "feed";
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Name */
+            name: string;
+            /** Next Run At */
+            next_run_at: string | null;
+            /** Notify */
+            notify: string[];
+            /**
+             * Notify Min Severity
+             * @enum {string}
+             */
+            notify_min_severity: "low" | "medium" | "high";
+            /**
+             * Paused Reason
+             * @description Why the scheduler stopped the watch.
+             */
+            paused_reason: string | null;
+            /** Providers */
+            providers: string[] | null;
+            /** Runs */
+            runs: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** WatchPatch */
+        WatchPatch: {
+            /**
+             * Clear Providers
+             * @description Let the plan choose again.
+             * @default false
+             */
+            clear_providers: boolean;
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Interval Minutes */
+            interval_minutes?: number | null;
+            /** Keywords */
+            keywords?: string[] | null;
+            /** Name */
+            name?: string | null;
+            /** Notify */
+            notify?: ("webhook" | "email")[] | null;
+            /** Notify Min Severity */
+            notify_min_severity?: ("low" | "medium" | "high") | null;
+            /** Providers */
+            providers?: string[] | null;
+        };
+        /** WatchRunList */
+        WatchRunList: {
+            /** Items */
+            items: components["schemas"]["WatchRunOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** WatchRunOut */
+        WatchRunOut: {
+            /** Alerts */
+            alerts: number;
+            /** Changes */
+            changes: number;
+            /** Evaluated At */
+            evaluated_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message */
+            message: string | null;
+            /** Request Id */
+            request_id: string | null;
+            /** Series */
+            series: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "collecting" | "evaluated" | "skipped" | "failed";
+        };
         /** ZoneOut */
         ZoneOut: {
             /** Context */
@@ -6429,6 +7225,28 @@ export interface components {
             label: string;
             /** Nodes */
             nodes: number;
+        };
+        /** TimelineOut */
+        omniosint__api__routers__v1__history__TimelineOut: {
+            entity: components["schemas"]["HistoryEntityOut"];
+            /** First Seen */
+            first_seen: string | null;
+            /** Last Seen */
+            last_seen: string | null;
+            /** Note */
+            note: string;
+            /** Series */
+            series: components["schemas"]["HistorySeriesOut"][];
+            /**
+             * Truncated
+             * @description Only the newest 1000 observations were read.
+             */
+            truncated: boolean;
+        };
+        /** TimelineOut */
+        omniosint__api__schemas__cases__TimelineOut: {
+            /** Items */
+            items: components["schemas"]["TimelineItemOut"][];
         };
     };
     responses: never;
@@ -10658,6 +11476,127 @@ export interface operations {
             };
         };
     };
+    compare_api_v1_history_compare_get: {
+        parameters: {
+            query: {
+                /** @description An evidence id. */
+                earlier: string;
+                /** @description Another evidence id of the same entity. */
+                later: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    entity_timeline_api_v1_history_entities__entity_id__get: {
+        parameters: {
+            query?: {
+                include_simulated?: boolean;
+            };
+            header?: never;
+            path: {
+                entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["omniosint__api__routers__v1__history__TimelineOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_modules_api_v1_intelligence_modules_get: {
         parameters: {
             query?: never;
@@ -13282,7 +14221,852 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TimelineOut"];
+                    "application/json": components["schemas"]["omniosint__api__schemas__cases__TimelineOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_alerts_api_v1_monitoring_alerts_get: {
+        parameters: {
+            query?: {
+                investigation_id?: string | null;
+                watch_id?: string | null;
+                status?: ("open" | "acknowledged" | "suppressed")[] | null;
+                severity?: ("low" | "medium" | "high")[] | null;
+                limit?: number | null;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertList"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alert_summary_api_v1_monitoring_alerts_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertSummaryOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_alert_api_v1_monitoring_alerts__alert_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertDetailOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_alert_status_api_v1_monitoring_alerts__alert_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_credential_api_v1_monitoring_credentials__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonitoringCredentialIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringCredentialOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_credential_api_v1_monitoring_credentials__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringCredentialOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitoring_settings_api_v1_monitoring_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringSettingsOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    test_notification_api_v1_monitoring_test_notification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestNotificationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestNotificationOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_watches_api_v1_monitoring_watches_get: {
+        parameters: {
+            query?: {
+                investigation_id?: string | null;
+                limit?: number | null;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchList"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_watch_api_v1_monitoring_watches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_watch_api_v1_monitoring_watches__watch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_watch_api_v1_monitoring_watches__watch_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_watch_api_v1_monitoring_watches__watch_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    run_watch_api_v1_monitoring_watches__watch_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The change conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_monitoring_watches__watch_id__runs_get: {
+        parameters: {
+            query?: {
+                limit?: number | null;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                watch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchRunList"];
                 };
             };
             /** @description Not signed in, or the session has ended. */

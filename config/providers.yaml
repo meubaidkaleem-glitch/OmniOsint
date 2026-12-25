@@ -1005,13 +1005,29 @@ providers:
     category: social_news
     access: free
     auth: none
-    docs_url: ""
+    docs_url: https://www.rfc-editor.org/rfc/rfc4287
     phase: 11
-    status: planned
-    modules: [news]
+    status: available
+    modules: [news, brand_protection]
     notes: >-
-      User-configured feeds belong with monitoring (Phase 11): polling feed
-      addresses on a schedule is a monitoring task.
+      Feeds the user names, in RSS 2.0, RSS 1.0 or Atom; watched on a schedule
+      by monitoring. Only the feed is read, never the pages it links to.
+      RSS 2.0 was read from a live feed; Atom and RSS 1.0 were tested with
+      constructed feeds only.
+
+  - id: lookalikes
+    name: Lookalike domains
+    category: dns_domain
+    access: free
+    auth: none
+    docs_url: https://www.rfc-editor.org/rfc/rfc1035
+    phase: 11
+    status: available
+    modules: [domain, brand_protection]
+    notes: >-
+      Names generated to look like a domain (typing errors, lookalike letters,
+      other suffixes), checked in DNS through the configured resolver. A name
+      that exists was registered by someone; DNS does not say who.
 
   - id: search_api
     name: Licensed web search API

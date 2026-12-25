@@ -1,7 +1,8 @@
 """A DNS-over-HTTPS server for tests whose answers can change between calls.
 
 Answers come from ``records``: ``{(name, type): [rdata text, ...]}``. Any other
-question gets an empty NOERROR answer. Requests that are not DNS messages fail
+question gets an empty NOERROR answer, or NXDOMAIN for names with no records
+at all when ``nxdomain`` is set. Requests that are not DNS messages fail
 the test unless ``http`` answers them.
 """
 
@@ -25,8 +26,12 @@ class DnsStub(httpx.AsyncBaseTransport):
         *,
         ttl: int = 300,
         http: Callable[[httpx.Request], httpx.Response] | None = None,
+        nxdomain: bool = False,
     ) -> None:
         self.records = records or {}
+        # Names with no records answer NXDOMAIN (they do not exist) instead of
+        # an empty NOERROR.
+        self.nxdomain = nxdomain
         self.ttl = ttl
         self.http = http
         self.questions: list[tuple[str, str]] = []
@@ -48,7 +53,7 @@ class DnsStub(httpx.AsyncBaseTransport):
             response.answer.append(
                 dns.rrset.from_text_list(question.name, self.ttl, "IN", rdtype, values)
             )
-        elif self.records.get((name, "NXDOMAIN")) is not None:
+        elif self.nxdomain and not any(key[0] == name for key in self.records):
             response.set_rcode(dns.rcode.NXDOMAIN)
         return httpx.Response(
             200, headers={"content-type": "application/dns-message"}, content=response.to_wire()

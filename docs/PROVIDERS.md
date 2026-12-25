@@ -325,7 +325,7 @@ when the file was written; each entry is re-verified against official
 documentation when its adapter is built.
 
 <!-- BEGIN GENERATED: provider-catalogue -->
-92 entries: 51 available, 35 planned, 6 excluded.
+93 entries: 53 available, 34 planned, 6 excluded.
 
 ### Internet asset intelligence
 
@@ -369,6 +369,7 @@ documentation when its adapter is built.
 | [WhoisXML API](https://www.whoisxmlapi.com/) | Limited free tier | api key | 11 | Planned | Trial credits, then paid. |
 | [RapidDNS](https://rapiddns.io/) | No official API | none | 8 | Excluded | No documented official API. Excluded unless official programmatic access is offered; the website is not scraped. |
 | [DNSlytics](https://dnslytics.com/) | Paid | api key | 8 | Planned | Paid API. |
+| [Lookalike domains](https://www.rfc-editor.org/rfc/rfc1035) | Free | none | 11 | Available | Names generated to look like a domain (typing errors, lookalike letters, other suffixes), checked in DNS through the configured resolver. A name that exists was registered by someone; DNS does not say who. |
 
 ### Web intelligence
 
@@ -482,7 +483,7 @@ documentation when its adapter is built.
 |---|---|---|---|---|---|
 | Official social platform APIs | Limited free tier | token | 9 | Planned | Each platform is evaluated separately and gets its own adapter. Many are paid or restricted. Nothing behind a login or privacy setting is collected. |
 | [GDELT](https://www.gdeltproject.org/) | Free | none | 9 | Available | News articles that mention an organisation's name, over the last three months. One request every ten seconds; article text is not fetched. Built from the documentation; not verified against the live service. |
-| Public RSS and Atom feeds | Free | none | 11 | Planned | User-configured feeds belong with monitoring (Phase 11): polling feed addresses on a schedule is a monitoring task. |
+| [Public RSS and Atom feeds](https://www.rfc-editor.org/rfc/rfc4287) | Free | none | 11 | Available | Feeds the user names, in RSS 2.0, RSS 1.0 or Atom; watched on a schedule by monitoring. Only the feed is read, never the pages it links to. RSS 2.0 was read from a live feed; Atom and RSS 1.0 were tested with constructed feeds only. |
 | Licensed web search API | Paid | api key | 9 | Planned | Provider to be selected when the first module needs it. Search engines are used only through a licensed API, never by scraping result pages. |
 
 ### Authorised network discovery tools

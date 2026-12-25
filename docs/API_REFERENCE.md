@@ -982,7 +982,7 @@ Requires permission: `cases:read`
 |---|---|---|---|
 | `case` | path | yes |  |
 
-Responses: `200` `TimelineOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+Responses: `200` `omniosint__api__schemas__cases__TimelineOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ### `GET /api/v1/investigations/{case}/entities`
 
@@ -1012,6 +1012,249 @@ Requires permission: `cases:read`
 | `include_raw` | query | no |  |
 
 Responses: `200`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+## history
+
+Observations of an entity over time and what changed between two.
+
+### `GET /api/v1/history/entities/{entity_id}`
+
+**An entity's observations over time**
+
+Observations grouped by source and kind, oldest first, each marked if it differs from the one before it.
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `entity_id` | path | yes |  |
+| `include_simulated` | query | no |  |
+
+Responses: `200` `omniosint__api__routers__v1__history__TimelineOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/history/compare`
+
+**Compare two observations**
+
+What changed between two observations of the same entity. The earlier one is whichever was collected first, whatever the order given. Each side shows its source and when it was collected.
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `earlier` | query | yes | An evidence id. |
+| `later` | query | yes | Another evidence id of the same entity. |
+
+Responses: `200` `ComparisonOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+## monitoring
+
+Watches on indicators, run on a schedule within quotas and rate limits, and the alerts raised when what a source reports changes.
+
+### `GET /api/v1/monitoring/settings`
+
+**Monitoring limits and notification channels**
+
+Requires permission: `cases:read`
+
+Responses: `200` `MonitoringSettingsOut`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `PUT /api/v1/monitoring/credentials/{name}`
+
+**Store a notification credential**
+
+The webhook signing secret or the SMTP password. Never returned or logged.
+
+Requires permission: `system:manage`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `name` | path | yes |  |
+
+Request body: `MonitoringCredentialIn`
+
+Responses: `200` `MonitoringCredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `DELETE /api/v1/monitoring/credentials/{name}`
+
+**Remove a notification credential**
+
+Requires permission: `system:manage`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `name` | path | yes |  |
+
+Responses: `200` `MonitoringCredentialOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/monitoring/test-notification`
+
+**Send a test notification**
+
+Sends a notification that names no case, to check a channel's set-up.
+
+Requires permission: `system:manage`
+
+Request body: `TestNotificationIn`
+
+Responses: `200` `TestNotificationOut`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/monitoring/watches`
+
+**Watches**
+
+Watches in the cases the caller can read, newest first.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `investigation_id` | query | no |  |
+| `limit` | query | no |  |
+| `cursor` | query | no |  |
+
+Responses: `200` `WatchList`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `POST /api/v1/monitoring/watches`
+
+**Create a watch**
+
+The watch's first run starts on the scheduler's next pass and records a baseline. Refused when nothing in the plan could run without approval.
+
+Requires permission: `collection:run`
+
+Request body: `WatchIn`
+
+Responses: `201` `WatchOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/monitoring/watches/{watch_id}`
+
+**Get a watch**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `watch_id` | path | yes |  |
+
+Responses: `200` `WatchOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `PATCH /api/v1/monitoring/watches/{watch_id}`
+
+**Change a watch**
+
+Turning a paused watch back on makes it run on the caller's behalf.
+
+Requires permission: `collection:run`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `watch_id` | path | yes |  |
+
+Request body: `WatchPatch`
+
+Responses: `200` `WatchOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `DELETE /api/v1/monitoring/watches/{watch_id}`
+
+**Delete a watch**
+
+Deletes the watch with its runs and alerts. The evidence collected stays.
+
+Requires permission: `collection:run`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `watch_id` | path | yes |  |
+
+Responses: `204`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/monitoring/watches/{watch_id}/run`
+
+**Run a watch now**
+
+Makes the watch due; the scheduler starts it on its next pass.
+
+Requires permission: `collection:run`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `watch_id` | path | yes |  |
+
+Responses: `202` `WatchOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/monitoring/watches/{watch_id}/runs`
+
+**A watch's runs**
+
+Newest first, with why a run was skipped or failed.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `watch_id` | path | yes |  |
+| `limit` | query | no |  |
+| `cursor` | query | no |  |
+
+Responses: `200` `WatchRunList`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/monitoring/alerts`
+
+**Alerts**
+
+Alerts in the cases the caller can read, newest first.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `investigation_id` | query | no |  |
+| `watch_id` | query | no |  |
+| `status` | query | no |  |
+| `severity` | query | no |  |
+| `limit` | query | no |  |
+| `cursor` | query | no |  |
+
+Responses: `200` `AlertList`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/monitoring/alerts/summary`
+
+**Open alerts by severity**
+
+Requires permission: `cases:read`
+
+Responses: `200` `AlertSummaryOut`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/monitoring/alerts/{alert_id}`
+
+**Get an alert**
+
+The alert with the two observations it compares, each with its source and time.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `alert_id` | path | yes |  |
+
+Responses: `200` `AlertDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/monitoring/alerts/{alert_id}/status`
+
+**Acknowledge, suppress or reopen an alert**
+
+Suppressing an alert also suppresses new alerts of the same watch and series until the given time: they are still recorded, but not notified.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `alert_id` | path | yes |  |
+
+Request body: `AlertStatusIn`
+
+Responses: `200` `AlertOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ## ai
 

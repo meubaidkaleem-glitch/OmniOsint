@@ -198,6 +198,16 @@ _TYPES = (
         description="A name under a registrable domain.",
     ),
     RelationType("hosted_at", "is hosted at", "hosts", description="The host of a URL."),
+    RelationType(
+        "lookalike_domain",
+        "has the registered lookalike",
+        "is a lookalike of",
+        inferred=True,
+        description=(
+            "A name made to look like the domain that exists in DNS. Says nothing about "
+            "who registered it or why."
+        ),
+    ),
     # Relationships analysts assert.
     RelationType("associated_with", "is associated with", "is associated with", analyst=True),
     RelationType("owned_by", "is owned by", "owns", analyst=True),

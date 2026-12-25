@@ -30,9 +30,11 @@ from omniosint.providers.ct import CertSpotterProvider, CrtShProvider
 from omniosint.providers.cwe import CweProvider
 from omniosint.providers.dns import DnsProvider
 from omniosint.providers.epss import EpssProvider
+from omniosint.providers.feeds import FeedProvider
 from omniosint.providers.fofa import FofaProvider
 from omniosint.providers.internetdb import InternetDbProvider
 from omniosint.providers.kev import KevProvider
+from omniosint.providers.lookalikes import LookalikeProvider
 from omniosint.providers.netlas import NetlasProvider
 from omniosint.providers.news import GdeltProvider
 from omniosint.providers.nmap import NmapProvider
@@ -103,6 +105,9 @@ BUILTIN_ADAPTERS: tuple[type[IntelligenceProvider], ...] = (
     OpenAlexProvider,
     OrcidProvider,
     GdeltProvider,
+    # Brand protection and feeds (Phase 11)
+    LookalikeProvider,
+    FeedProvider,
 )
 
 STATUS_MESSAGES = {

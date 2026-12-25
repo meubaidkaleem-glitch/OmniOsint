@@ -397,3 +397,89 @@ async def test_notification_set_up_is_for_administrators(
     assert "title" not in json.loads(request.content)
     email = await notifier.send_one("email", Alert(severity="low"), Watch(name="W"))
     assert email["status"] == "not_configured"
+
+
+async def test_lookalike_and_feed_watches(
+    app: FastAPI, client: httpx.AsyncClient, admin: ApiUser, stub: DnsStub
+) -> None:
+    owner = await user_as(client, admin, "brandowner", "analyst")
+    case = await new_case(client, owner, title="Brand protection")
+    stub.nxdomain = True
+    feed_items = [("1", "Quarterly results")]
+
+    def feed(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == "https://news.example.com/feed.xml"
+        items = "".join(
+            f"<item><guid>{guid}</guid><title>{title}</title>"
+            f"<link>https://news.example.com/{guid}</link></item>"
+            for guid, title in feed_items
+        )
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/rss+xml"},
+            content=f"<rss version='2.0'><channel><title>News</title>{items}</channel></rss>",
+        )
+
+    stub.http = feed
+    lookalikes = await new_watch(
+        client,
+        owner,
+        investigation_id=case["id"],
+        name="Lookalikes of example.com",
+        kind="lookalikes",
+        input="example.com",
+        interval_minutes=60,
+        notify=["webhook"],
+    )
+    assert lookalikes["providers"] == ["lookalikes"]
+    news = await new_watch(
+        client,
+        owner,
+        investigation_id=case["id"],
+        name="Press feed",
+        kind="feed",
+        input="https://news.example.com/feed.xml",
+        keywords=["breach", " Breach "],
+        interval_minutes=60,
+    )
+    assert news["keywords"] == ["breach"] and news["providers"] == ["rss"]
+    wrong = await call(
+        client,
+        owner,
+        "POST",
+        "/monitoring/watches",
+        {"investigation_id": case["id"], "name": "x", "kind": "lookalikes", "input": "8.8.8.8"},
+    )
+    assert wrong.status_code == 422
+
+    clock, hook = Clock(), Hook()
+    monitor = monitor_for(app, clock, hook)
+    _, evaluated = await cycle(app, monitor)
+    assert (evaluated.evaluated, evaluated.alerts) == (2, 0)  # baselines
+
+    # Someone registers a lookalike; the feed gets one item without the keyword
+    # and one with it.
+    stub.records[("exmaple.com", "NS")] = ["ns1.parking.example.net."]
+    stub.records[("exmaple.com", "A")] = ["192.0.2.80"]
+    feed_items.extend([("2", "New office opens"), ("3", "Data breach at Example Corp")])
+    clock.advance(61)
+    _, evaluated = await cycle(app, monitor)
+    assert evaluated.alerts == 2
+    alerts = {
+        item["watch_id"]: item
+        for item in (await call(client, owner, "GET", "/monitoring/alerts")).json()["items"]
+    }
+    brand = alerts[lookalikes["id"]]
+    assert (
+        brand["severity"] == "high"
+        and brand["title"] == "Lookalike domains changed for example.com"
+    )
+    assert "exmaple.com" in brand["explanation"]
+    assert [call_.headers.get("X-OmniOSINT-Event") for call_ in hook.calls] == ["alert.raised"]
+    press = alerts[news["id"]]
+    assert press["title"] == "1 new item(s) in the feed watched by Press feed"
+    detail = (await call(client, owner, "GET", f"/monitoring/alerts/{press['id']}")).json()
+    assert [item["after"]["id"] for item in detail["changes"]["changes"]] == ["3"]
+    # The lookalike is in the graph as a candidate relationship, not a fact.
+    graph = await call(client, owner, "GET", f"/history/entities/{brand['entity_id']}")
+    assert graph.status_code == 200

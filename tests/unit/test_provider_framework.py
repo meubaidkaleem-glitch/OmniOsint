@@ -163,6 +163,7 @@ def test_options_for_an_indicator_type() -> None:
         "virustotal.report",
         "urlhaus.lookup",
         "threatfox.search",
+        "brand.lookalikes",
     }
     assert {option.capability.id for option in registry().options_for(IndicatorType.USERNAME)} >= {
         "github.profile",

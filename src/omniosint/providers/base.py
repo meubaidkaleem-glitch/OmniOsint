@@ -97,6 +97,9 @@ class Capability:
     # Run only when asked for by name (a place search on the map), never
     # offered in collection plans.
     on_request: bool = False
+    # Planned only when its provider is chosen explicitly: for capabilities that
+    # make many lookups (a lookalike check), never part of a default plan.
+    when_named: bool = False
 
     @property
     def active(self) -> bool:
