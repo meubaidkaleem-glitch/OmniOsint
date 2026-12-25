@@ -744,6 +744,65 @@ The command line has the same: `omniosint ai start --case CASE --as USER
 --objective "..."`, `ai show`, `ai plan --approve [--step N]`, `ai decide`,
 `ai cancel`.
 
+## Historical Intelligence
+
+**Historical Intelligence** (`/historical/ENTITY`, or **History** on any entity
+profile) shows every observation of an entity that you may see, grouped by
+source and kind of data, newest first. Each observation is marked **changed**
+or **same as before** compared with the previous one from the same source.
+Tick two observations to compare them: the earlier one is always shown first,
+with what was added, removed or changed, related entities that appeared or
+went, and values that vary between lookups (TTLs, the resolver, timings) kept
+apart, because they are not changes.
+
+History starts with OmniOSINT's first collection of the entity: there is no
+bought historical DNS or WHOIS data. A change happened at some time between
+two collections; the exact moment is not known.
+
+## Monitoring and Alerts
+
+**Monitoring and Alerts** (`/monitoring`) watches things for you and tells you
+when a source reports something different from last time.
+
+![Setting up a watch](images/monitoring.png)
+
+* **Set up a watch** for an investigation you can change (it needs the
+  `collection:run` permission). Choose what to watch:
+  * **an indicator**: a domain, address, network, hash or other indicator; its
+    free passive sources are asked again on each run;
+  * **lookalike domains**: names that look like a domain (typing errors,
+    swapped or lookalike letters, other suffixes) are checked in DNS, and you
+    are told when one appears;
+  * **a feed**: an RSS or Atom address; you are told about new items, or only
+    those mentioning one of your keywords.
+  Choose how often (at most as often as your administrator allows) and whether
+  to notify by webhook or e-mail, from which severity.
+* **How it runs.** Each run is an ordinary passive collection in the
+  investigation, run by the worker on your behalf with your permissions, within
+  the providers' quotas. Nothing that needs an approval runs unattended. If you
+  lose access, or the case is completed or archived, the watch pauses and says
+  why; while a case is paused, runs are skipped.
+* **Alerts.** The first run records a baseline. Later runs compare each source
+  with its own previous observation; when something differs, an alert shows
+  the two observations side by side, their sources and collection times, and
+  what differs. Severity follows fixed rules: changed name servers or mail
+  servers, a newly registered lookalike and threat listings are high; other
+  DNS, certificate and registration changes medium; new feed items low; a
+  change that only removes something is one level lower.
+* **Decide.** Acknowledge an alert, or suppress it until a date (new alerts
+  for the same source and entity are then recorded as suppressed and not
+  notified), with a note; reopen it if needed. Decisions are in the case's
+  activity log. The Monitoring link shows the number of open alerts.
+* **Watch pages** show the settings, the alerts and every run with a link to
+  its collection; **Run now**, **Pause**, **Resume** and **Delete** are there.
+  Deleting a watch deletes its runs and alerts; its evidence stays.
+
+![A watch with its baseline run](images/monitoring-watch.png)
+
+An alert says a source now reports something different. It does not say who
+made the change or why; a newly registered lookalike may well belong to the
+brand itself.
+
 ## Integrations
 
 The catalogue of data sources and tools OmniOSINT is designed to use (Shodan,
@@ -819,6 +878,8 @@ omniosint ai status | list [--case CASE] | show ID | cancel ID | run
 omniosint ai start --case CASE --as USER --objective TEXT [--provider P] [--json]
 omniosint ai plan ID --approve | --reject [--step N ...] [--note TEXT]
 omniosint ai decide ID CALL_ID --approve | --deny [--note TEXT]
+omniosint monitoring watches | alerts [--case ID] [--status S ...] | run-due [--json]
+omniosint history ENTITY_ID [--json]
 omniosint scopes list | create | revoke
 omniosint cases list | show | create | status | archive | reopen | duplicate
                 add-indicator | note | attach | member | remove-member | scope

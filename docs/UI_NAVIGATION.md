@@ -159,6 +159,20 @@ The start form offers only models that can be used now. A simulated session
 carries a banner on every view and has no promotion button. A session page
 refreshes itself while the worker is busy and stops when it settles.
 
+### Historical Intelligence and Monitoring (Phase 11)
+
+| Page | Route | Permission |
+|---|---|---|
+| Alerts (filter by status and severity), watches, set up a watch, notification channels; administrators also store notification secrets and send a test | `/monitoring` | Reading needs `cases:read`; setting up a watch needs `collection:run` and edit rights on the case; secrets and tests need `system:manage` |
+| A watch: settings, alerts, runs with links to their collections; run now, pause or resume, delete | `/monitoring/watches/:watchId` | Changing needs `collection:run` and edit rights on the case |
+| An alert: what differs, the two observations with links to their evidence, the decision (acknowledge, suppress until a date, reopen) with a note, notifications sent | `/monitoring/alerts/:alertId` | Deciding needs edit rights on the case |
+| How to open an entity's history | `/historical` | `evidence:read` |
+| An entity's timeline by source, with a comparison of any two ticked observations | `/historical/:entityId` | `evidence:read`; only evidence the reader may see |
+
+The Monitoring link in the navigation shows the number of open alerts, red when
+one is high. Entity profiles link to History. Watch pages refresh themselves
+while the scheduler works.
+
 ## States every page handles
 
 | State | Behaviour |

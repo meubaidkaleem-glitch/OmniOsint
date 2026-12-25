@@ -3,6 +3,51 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
+## [0.11.0] - Unreleased - Phase 11: historical intelligence and monitoring
+
+### Added
+
+* **History** (`history/`, ADR-056): an entity's timeline of every observation
+  the reader may see, by source and kind, with first and last seen and whether
+  each observation changed; a comparison of any two observations of the same
+  entity (added, removed and changed values, related entities, volatile values
+  such as TTLs kept apart, record order ignored), earlier always first.
+* **Monitoring** (`monitoring/`, ADR-055): watches on an investigation for an
+  indicator, lookalike domains or a feed. A scheduler in the worker starts due
+  runs as passive collections on behalf of the watch's owner, within
+  `monitoring.min_interval_minutes` and `monitoring.max_runs_per_hour`, leaving
+  out anything that needs approval; it pauses a watch whose owner lost access
+  or whose case is closed, and skips runs while a case is paused.
+* **Alerts**: the first run is a baseline; later runs compare each source with
+  its own previous observation and raise an alert with fixed-rule severity,
+  an explanation, both observations and their times. Acknowledge, suppress
+  until a date or reopen, with a note, in the case's activity log.
+* **Notifications** (ADR-057): signed webhooks (HMAC-SHA256) and e-mail over
+  STARTTLS, minimal by default; channel test; secrets
+  `monitoring.webhook_secret` and `monitoring.smtp_password`.
+* **Lookalike domains** (`brand/`, ADR-058): eleven ways of generating names
+  that look like a domain, checked in DNS (registered, addresses, mail), as a
+  provider run only when chosen and as a watch kind.
+* **RSS and Atom feeds**: a feed provider (RSS 2.0, RSS 1.0, Atom; `defusedxml`
+  with DTDs forbidden) and feed watches with optional keywords.
+* API (`/history`, `/monitoring`), command line (`omniosint monitoring watches
+  | alerts | run-due`, `omniosint history`), dashboard figures for active
+  watches and recent alerts, and the Monitoring and History pages with the
+  open-alert badge in the navigation.
+* Migration 0008 with `watches`, `watch_runs` and `alerts`; browser journey of
+  a watch's baseline and unchanged run; ADR-055 to ADR-058;
+  docs/images/monitoring.png and monitoring-watch.png.
+
+### Changed
+
+* Catalogue: RSS feeds and the lookalike check are available (53 of 93).
+* Historical Intelligence and Monitoring are partly available; the feature
+  registry reports Phase 11. The dashboard has no "not yet available" figures
+  left.
+* A capability can be marked to run only when its provider is chosen
+  (`when_named`), so costly checks stay out of default plans.
+* Version 0.11.0 across the Python package, web interface and desktop shell.
+
 ## [0.10.0] - Unreleased - Phase 10: AI investigation engine
 
 ### Added

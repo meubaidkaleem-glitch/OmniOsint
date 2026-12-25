@@ -66,11 +66,11 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 | 13 | Threat | 6 | Partial — each service's own verdict on an address, domain, URL or file hash, kept side by side and never combined into a score: AlienVault OTX (keyless, verified live), VirusTotal, AbuseIPDB, GreyNoise, URLhaus, ThreatFox, MalwareBazaar (keyed, built from documentation, not yet verified live); tags, reports and earlier verdicts. MISP and OpenCTI in Phase 13 | Lookups only: nothing submitted, uploaded, downloaded or executed |
 | 14 | Vulnerability | 6 | Partial — a CVE's NVD record (description, CVSS scores, affected CPEs, references), CISA KEV listing, EPSS probability, CWE weaknesses from MITRE, and OSV records with affected packages (following GHSA aliases); hosts and packages where a matching product was observed are listed as observed, not verified; findings in visible cases. Every fact cites its source | Name or version similarity is not evidence of vulnerability: observed products are labelled "not verified" |
 | 15 | Software and supply chain | 6 | Partial — CycloneDX (1.2 to 1.6) and SPDX (2.2, 2.3) JSON SBOMs imported as encrypted evidence with components, licences and the dependency map (direct and transitive); package versions checked against OSV (opt-in per import); package lookups by package URL. Registry metadata and secret detection in Phase 12; XML and tag-value SBOMs not read | Nothing in an SBOM is executed or fetched; only package URLs and versions are sent, to OSV |
-| 16 | Brand abuse and impersonation | 11 | Planned | |
+| 16 | Brand abuse and impersonation | 11 | Partial — lookalike domains (typing errors, swapped and lookalike characters, IDN homographs, other suffixes, bit flips) checked in DNS for registration, addresses and mail servers, and watched for new registrations; new certificates for a domain through crt.sh and Cert Spotter watches. Who registered a name and why is not known; social-media impersonation and logo search are not built | |
 | 17 | News and events | 9 | Partial — recent online news articles naming an organisation (GDELT DOC API; built from the documentation, not verified live): address, title, outlet, language and when seen. RSS feeds with monitoring (Phase 11); event timelines with historical intelligence (Phase 11) | A mention is not proof the article is about the organisation; article text is not fetched |
 | 18 | Academic and research | 9 | Partial — works by DOI (Crossref registered metadata; OpenAlex citations, retraction, open access, authors with institutions) and researchers by ORCID iD (their public ORCID record; OpenAlex's author record, compared). Semantic Scholar remains planned | Authors linked only by ORCID iD, never by name; OpenAlex author groupings labelled as such; contact details in ORCID records not kept |
 | 19 | Cloud and digital infrastructure | 8 | Partial — whether an address is in a range published by AWS, Google Cloud, Oracle Cloud, Cloudflare, Fastly or DigitalOcean, with the service and region the operator lists (official files, keyless, verified live); shown on the address profile. Azure ranges in Phase 12 | A published range shows the operator, never the customer; no access to private cloud resources; private addresses are never looked up |
-| 20 | Historical and temporal | 11 | Planned | |
+| 20 | Historical and temporal | 11 | Partial — timelines of every observation of an entity by source, first and last seen, comparison of any two observations, website snapshots (Wayback). History starts with the first collection: paid historical DNS and WHOIS (SecurityTrails, WhoisXML API) are not integrated | |
 
 ## Shared engines (brief sections 6 to 8)
 
@@ -84,7 +84,7 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 | Confidence engine, six separate dimensions | 7 | Available — computed source reliability, relationship, factual verification and freshness, plus analyst assessments in all six with reasons; no blended score; source reliability set by administrators |
 | Evidence and provenance engine | 2 and 3 | Available — append-only records linked to source, job, raw response, transformations and (Phase 3) the investigation that collected them, with an integrity check and append-only analyst reviews; linked to the relationships it reports since Phase 7 |
 | Evidence explorer | 2 and 3 | Available — source, provider attribution, timestamps, normalised result, masked raw response, integrity check, related entities as observed, the findings that cite it, analyst notes and verification reviews; globally and inside an investigation |
-| Temporal engine and snapshots | 11 | Planned |
+| Temporal engine and snapshots | 11 | Available — timelines and comparisons computed from evidence; volatile values kept apart from changes |
 
 ## AI (brief section 9)
 
@@ -126,13 +126,13 @@ planned. The simulated provider used for testing remains, off by default.
 | Case export | 3 | Available — one JSON document whose SHA-256 is recorded in the audit trail; raw responses only on request and only masked; PDF, HTML and STIX reports in Phase 13 |
 | Delete according to retention policy | 3 | Available — see Platform |
 | Per-case activity log and task execution history | 3 | Available |
-| Watchlists, schedules, change detection, alerts | 11 | Planned |
-| Desktop, email and webhook notifications | 11 | Planned (desktop notifications for service state exist) |
+| Watchlists, schedules, change detection, alerts | 11 | Available — watches for indicators, lookalike domains and feeds; runs as passive collections within quotas and an hourly cap; alerts with fixed-rule severity, explanation, both observations; acknowledgement and suppression |
+| Desktop, email and webhook notifications | 11 | Partial — signed webhooks and e-mail, minimal by default; desktop notifications planned for Phase 14 |
 | Visual workflow builder | 12 | Planned |
 | Advanced analytics | 12 | Planned |
 | Report builder and twelve report types | 13 | Planned |
 | PDF, HTML, JSON, CSV, STIX 2.1 export | 13 | Planned |
-| Digital intelligence twin | 11 | Planned |
+| Digital intelligence twin | 12 | Planned — a combined, continuously updated model of an organisation's footprint; Phase 11 provides its parts (history, watches) but not the model |
 
 ## Interface (brief section 13)
 
@@ -150,5 +150,5 @@ planned. The simulated provider used for testing remains, off by default.
 | Relationship graph workspace | 7 | Partial — Cytoscape.js graph in the case's Graph tab and at `/graph`, legend, table view, panels with provenance, decisions and confidence, assertions, entity resolution, paths, snapshots and exports; layouts are kept only in snapshots |
 | Map workspace | 9 | Available — Leaflet map of locations in the evidence (Phase 9) |
 | AI investigation centre | 10 | Available — models and consent, sessions, plan and tool-call approval, verified report, promotion, usage, transcript |
-| Monitoring and alerts | 11 | Planned |
+| Monitoring and alerts | 11 | Available — alerts with filters, watches, set-up form, watch and alert pages with the comparison, notification channels and secrets, open-alert badge in the navigation; history page linked from entity profiles and alerts |
 | Reports and evidence centre | 13 | Planned — evidence pages (Phase 2), evidence attachment and case export (Phase 3) already exist elsewhere; the centre with report templates, builder and PDF, HTML and STIX exports arrives in Phase 13 |

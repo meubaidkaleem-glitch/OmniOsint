@@ -200,6 +200,37 @@ ai:
     claude-opus-5-6: {input: 4.00, output: 20.00, cache_read: 0.20, cache_write: 5.00}
     claude-sonnet-5-6: {input: 2.00, output: 10.00, cache_read: 0.10, cache_write: 2.50}
 
+monitoring:
+  # Watches run in the worker: each run is a passive collection on behalf of
+  # the user who set the watch up, within the providers' quotas.
+  enabled: true
+  min_interval_minutes: 60
+  max_runs_per_hour: 60
+  tick_seconds: 30
+  # "minimal": notifications carry the severity, the watch's name, identifiers
+  # and a link; "full" adds the alert's title and explanation, which name the
+  # watched indicator and what changed.
+  notification_detail: minimal
+  # The address of the interface, for links in notifications.
+  public_url: null
+  webhook:
+    # https, or http on loopback. Signed with the secret
+    # monitoring.webhook_secret (stored with `omniosint secrets set` or in the
+    # interface). A receiver on a private network needs its network listed.
+    url: null
+    allowed_networks: []
+    timeout_seconds: 10
+  email:
+    # STARTTLS is required unless the server is on loopback. The password is
+    # the secret monitoring.smtp_password.
+    smtp_host: null
+    smtp_port: 587
+    starttls: true
+    username: null
+    sender: null
+    recipients: []
+    timeout_seconds: 20
+
 cases:
   # A deleted investigation can be restored for this many days. Then the
   # housekeeping job purges it: its notes, findings, indicators, members and

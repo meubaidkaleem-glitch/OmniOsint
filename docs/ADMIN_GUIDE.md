@@ -238,6 +238,38 @@ Analysts have the `ai:use` permission; viewers do not. Withdrawing a case's
 consent stops its cloud sessions before their next request. Removing the key
 takes effect from the next step of a running session.
 
+## Monitoring
+
+Watches run in the worker (`omniosint start` starts it). Settings are under
+`monitoring` in `config/settings.yaml`:
+
+* `min_interval_minutes` (60) is the shortest interval a watch may have and
+  `max_runs_per_hour` (60) caps runs across all watches; more wait for the next
+  hour. Every run is a collection that counts against provider quotas.
+* `enabled: false` stops the scheduler; watches can still be set up.
+* **Webhook.** Set `monitoring.webhook.url` (https, or http on loopback) and
+  store a signing secret as `monitoring.webhook_secret` (in **Monitoring and
+  Alerts → Notifications**, or `omniosint secrets set
+  monitoring.webhook_secret`). Each request carries
+  `X-OmniOSINT-Signature: sha256=<HMAC-SHA256 of the body>`; verify it on the
+  receiving side. Redirects are refused. A receiver on a private network needs
+  its network in `monitoring.webhook.allowed_networks`.
+* **E-mail.** Set `monitoring.email.smtp_host`, `sender` and `recipients`,
+  and `username` with the password stored as `monitoring.smtp_password`.
+  STARTTLS is required unless the server is on loopback.
+* `notification_detail: minimal` (the default) sends no case data: the
+  severity, the watch's name, identifiers and, with `public_url` set, a link.
+  `full` adds the alert's title and explanation, which name the watched
+  indicator and what changed; choose it only for a channel you would trust
+  with case data.
+* **Send a test** on the Monitoring page checks a channel. Nothing is sent in
+  offline mode.
+
+A watch runs as the user who set it up. If that user is deactivated, loses
+`collection:run`, or can no longer change the case, the watch pauses with the
+reason; whoever resumes it becomes its owner. `omniosint monitoring run-due`
+runs one scheduler pass by hand.
+
 ## Investigations
 
 * **Who sees what.** Users see the investigations they are members of. Members
@@ -317,6 +349,9 @@ secrets masked. Notable ones:
 | `ai.max_plan_steps` / `ai.max_turns_per_step` / `ai.max_tool_calls` | 6 / 10 / 60 | Bounds on one session |
 | `ai.pricing` | Claude Opus 5.6 and Sonnet 5.6 | For cost estimates only |
 | `ai.simulated` | false | The scripted simulated model, for tests |
+| `monitoring.min_interval_minutes` / `monitoring.max_runs_per_hour` | 60 / 60 | Shortest watch interval; runs per hour across all watches |
+| `monitoring.notification_detail` | `minimal` | `full` adds alert titles and explanations to notifications |
+| `monitoring.webhook.url` / `monitoring.email.smtp_host` | unset | Notification channels; secrets `monitoring.webhook_secret` and `monitoring.smtp_password` |
 | `geo.nominatim_url` / `geo.reverse_zoom` | public Nominatim / 14 | Place names; point it at your own Nominatim instance for more than occasional use |
 
 ### Exposing the interface to other machines

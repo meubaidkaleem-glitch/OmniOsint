@@ -52,7 +52,7 @@ Three properties drive most design choices:
   |  PostgreSQL          | <--------> |  Worker process          |
   |  system of record,   |            |  collection jobs,        |
   |  job queue, graph    |            |  heartbeat, housekeeping |
-  +----------------------+            |  (schedules: Phase 11)   |
+  +----------------------+            |  (watch scheduler)       |
           ^                           +------------+-------------+
           |                                        |
   +----------------------+            +------------v-------------+

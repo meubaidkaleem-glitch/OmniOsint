@@ -26,7 +26,7 @@ disagree.
 
 ---
 
-## Part A — Implemented (Phases 1 to 10)
+## Part A — Implemented (Phases 1 to 11)
 
 ```
  users ──< user_roles >── roles ──< role_permissions >── permissions
@@ -63,6 +63,11 @@ disagree.
    │
    └── referenced (no cascade) by collection_requests, collection_jobs,
        evidence.investigation_id and audit_events.investigation_id
+
+ Phase 11: monitoring
+
+ investigations ──< watches ──< watch_runs ──(request_id)── collection_requests
+                       └──< alerts ──(earlier/later_evidence_id)── evidence
 ```
 
 ### users
@@ -572,7 +577,46 @@ run), `tool`, `arguments` (jsonb, masked for secrets), `status` (`proposed`,
 text the model saw, whether it was an error, and the evidence it returned),
 times.
 
-## Part B — Target model (Phases 11 to 13)
+### Phase 11 tables (migration `0008_monitoring`)
+
+History needs no table of its own: timelines and comparisons are computed from
+`evidence` (ADR-056). Watches, their runs and their alerts cascade with their
+investigation; deleting a watch deletes its runs and alerts. Users and
+evidence are `SET NULL`, so an alert outlives the deletion of the evidence it
+compared and says so.
+
+#### watches
+
+What to collect again and how often: `investigation_id`, `name`, `kind`
+(`indicator`, `lookalikes`, `feed`; checked), `input_text`, `indicator_type`,
+`indicator_value`, `providers` (jsonb, null for "the plan chooses"), `options`
+(jsonb: feed keywords), `interval_minutes` (positive; the configured minimum
+is enforced by the service), `notify` (jsonb channels), `notify_min_severity`
+(checked), `enabled`, `paused_reason` (set when the scheduler pauses it),
+`next_run_at`, `last_run_at`, `runs`, `created_by` (the user it runs as), times.
+A partial index on `next_run_at` where enabled serves the scheduler.
+
+#### watch_runs
+
+One scheduled collection: `watch_id`, `request_id` (the collection request,
+`SET NULL`), `status` (`collecting`, `evaluated`, `skipped`, `failed`;
+checked), `message`, `observations` (jsonb: series key to the evidence of this
+run), `series`, `changes`, `alerts`, `started_at`, `evaluated_at`. A partial
+index finds runs still collecting.
+
+#### alerts
+
+A difference between a series' previous observation and its new one:
+`watch_id`, `run_id`, `investigation_id`, `entity_id`, `series`, `provider`,
+`kind`, `severity` and `status` (`open`, `acknowledged`, `suppressed`;
+checked), `title`, `explanation`, `earlier_evidence_id`/`later_evidence_id`
+with their `_collected_at` times, `changes` (jsonb: the comparison as
+computed), `is_simulated`, `status_by`/`_at`/`_note`, `suppressed_until`,
+`notifications` (jsonb: what was sent and how it went), `created_at`.
+Indexed by case and time, by watch and series (for suppression), and open
+alerts.
+
+## Part B — Target model (Phases 12 and 13)
 
 ### Providers (Phases 4 to 6)
 
@@ -582,14 +626,13 @@ times.
 
 Provider keys stay in the protected secret store, not in the database.
 
-### Entities and history (Phase 11)
+### Entities and history (Phase 11, built differently)
 
-| Table | Purpose | Key columns |
-|---|---|---|
-| entity_identifiers | Alternative identifiers of an entity | entity_id, id_type, value, normalized_value; unique `(id_type, normalized_value)` |
-| historical_observations | What was seen, when | id (v7), entity_id, kind, value (jsonb), value_hash, source_id, evidence_id, first_seen_at, last_seen_at |
-
-The relationship graph tables were built in Phase 7 (Part A).
+The planned `historical_observations` table was not needed: history is
+computed from evidence, which already records what each source said and when
+(Part A, Phase 11). `entity_identifiers` (alternative identifiers of an entity)
+remains planned with entity resolution work. The relationship graph tables
+were built in Phase 7 (Part A).
 
 ### Files (Phase 9, built differently)
 
@@ -598,12 +641,9 @@ submitted files are stored as encrypted uploads with evidence about the file's
 entity (Part A, Phase 9). A scope's authorisation document remains a planned
 upload (Phase 13).
 
-### Monitoring (Phase 11)
+### Monitoring (Phase 11, built)
 
-| Table | Key columns |
-|---|---|
-| monitoring_rules | id, name, entity_id, checks (jsonb), schedule, enabled, owner_id, last_run_at, next_run_at |
-| alerts | id, rule_id, severity, title, explanation, evidence_id, first_observed_at, last_observed_at, status, acknowledged_by, suppressed_until |
+Built as `watches`, `watch_runs` and `alerts` (Part A, Phase 11).
 
 ### Workflows (Phase 12)
 

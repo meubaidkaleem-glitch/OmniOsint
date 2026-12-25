@@ -90,6 +90,12 @@ Only what an investigation requires, and only to the provider that serves it:
   Submitting a URL to a scanning service, for instance, makes that service fetch
   it and may publish the result. Such operations are treated as active, shown as
   such, and need approval.
+* **Since Phase 11**, watches send their indicator to the same providers a
+  search would, on a schedule, until they are paused or deleted. A lookalike
+  watch sends up to three DNS questions per generated name to the resolver in
+  use; a feed watch fetches only the feed address. Notifications go to the
+  webhook or mailbox an administrator configured and, by default, carry no
+  case data: the severity, the watch's name, identifiers and a link.
 * **Cloud AI models** receive case content only when an administrator has turned
   local-only mode off and stored a key, and the case's owner has consented for
   that case after reading the provider's data note (stored with the consent).

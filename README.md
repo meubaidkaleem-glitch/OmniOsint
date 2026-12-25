@@ -69,6 +69,13 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   history where providers keep it. Lookups that cost credits wait for
   approval. Provider keys are stored by administrators from the Integrations
   page and never shown again; health checks read the remaining quota.
+* **Historical Intelligence and Monitoring**: every entity's observations on
+  a timeline by source, with a comparison of any two; watches that collect an
+  indicator again on a schedule, check lookalike domains for new
+  registrations, or follow an RSS or Atom feed, and raise an alert showing
+  both observations when a source reports something different. Alerts can be
+  acknowledged or suppressed, and sent to a signed webhook or by e-mail
+  without case data by default.
 * **AI Investigation Center**: a language model reads an investigation,
   proposes a plan that runs only once you approve it, works with OmniOSINT's
   own permission-checked tools (collection waits for your decision), and
@@ -129,7 +136,7 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   URLhaus, ThreatFox, MalwareBazaar, NVD, CISA KEV, EPSS, CWE, OSV; Nmap and
   SNMP for authorised discovery; the published ranges of AWS, Google Cloud,
   Oracle Cloud, Cloudflare, Fastly and DigitalOcean; OpenStreetMap Nominatim;
-  GLEIF, Companies House, Crossref, OpenAlex, ORCID and GDELT) for collection,
+  GLEIF, Companies House, Crossref, OpenAlex, ORCID, GDELT, RSS feeds and a lookalike-domain check) for collection,
   plus two model providers for the AI engine (Claude and a local model).
   Collectors sit behind one adapter contract with rate limits, circuit
   breaker, caching and an outbound HTTP client that cannot be pointed at
@@ -137,7 +144,7 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   anywhere. A catalogue of 92 data sources and tools with their access terms
   and planned phase.
 * **Operations**: `omniosint` command line (including `classify`,
-  `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases`, `sbom import`, `graph`, `topology` and `ai`), health checks and `doctor`
+  `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases`, `sbom import`, `graph`, `topology`, `ai`, `monitoring` and `history`), health checks and `doctor`
   diagnostics, backup and atomic restore including raw responses, protected
   secret storage (DPAPI on Windows).
 * **Interface**: twenty-section navigation, Ctrl+K command palette (type an
