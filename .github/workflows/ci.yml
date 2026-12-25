@@ -59,7 +59,13 @@ jobs:
       - name: Tests
         run: pytest -q --cov --cov-report=term
       - name: Dependency audit
-        run: pip-audit --strict -r requirements.txt --require-hashes --disable-pip
+        # CVE-2026-137940 (Pillow 13.0.0, no fixed release yet): a crash in
+        # ImageMath integer divide and modulo. OmniOSINT never calls ImageMath,
+        # and images are parsed in an isolated worker process. Remove this
+        # exception when Pillow publishes a fix (RISK_REGISTER S-11).
+        run: >-
+          pip-audit --strict -r requirements.txt --require-hashes --disable-pip
+          --ignore-vuln CVE-2026-137940
       - name: Desktop control library tests
         run: cargo test --manifest-path desktop/backend-control/Cargo.toml
 

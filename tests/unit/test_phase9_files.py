@@ -234,3 +234,13 @@ def test_ocr_runs_the_configured_tesseract(tmp_path: Path) -> None:
 def test_ocr_with_the_real_tesseract() -> None:
     result = asyncio.run(recognise(samples.text_image(), FileSettings()))
     assert result.status == "done" and "admin@example.org" in result.text
+
+
+def test_imagemath_is_never_used() -> None:
+    # CI exempts CVE-2026-137940 (Pillow ImageMath divide and modulo) because
+    # nothing here calls ImageMath; this keeps that true.
+    from pathlib import Path
+
+    source = Path(__file__).resolve().parents[2] / "src" / "omniosint"
+    users = [path for path in source.rglob("*.py") if "ImageMath" in path.read_text("utf-8")]
+    assert users == []
