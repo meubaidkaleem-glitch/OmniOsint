@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type {
   AiConsentsOut,
+  AiCredentialOut,
   AiPromotedOut,
   AiSessionDetailOut,
   AiSessionIn,
@@ -134,5 +135,23 @@ export function usePromoteFinding(id: string) {
       void refresh();
       void client.invalidateQueries({ queryKey: ["cases"] });
     },
+  });
+}
+
+/** Store or remove a model key (system:manage). The value is never returned. */
+export function useSetAiCredential() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ name, value }: { name: string; value: string }) =>
+      api.put<AiCredentialOut>(`/ai/credentials/${name}`, { value }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: aiKeys.status }),
+  });
+}
+
+export function useRemoveAiCredential() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => api.delete<AiCredentialOut>(`/ai/credentials/${name}`),
+    onSuccess: () => void client.invalidateQueries({ queryKey: aiKeys.status }),
   });
 }

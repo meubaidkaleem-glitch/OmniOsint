@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from omniosint.ai.providers.registry import PROVIDER_IDS
 from omniosint.core.errors import ConfigurationError
 from omniosint.core.features import (
     FEATURES,
@@ -111,10 +112,14 @@ def test_provider_catalogue_is_valid() -> None:
 
 def test_no_provider_claims_to_be_available_without_an_adapter() -> None:
     # The catalogue's "available" and the adapters that exist must agree both ways
-    # (the simulated provider is a test fixture, not a catalogued source).
-    available = {entry.id for entry in load_catalogue().providers if entry.status == "available"}
+    # (the simulated provider is a test fixture, not a catalogued source). Model
+    # providers are checked against the AI engine's own adapters.
+    entries = [entry for entry in load_catalogue().providers if entry.status == "available"]
+    available = {entry.id for entry in entries if entry.category != "ai_models"}
     adapters = {cls.metadata.id for cls in BUILTIN_ADAPTERS if not cls.metadata.simulated}
     assert available == adapters
+    models = {entry.id for entry in entries if entry.category == "ai_models"}
+    assert models == set(PROVIDER_IDS) - {"simulated"}
 
 
 def test_adapters_declare_source_kinds_the_database_accepts() -> None:

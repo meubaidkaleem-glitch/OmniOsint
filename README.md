@@ -69,6 +69,15 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   history where providers keep it. Lookups that cost credits wait for
   approval. Provider keys are stored by administrators from the Integrations
   page and never shown again; health checks read the remaining quota.
+* **AI Investigation Center**: a language model reads an investigation,
+  proposes a plan that runs only once you approve it, works with OmniOSINT's
+  own permission-checked tools (collection waits for your decision), and
+  writes a report whose findings are checked against the evidence they cite;
+  unsupported claims are flagged, and nothing becomes a case finding unless
+  you promote it. Local-only mode is the default: a model on your own
+  computer or network (Ollama, llama.cpp, LM Studio), or Claude through the
+  Anthropic API once an administrator stores a key and the case owner
+  consents. Usage and cost are shown per session.
 * **Network Topology**: a per-network inventory (devices, hosts with their
   open ports, segments, scans) and a map that keeps the public Internet and
   each internal network apart, built from authorised Nmap and SNMP discovery
@@ -120,13 +129,15 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   URLhaus, ThreatFox, MalwareBazaar, NVD, CISA KEV, EPSS, CWE, OSV; Nmap and
   SNMP for authorised discovery; the published ranges of AWS, Google Cloud,
   Oracle Cloud, Cloudflare, Fastly and DigitalOcean; OpenStreetMap Nominatim;
-  GLEIF, Companies House, Crossref, OpenAlex, ORCID and GDELT), behind one adapter contract with rate
-  limits, circuit breaker, caching and an outbound HTTP client that cannot be
-  pointed at internal addresses; private and reserved targets are never sent
+  GLEIF, Companies House, Crossref, OpenAlex, ORCID and GDELT) for collection,
+  plus two model providers for the AI engine (Claude and a local model).
+  Collectors sit behind one adapter contract with rate limits, circuit
+  breaker, caching and an outbound HTTP client that cannot be pointed at
+  internal addresses; private and reserved targets are never sent
   anywhere. A catalogue of 92 data sources and tools with their access terms
   and planned phase.
 * **Operations**: `omniosint` command line (including `classify`,
-  `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases`, `sbom import`, `graph` and `topology`), health checks and `doctor`
+  `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases`, `sbom import`, `graph`, `topology` and `ai`), health checks and `doctor`
   diagnostics, backup and atomic restore including raw responses, protected
   secret storage (DPAPI on Windows).
 * **Interface**: twenty-section navigation, Ctrl+K command palette (type an

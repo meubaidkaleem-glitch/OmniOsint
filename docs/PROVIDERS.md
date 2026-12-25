@@ -325,7 +325,7 @@ when the file was written; each entry is re-verified against official
 documentation when its adapter is built.
 
 <!-- BEGIN GENERATED: provider-catalogue -->
-92 entries: 49 available, 37 planned, 6 excluded.
+92 entries: 51 available, 35 planned, 6 excluded.
 
 ### Internet asset intelligence
 
@@ -501,6 +501,6 @@ documentation when its adapter is built.
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| Cloud language models | Paid | api key | 10 | Planned | Reached through each vendor's official SDK behind one interface. No vendor or model is hard-coded. Disabled entirely in local-only mode. |
-| Local language models | Your own instance | none | 10 | Planned | Any local server with an OpenAI-compatible API (for example Ollama, llama.cpp or LM Studio). Case data stays on the machine. |
+| [Claude (Anthropic API)](https://platform.claude.com/docs/en/api/overview) | Paid | api key | 10 | Available | Through Anthropic's official Python SDK; the model, effort and prices are settings (ai.cloud, ai.pricing). Never built in local-only mode (the default); also needs a stored key and the case owner's consent, checked before every request. Claude Opus 5.6 requires 30-day data retention. Tested against a mock transport only, not a live model. |
+| [Local model (OpenAI-compatible server)](https://docs.ollama.com/api/openai-compatibility) | Your own instance | none | 10 | Available | Any server with an OpenAI-compatible chat API (Ollama, llama.cpp, LM Studio). Only addresses in ai.local.allowed_networks are contacted, and public networks cannot be listed. Tested against a stub server on loopback, not a live model; tool use depends on the model. |
 <!-- END GENERATED: provider-catalogue -->

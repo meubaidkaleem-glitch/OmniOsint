@@ -87,7 +87,7 @@ test.describe.serial("Phase 1 interface", () => {
     // Since Phase 7 a verified finding is a real count: one citing verified evidence.
     await expect(page.getByText("Findings citing verified evidence")).toBeVisible();
     // Real adapters only: 14 from Phase 4, 7 from Phase 5, 12 from Phase 6 and 8 from Phase 8.
-    await expect(page.getByText("49 integrations available.")).toBeVisible();
+    await expect(page.getByText("51 integrations available.")).toBeVisible();
   });
 
   test("navigation has twenty sections and planned ones say so", async ({ page }) => {
@@ -102,7 +102,7 @@ test.describe.serial("Phase 1 interface", () => {
 
     await nav.getByRole("link", { name: "Integrations" }).click();
     await expect(page.getByRole("heading", { name: /catalogued sources/ })).toBeVisible();
-    await expect(page.getByText(/^49 available · \d+ planned · \d+ excluded$/)).toBeVisible();
+    await expect(page.getByText(/^51 available · \d+ planned · \d+ excluded$/)).toBeVisible();
     await capture(page, "04-integrations");
   });
 
@@ -709,10 +709,10 @@ test.describe.serial("Phase 10 AI investigation", () => {
     const nav = page.getByRole("navigation", { name: "Main navigation" });
     await nav.getByRole("link", { name: /AI Investigation Center/ }).click();
     await expect(page.getByText("Local-only mode is on", { exact: true })).toBeVisible();
-    const caseSelect = page.getByLabel("Investigation");
+    const caseSelect = page.getByLabel("Investigation", { exact: true });
     const caseValue = await caseSelect.locator("option", { hasText: "AI review" }).getAttribute("value");
     await caseSelect.selectOption(caseValue ?? "");
-    await page.getByLabel("Model").selectOption({ label: "Simulated model (scripted, for tests)" });
+    await page.getByLabel("Model", { exact: true }).selectOption({ label: "Simulated model (scripted, for tests)" });
     await page.getByLabel("Objective").fill("What is known about example.com?");
     await capture(page, "38-ai-center");
     await page.getByRole("button", { name: "Prepare a plan" }).click();
@@ -735,6 +735,7 @@ test.describe.serial("Phase 10 AI investigation", () => {
     await expect(page.getByText("Flagged: not supported")).toBeVisible();
     await expect(page.getByText("Cites no evidence.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Promote to a case finding" })).toHaveCount(0);
+    await page.getByRole("heading", { name: "Report" }).evaluate((node) => node.scrollIntoView({ block: "start" }));
     await capture(page, "40-ai-report");
   });
 });

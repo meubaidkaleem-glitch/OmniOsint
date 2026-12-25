@@ -3,6 +3,58 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
+## [0.10.0] - Unreleased - Phase 10: AI investigation engine
+
+### Added
+
+* **AI investigation engine** (`ai/`, ADR-050): a lead agent reads a case and
+  submits a plan; an analyst approves it whole or step by step, or rejects
+  it; an evidence analyst and a collection specialist run the approved steps
+  with OmniOSINT's own tools; the lead writes a report. Sessions run in the
+  worker, leased like collection jobs, and resume from their stored
+  conversation after a wait for approval or a restart.
+* **Model providers** behind one interface (ADR-051): Claude through the
+  official Anthropic SDK (adaptive thinking, effort, strict tools, Anthropic's
+  server-side refusal fallback; no sampling parameters, forced tool choice or
+  prefill), any OpenAI-compatible local server (Ollama, llama.cpp, LM Studio),
+  and a scripted simulated model for tests, labelled everywhere (ADR-054).
+* **Tool registry**: nine tools (case overview, profiles, evidence list and
+  detail, relationships, input classification, collection preview, passive
+  collection inside the case, collection status), each checked as the user
+  with its permission and case role, validated against a strict schema, and
+  recorded; collection waits for an analyst's decision. Tool results are
+  masked for secrets and truncated.
+* **Verification** (ADR-052): each finding must cite evidence the user may
+  see that a tool returned in the session; the rest are stored and shown as
+  flagged claims with the reason. Supported findings can be promoted to
+  candidate case findings with their evidence attached.
+* **Local-only mode and consent** (ADR-053): on by default; cloud use also
+  needs a stored key and the case owner's consent with the provider's data
+  note, checked before every request; withdrawing consent cancels and stops
+  the case's cloud sessions. A local model is contacted only on
+  `ai.local.allowed_networks`, never a public network.
+* Usage per call, step and session (input, output, cache tokens) and cost
+  estimates from `ai.pricing`.
+* `ai:use` permission (analysts); migration 0007 with `ai_sessions`,
+  `agent_runs`, `ai_messages`, `ai_tool_calls` and `ai_case_consents`, purged
+  with their investigation.
+* API (`/ai`: status, model keys, case consent, sessions, transcript, plan and
+  tool-call decisions, cancel, promote), command line (`omniosint ai status |
+  start | list | show | plan | decide | cancel | run`) and the AI
+  Investigation Center pages (models and keys, consent, start, sessions; a
+  session's plan, waiting calls, steps, report, usage, tool log, transcript).
+* Browser journey of a simulated session through plan approval, a collection
+  decision and the checked report; ADR-050 to ADR-054;
+  docs/images/ai-investigation.png.
+
+### Changed
+
+* Catalogue: the Claude and local model entries are available (51 of 92).
+* AI Investigation is partly available; the feature registry reports Phase 10.
+* New dependency: `anthropic` (with `jiter`, `docstring-parser`, `httpx2`,
+  `sniffio`, `truststore` and their dependencies), hash-pinned.
+* Version 0.10.0 across the Python package, web interface and desktop shell.
+
 ## [0.9.0] - Unreleased - Phase 9: social, organisation, image, document, geospatial, news and research intelligence
 
 ### Added

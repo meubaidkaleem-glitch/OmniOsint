@@ -17,6 +17,7 @@ platforms (for example `colorama` on Windows) are not listed here.
 | alembic | 1.20.1 | MIT |
 | annotated-doc | 0.0.6 | MIT |
 | annotated-types | 0.8.0 | MIT |
+| anthropic | 2.25.0 | Apache Software License |
 | anyio | 4.16.0 | MIT |
 | argon2-cffi | 25.1.0 | MIT |
 | argon2-cffi-bindings | 26.2.0 | MIT |
@@ -27,12 +28,16 @@ platforms (for example `colorama` on Windows) are not listed here.
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
 | defusedxml | 0.7.1 | Python Software Foundation License |
 | dnspython | 2.9.2 | ISC |
+| docstring_parser | 0.18.0 | MIT License |
 | email-validator | 2.4.0 | The Unlicense (Unlicense) |
 | fastapi | 0.163.1 | MIT |
 | h11 | 0.16.0 | MIT License |
 | httpcore | 1.0.9 | BSD-3-Clause |
+| httpcore2 | 2.18.2 | BSD-3-Clause |
 | httpx | 0.28.1 | BSD License |
+| httpx2 | 2.18.2 | BSD-3-Clause |
 | idna | 3.20 | BSD-3-Clause |
+| jiter | 0.21.0 | MIT |
 | Mako | 1.4.3 | MIT |
 | markdown-it-py | 4.3.0 | MIT License |
 | MarkupSafe | 3.0.4 | BSD-3-Clause |
@@ -54,10 +59,12 @@ platforms (for example `colorama` on Windows) are not listed here.
 | redis | 8.1.0 | MIT |
 | rich | 15.0.0 | MIT License |
 | shellingham | 1.5.4 | ISC License (ISCL) |
+| sniffio | 1.3.1 | MIT License, Apache Software License |
 | SQLAlchemy | 2.1.8 | MIT |
 | starlette | 1.10.0 | BSD-3-Clause |
 | structlog | 26.1.0 | MIT OR Apache-2.0 |
 | tomli | 2.5.0 | MIT |
+| truststore | 0.10.5 | MIT |
 | typer | 0.29.1 | MIT |
 | typing-inspection | 0.4.5 | MIT |
 | typing_extensions | 4.16.0 | PSF-2.0 |

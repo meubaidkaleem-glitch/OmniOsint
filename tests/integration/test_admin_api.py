@@ -324,6 +324,7 @@ async def test_roles_listing(client: httpx.AsyncClient, admin: ApiUser):
     assert roles["administrator"]["member_count"] == 1
     analyst = {permission["code"] for permission in roles["analyst"]["permissions"]}
     assert analyst == {
+        "ai:use",
         "collection:read",
         "collection:run",
         "evidence:read",

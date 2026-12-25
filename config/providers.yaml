@@ -1203,28 +1203,33 @@ providers:
     notes: BSD licence. Imports logs the user supplies.
 
   # ---------------------------------------------------------------- AI models
-  - id: llm_cloud
-    name: Cloud language models
+  - id: anthropic
+    name: Claude (Anthropic API)
     category: ai_models
     access: paid
     auth: api_key
-    docs_url: ""
+    docs_url: https://platform.claude.com/docs/en/api/overview
     phase: 10
-    status: planned
+    status: available
     modules: [ai_investigation]
     notes: >-
-      Reached through each vendor's official SDK behind one interface. No
-      vendor or model is hard-coded. Disabled entirely in local-only mode.
+      Through Anthropic's official Python SDK; the model, effort and prices are
+      settings (ai.cloud, ai.pricing). Never built in local-only mode (the
+      default); also needs a stored key and the case owner's consent, checked
+      before every request. Claude Opus 5.6 requires 30-day data retention.
+      Tested against a mock transport only, not a live model.
 
-  - id: llm_local
-    name: Local language models
+  - id: local
+    name: Local model (OpenAI-compatible server)
     category: ai_models
     access: self_hosted
     auth: none
-    docs_url: ""
+    docs_url: https://docs.ollama.com/api/openai-compatibility
     phase: 10
-    status: planned
+    status: available
     modules: [ai_investigation]
     notes: >-
-      Any local server with an OpenAI-compatible API (for example Ollama,
-      llama.cpp or LM Studio). Case data stays on the machine.
+      Any server with an OpenAI-compatible chat API (Ollama, llama.cpp, LM
+      Studio). Only addresses in ai.local.allowed_networks are contacted, and
+      public networks cannot be listed. Tested against a stub server on
+      loopback, not a live model; tool use depends on the model.

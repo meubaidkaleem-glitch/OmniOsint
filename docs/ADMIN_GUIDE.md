@@ -182,6 +182,62 @@ special-use addresses, whatever a name resolves to, and private or reserved
 targets are never sent to a provider at all. This is not configurable;
 authorised internal discovery arrives with Phase 8.
 
+## AI investigation
+
+The AI engine runs in the worker, next to collection. It is on (`ai.enabled`)
+but can only use a model once one is set up.
+
+### Local-only mode and the cloud model
+
+`ai.local_only: true` (the default) means nothing is ever sent to a cloud
+model: the cloud adapter is not even built. To use Claude:
+
+1. Store the Anthropic key on the AI Investigation Center page (**Model keys**,
+   administrators only) or with `omniosint secrets set anthropic.api_key
+   --stdin`. It goes to the protected secret store (DPAPI on Windows) and is
+   never shown again; storing it is audited, the value is not.
+2. Set `ai.local_only: false` (`omniosint config set ai.local_only false`) and
+   restart.
+3. Each case's owner then gives consent on the page, after reading the data
+   note. Without it, no session of that case can use the cloud model.
+
+Claude Opus 5.6 (the default `ai.cloud.model`) requires 30-day data retention
+by Anthropic; an organisation under zero data retention should set
+`ai.cloud.model: claude-opus-5-5`. `ai.cloud.effort` (`low` to `max`,
+default `medium`) trades depth against tokens. `ai.cloud.refusal_fallback`
+lets Anthropic retry a refused request on another model; a session records
+which model answered each step. Requests go only to `ai.cloud.base_url` (HTTPS) through
+the same guarded HTTP layer as collection.
+
+### A local model
+
+Install a server with an OpenAI-compatible API yourself (OmniOSINT installs
+nothing), for example Ollama, llama.cpp's server or LM Studio, pull a model
+that supports tool calls, then set `ai.local.base_url` (Ollama's default is
+already set) and `ai.local.model`. A server elsewhere on your network needs
+its network in `ai.local.allowed_networks`; public networks are refused. If
+the server wants a key, store `local_model.api_key`. How well a local model
+plans and calls tools depends on the model; a small one may fail steps.
+
+### Limits, cost and the simulated model
+
+`ai.max_plan_steps`, `ai.max_turns_per_step` and `ai.max_tool_calls` bound a
+session; `ai.tool_result_chars` caps what one tool result sends to the model.
+`ai.max_concurrent_sessions` sessions run at once in the worker, each leased
+for `ai.session_lease_seconds` (a session whose worker stopped is retried up
+to three times). Cost estimates use `ai.pricing` (US dollars per million
+tokens); check the provider's current prices, and remove a model's entry to
+show no estimate rather than a wrong one.
+
+`ai.simulated: true` offers a scripted *simulated model* that contacts
+nothing, for demonstrations and the browser tests. Its sessions are labelled
+everywhere and their findings cannot be promoted. Leave it off on an
+installation used for real work.
+
+Analysts have the `ai:use` permission; viewers do not. Withdrawing a case's
+consent stops its cloud sessions before their next request. Removing the key
+takes effect from the next step of a running session.
+
 ## Investigations
 
 * **Who sees what.** Users see the investigations they are members of. Members
@@ -255,6 +311,12 @@ secrets masked. Notable ones:
 | `files.tesseract_path` / `files.ocr_languages` | PATH / `eng` | OCR with the Tesseract you installed; OmniOSINT never installs it |
 | `files.similarity_max_distance` | 8 | Perceptual-hash distance (of 64 bits) under which images are listed as similar |
 | `geo.tile_url` | unset (no tiles) | An HTTPS tile template such as `https://tile.example.org/{z}/{x}/{y}.png`. The browser fetches tiles from it, so it learns the areas viewed; the security policy allows only its origin. Check the server's usage policy, and set `geo.tile_attribution` |
+| `ai.local_only` | true | Nothing is sent to a cloud model. Cloud use also needs the key and each case owner's consent |
+| `ai.cloud.model` / `ai.cloud.effort` | `claude-opus-5-6` / `medium` | Claude Opus 5.6 requires 30-day data retention |
+| `ai.local.base_url` / `ai.local.model` / `ai.local.allowed_networks` | Ollama on loopback / unset / loopback | A local model is used only once `ai.local.model` is set |
+| `ai.max_plan_steps` / `ai.max_turns_per_step` / `ai.max_tool_calls` | 6 / 10 / 60 | Bounds on one session |
+| `ai.pricing` | Claude Opus 5.6 and Sonnet 5.6 | For cost estimates only |
+| `ai.simulated` | false | The scripted simulated model, for tests |
 | `geo.nominatim_url` / `geo.reverse_zoom` | public Nominatim / 14 | Place names; point it at your own Nominatim instance for more than occasional use |
 
 ### Exposing the interface to other machines

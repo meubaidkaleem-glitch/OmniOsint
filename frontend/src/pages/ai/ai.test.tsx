@@ -154,6 +154,39 @@ describe("AI Investigation Center", () => {
     });
   });
 
+  it("lets an administrator store a model key without showing it again", async () => {
+    const credential = { name: "anthropic.api_key", description: "The Anthropic API key for the cloud model." };
+    const { calls } = mockApi({
+      ...shellHandlers(),
+      "GET /ai/status": { body: status({ credentials: [{ ...credential, configured: false }] }) },
+      "GET /ai/sessions": { body: { items: [] } },
+      "GET /investigations": { body: { items: [], total: 0, offset: 0, limit: 100 } },
+      "PUT /ai/credentials/anthropic.api_key": { body: { ...credential, configured: true } },
+    });
+    renderApp("/ai");
+    const field = await screen.findByLabelText(credential.description);
+    expect(field).toHaveAttribute("type", "password");
+    await userEvent.type(field, "sk-test-value");
+    await userEvent.click(screen.getByRole("button", { name: "Store key" }));
+    await waitFor(() => {
+      const put = calls.find((call) => call.method === "PUT");
+      expect(put?.body).toEqual({ value: "sk-test-value" });
+    });
+    await waitFor(() => expect(field).toHaveValue(""));
+  });
+
+  it("shows no key form to an analyst", async () => {
+    mockApi({
+      ...shellHandlers(authState({ permissions: ["ai:use", "cases:read", "evidence:read"] })),
+      "GET /ai/status": { body: status() },
+      "GET /ai/sessions": { body: { items: [] } },
+      "GET /investigations": { body: { items: [], total: 0, offset: 0, limit: 100 } },
+    });
+    renderApp("/ai");
+    expect(await screen.findByText("Local-only mode is on")).toBeInTheDocument();
+    expect(screen.queryByText("Model keys")).not.toBeInTheDocument();
+  });
+
   it("approves chosen plan steps and decides a waiting tool call", async () => {
     const { calls } = mockApi({
       ...shellHandlers(),
@@ -257,7 +290,7 @@ describe("AI Investigation Center", () => {
     expect(await screen.findByText("Supported by evidence")).toBeInTheDocument();
     expect(screen.getByText("Flagged: not supported")).toBeInTheDocument();
     expect(screen.getByText("Cites no evidence.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: EVIDENCE_ID.slice(0, 8) })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: EVIDENCE_ID.slice(-12) })).toHaveAttribute(
       "href",
       `/search/evidence/${EVIDENCE_ID}`,
     );

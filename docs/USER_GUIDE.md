@@ -85,8 +85,9 @@ correctly. Classification happens on your computer; nothing is sent anywhere.
 * **Phone numbers** need a country code (`+44 ...`) unless an administrator set
   a default region. A carrier or region from numbering data never identifies
   who holds a number.
-* **Questions** and **files** are recognised, but are handled by later phases
-  (the AI engine in Phase 10, uploads in Phase 9).
+* **Questions** and **files** are recognised but not collected for: ask a
+  question as the objective of a session in the AI Investigation Center, and
+  submit a file in Image and Document Intelligence.
 
 ### The collection plan
 
@@ -689,6 +690,60 @@ Identity Intelligence, which now also checks DEV.
 * Companies House and GDELT were built from their documentation and are
   labelled "Not verified live".
 
+## AI Investigation Center
+
+**AI Investigation Center** (`/ai`) lets a language model work on an
+investigation for you: it reads the case, proposes a plan, runs the steps you
+approve with OmniOSINT's own tools, and writes a report whose findings are
+checked against the evidence. It works for you, with your permissions, and
+never in place of your judgement.
+
+![An AI session's report: each finding checked against the evidence it cites](images/ai-investigation.png)
+
+* **Choose a model.** The page lists the models your administrator set up,
+  each with what it is sent and where. **Local-only mode** (the default) means
+  only a model on your own computer or network can be used; a cloud model is
+  listed as blocked. The start form offers only models that can be used now.
+* **Cloud consent.** When local-only mode is off and a cloud model is set up,
+  each case needs its owner's consent before its content is sent. The owner
+  reads the provider's data note (Claude Opus 5.6, for example, requires
+  30-day data retention by Anthropic), ticks the box and gives consent; it can
+  be withdrawn at any time, which cancels the case's waiting cloud sessions
+  and stops running ones before their next request.
+* **Start a session** with an investigation, a model and an objective (what
+  you want to find out). It needs the `ai:use` permission and edit rights on
+  the case. The worker then prepares a plan.
+* **Approve the plan.** The plan lists its steps, each given to an *evidence
+  analyst* (reads the case's evidence, profiles and relationships) or a
+  *collection specialist* (classifies indicators and collects passively for
+  the case). Approve the whole plan, tick only some steps, or reject it.
+  Nothing runs before you decide.
+* **Decide on collection.** Collection changes the case, so each time the
+  model wants to collect, the session waits under **Waiting for your
+  decision** with the exact indicator. Approve or deny it, with a note if you
+  like; the model is told. Approving needs the collection permission yourself.
+  Only passive collection is possible, inside the case.
+* **Read the report.** Each finding names the evidence it cites, linked to the
+  evidence pages. A finding is **Supported by evidence** only if it cites
+  evidence you can see that a tool returned during the session; anything else
+  is shown as **Flagged: not supported**, with the reason (for example "Cites
+  no evidence."). Supported means the citations are real, not that the
+  finding is right: read the evidence.
+* **Promote a finding** you agree with: it becomes a *candidate* finding on the
+  case, with its evidence attached, for review like any other. Flagged claims
+  cannot be promoted.
+* **Usage and cost.** Each session shows the tokens used and an estimate from
+  the prices your administrator configured (none without a price). The tool-call
+  log shows every call the model asked for and what happened to it, and the
+  transcript shows the conversation.
+* **Simulated sessions.** On test installations a *simulated model* may be
+  offered. It follows a script, contacts nothing, and is labelled everywhere;
+  its sessions are not investigation results and cannot be promoted.
+
+The command line has the same: `omniosint ai start --case CASE --as USER
+--objective "..."`, `ai show`, `ai plan --approve [--step N]`, `ai decide`,
+`ai cancel`.
+
 ## Integrations
 
 The catalogue of data sources and tools OmniOSINT is designed to use (Shodan,
@@ -760,6 +815,10 @@ omniosint graph path FROM TO [--case CASE] [--max-depth N] [--json]
 omniosint topology import PATH --scope ID [--format F] [--device NAME]
                       [--device-type T] [--case CASE] [--json]
 omniosint topology networks | inventory --scope ID
+omniosint ai status | list [--case CASE] | show ID | cancel ID | run
+omniosint ai start --case CASE --as USER --objective TEXT [--provider P] [--json]
+omniosint ai plan ID --approve | --reject [--step N ...] [--note TEXT]
+omniosint ai decide ID CALL_ID --approve | --deny [--note TEXT]
 omniosint scopes list | create | revoke
 omniosint cases list | show | create | status | archive | reopen | duplicate
                 add-indicator | note | attach | member | remove-member | scope
@@ -795,6 +854,8 @@ omniosint openapi
 * `providers test` runs the health check of each adapter that can be tested:
   status 0 when all pass, 1 when one fails, 2 when there was nothing to test.
 
-Commands run as the local operator (recorded in the audit trail as `cli`).
+Commands run as the local operator (recorded in the audit trail as `cli`),
+except `ai start`, whose session runs as the user named with `--as`, with
+that user's permissions.
 Commands for features that are not built (`report`, `reports`,
 `monitoring`) say so and exit with status 2.

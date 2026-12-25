@@ -90,9 +90,15 @@ Only what an investigation requires, and only to the provider that serves it:
   Submitting a URL to a scanning service, for instance, makes that service fetch
   it and may publish the result. Such operations are treated as active, shown as
   such, and need approval.
-* **Cloud AI models (Phase 10)** receive case content only when a cloud model is
-  configured and the analyst has consented for that case. A local-only mode
-  prevents it entirely. Provider data-retention terms are shown before enabling.
+* **Cloud AI models** receive case content only when an administrator has turned
+  local-only mode off and stored a key, and the case's owner has consented for
+  that case after reading the provider's data note (stored with the consent).
+  Local-only mode, the default, prevents it entirely. What is sent is the
+  objective, the agents' instructions and the results of the tools the model
+  called: case details, profiles and evidence summaries, masked for secrets and
+  cut to `ai.tool_result_chars`. Anthropic's Claude Opus 5.6 requires 30-day
+  data retention by Anthropic. A local model receives the same, but only on
+  an address in `ai.local.allowed_networks`.
 
 ## Rules built into the software
 
@@ -129,8 +135,10 @@ Only what an investigation requires, and only to the provider that serves it:
    Credential-like fields in raw responses are masked; seeing them needs a
    separate permission and is audited. Credentials typed into a search are
    removed before anything is stored.
-8. **AI output is never evidence.** Summaries link to the evidence they rest on,
-   and unsupported statements are flagged.
+8. **AI output is never evidence.** A model's findings cite the evidence they
+   rest on and are checked against it; unsupported statements are flagged.
+   Nothing a model writes becomes a case finding unless an analyst promotes it,
+   and AI sessions are deleted with their investigation.
 9. **Investigations are need-to-know.** A case, and everything collected for it,
    is visible to its members only, and to auditors and administrators for
    oversight. Other users cannot find it, its collection history, its evidence

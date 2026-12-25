@@ -288,6 +288,20 @@ summaries.
 to evidence; unsupported claims are flagged; tool permissions are enforced;
 local-only mode sends nothing to a cloud model.
 
+| # | Criterion | How it is verified |
+|---|---|---|
+| 1 | The AI prepares and executes permitted plans | The lead agent reads the case and submits a plan; nothing runs until an analyst approves all or some steps (ADR-050). `tests/integration/test_ai_api.py::test_a_simulated_session_plans_waits_collects_and_reports`: the session stops at the plan, runs only after approval, pauses at the collection call, collects only after that call is approved, and completes with step summaries and a report. `test_denied_tools_and_rejected_plans`: a rejected plan runs nothing, unchosen steps are not run, a denied collection starts no job. The browser journey runs the same flow through the real worker |
+| 2 | Every result links to evidence | Each finding carries the evidence identifiers it cites, and only those the session read count (ADR-052; `test_findings_are_checked_against_evidence_and_promoted`). Promotion attaches the cited evidence to the case and creates a candidate finding citing it |
+| 3 | Unsupported claims are flagged | A finding citing nothing, evidence the user cannot see, evidence no tool returned in the session, or a malformed identifier is stored and shown as a flagged claim with the reason, never as a finding, and cannot be promoted (same tests; `frontend/src/pages/ai/ai.test.tsx`). Findings resting only on simulated evidence are marked, and simulated sessions cannot be promoted (ADR-054) |
+| 4 | Tool permissions are enforced | Every call is checked as the user who started the session, against permission and case role, before it runs and again when an approved call runs (`test_session_permissions`: no `ai:use`, a read-only member and a non-member are refused; a reader sees a session but cannot approve). A tool not given to an agent is refused and the model is told (`test_findings_are_checked_against_evidence_and_promoted`); approving a call needs the tool's own permission. Schemas are strict and arguments validated (`tests/unit/test_phase10_ai.py::test_tool_schemas_suit_strict_tool_use`, `test_tool_arguments_are_validated`) |
+| 5 | Local-only mode sends nothing to a cloud model | Local-only mode is on by default and the cloud adapter is never built under it (ADR-053; `test_local_only_mode_never_builds_the_cloud_adapter`, `tests/integration/test_ai_api.py::test_local_only_mode_refuses_the_cloud_model`). The adapter checks before every request and sends nothing when refused (`test_nothing_is_sent_when_the_cloud_model_is_not_allowed`, against a recording transport). A "local" model on a public address is refused without contact (`test_a_local_model_on_a_public_address_is_refused_without_contact`). With local-only mode off, a key and the case owner's consent are still needed, and withdrawing consent cancels the case's cloud sessions (`tests/integration/test_ai_cloud_api.py`) |
+| — | Models | The Claude adapter's requests (adaptive thinking, effort, strict tools, refusal fallback, no sampling parameters) and answers (tool use, refusal, schema-enforcement failure, fallback replay) are tested against a mock transport; the local adapter against a stub server on loopback. No test calls a model, and none was called during development |
+
+**Status.** Every criterion is met. Neither adapter has been run against a real
+model in this project's tests (no key or local model server was available);
+both say so in the limitations. Details in the Phase 10 report in
+[CHANGELOG](../CHANGELOG.md).
+
 ## Phase 11 — Historical intelligence, monitoring, brand protection
 
 **Acceptance.** An earlier observation can be compared with a newer one; changes

@@ -1,16 +1,25 @@
 /** The AI Investigation Center: model status, starting a session and the
  * sessions so far. A session's plan runs only once an analyst approves it. */
-import { BrainCircuit, Cloud, HardDrive, ShieldCheck } from "lucide-react";
+import { BrainCircuit, Cloud, HardDrive, KeyRound, ShieldCheck } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { useAiSessions, useAiStatus, useConsent, useGrantConsent, useRevokeConsent, useStartSession } from "@/api/ai";
+import {
+  useAiSessions,
+  useAiStatus,
+  useConsent,
+  useGrantConsent,
+  useRemoveAiCredential,
+  useRevokeConsent,
+  useSetAiCredential,
+  useStartSession,
+} from "@/api/ai";
 import { useCases } from "@/api/cases";
-import type { AiProviderOut } from "@/api/types";
+import type { AiCredentialOut, AiProviderOut } from "@/api/types";
 import { useCan } from "@/app/context";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, FormError, Notice } from "@/components/ui/feedback";
-import { Checkbox, Field, Select } from "@/components/ui/form";
+import { Checkbox, Field, Input, Select } from "@/components/ui/form";
 import { Badge, PageHeader, Panel, Skeleton } from "@/components/ui/surface";
 import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
 import { SESSION_STATUS, statusOf } from "@/lib/ai";
@@ -52,6 +61,7 @@ export function AiPage() {
                 : "A case's data can go to the cloud model, but only for cases whose owner has consented."}
             </Notice>
             <ProviderList providers={status.data.providers} />
+            {can("system:manage") ? <ModelKeys credentials={status.data.credentials} /> : null}
           </>
         ) : status.isPending ? (
           <Skeleton className="h-24" />
@@ -153,6 +163,63 @@ function ProviderList({ providers }: { providers: AiProviderOut[] }) {
         );
       })}
     </div>
+  );
+}
+
+/** Administrators store model keys here; a key is never shown again. */
+function ModelKeys({ credentials }: { credentials: AiCredentialOut[] }) {
+  return (
+    <Panel
+      title="Model keys"
+      description="Kept in the protected secret store and never shown again. Storing a key does not turn off local-only mode or give any case consent."
+      bodyClassName="space-y-3"
+    >
+      {credentials.map((credential) => (
+        <ModelKey key={credential.name} credential={credential} />
+      ))}
+    </Panel>
+  );
+}
+
+function ModelKey({ credential }: { credential: AiCredentialOut }) {
+  const [value, setValue] = useState("");
+  const store = useSetAiCredential();
+  const remove = useRemoveAiCredential();
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    store.mutate({ name: credential.name, value }, { onSuccess: () => setValue("") });
+  }
+  return (
+    <form className="flex flex-wrap items-end gap-3" onSubmit={submit}>
+      <div className="min-w-64 flex-1">
+        <Field label={credential.description} hint={credential.name}>
+          {(props) => (
+            <Input
+              {...props}
+              type="password"
+              autoComplete="off"
+              value={value}
+              placeholder={credential.configured ? "Stored. Enter a new key to replace it." : "Not stored"}
+              onChange={(event) => setValue(event.target.value)}
+            />
+          )}
+        </Field>
+      </div>
+      <Button
+        type="submit"
+        icon={<KeyRound className="size-4" aria-hidden />}
+        loading={store.isPending}
+        disabled={!value.trim()}
+      >
+        Store key
+      </Button>
+      {credential.configured ? (
+        <Button type="button" variant="danger" loading={remove.isPending} onClick={() => remove.mutate(credential.name)}>
+          Remove
+        </Button>
+      ) : null}
+      <FormError error={store.error ?? remove.error} fields={["value"]} />
+    </form>
   );
 }
 

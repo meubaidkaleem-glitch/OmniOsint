@@ -208,7 +208,7 @@ class SimulatedProvider(LLMProvider):
                 {
                     "title": f"{LABEL} Evidence was retrieved for the case",
                     "statement": f"{LABEL} The steps retrieved {len(retrieved)} piece(s) of "
-                    "evidence; this scripted finding cites the first of them.",
+                    "evidence; this scripted finding cites up to three of them.",
                     "evidence_ids": retrieved[:3],
                     "confidence": "low",
                 }

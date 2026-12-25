@@ -172,3 +172,4 @@ export type AiToolCallOut = Schemas["AiToolCallOut"];
 export type AiConsentsOut = Schemas["AiConsentsOut"];
 export type AiTranscriptOut = Schemas["AiTranscriptOut"];
 export type AiPromotedOut = Schemas["AiPromotedOut"];
+export type AiCredentialOut = Schemas["AiCredentialOut"];

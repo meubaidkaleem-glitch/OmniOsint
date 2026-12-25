@@ -31,10 +31,11 @@ from omniosint.ai.model import (
 )
 from omniosint.ai.providers.base import LLMProvider
 from omniosint.ai.runner import AiRunner
+from omniosint.cases.service import purge_due_cases
 from omniosint.collection.executor import Collector
 from omniosint.core.config import Settings
 from omniosint.core.paths import AppPaths
-from tests.helpers import ApiUser, fetch_all, make_settings
+from tests.helpers import ApiUser, execute_sql, fetch_all, make_settings
 from tests.integration.test_investigations_api import (
     call,
     collect,
@@ -279,6 +280,26 @@ async def test_session_permissions(app: FastAPI, client: httpx.AsyncClient, admi
     assert (
         await call(client, owner, "POST", f"/ai/sessions/{session_id}/cancel")
     ).status_code == 409
+
+
+async def test_sessions_are_purged_with_their_investigation(
+    app: FastAPI, client: httpx.AsyncClient, admin: ApiUser
+) -> None:
+    owner = await user_as(client, admin, "aipurge", "analyst")
+    case = await new_case(client, owner, title="Short-lived")
+    session_id = (await start(client, owner, case["id"])).json()["id"]
+    await run_ai(app)
+    deleted = await call(client, admin, "DELETE", f"/investigations/{case['id']}")
+    assert deleted.status_code == 200, deleted.text
+    await execute_sql(
+        db(app), "UPDATE investigations SET purge_after = now() - interval '1 minute'"
+    )
+    async with app.state.ctx.db.session() as session:
+        assert await purge_due_cases(session) == 1
+    for table in ("ai_sessions", "agent_runs", "ai_messages", "ai_tool_calls"):
+        rows = await fetch_all(db(app), f"SELECT count(*) FROM {table}")  # noqa: S608
+        assert rows[0][0] == 0, table
+    assert (await call(client, owner, "GET", f"/ai/sessions/{session_id}")).status_code == 404
 
 
 # --------------------------------------------------------------------------- local only

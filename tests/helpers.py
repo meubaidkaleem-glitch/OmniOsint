@@ -107,6 +107,10 @@ CLEAN_STATEMENTS = (
 REAL_ADAPTERS = frozenset(
     adapter.metadata.id for adapter in BUILTIN_ADAPTERS if not adapter.metadata.simulated
 )
+# The AI engine's model providers are catalogued too (not collection adapters).
+MODEL_PROVIDERS = frozenset({"anthropic", "local"})
+# Everything the catalogue may call "available".
+AVAILABLE_IN_CATALOGUE = REAL_ADAPTERS | MODEL_PROVIDERS
 
 
 def free_port() -> int:

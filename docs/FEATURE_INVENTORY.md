@@ -90,12 +90,13 @@ Status legend: **Available** · **Partial** (some of it works, limits stated) ·
 
 | Feature | Phase | Status |
 |---|---|---|
-| Lead orchestrator and nine specialist agents | 10 | Planned |
-| Local and cloud model adapters, fallback | 10 | Planned |
-| Permissioned tool registry, approval gates | 10 | Planned |
-| Structured output validation | 10 | Planned |
-| Token and cost tracking | 10 | Planned |
-| Local-only mode | 10 | Planned |
+| Lead orchestrator and specialist agents | 10 | Partial — a lead agent plans and reports; two specialists (evidence analyst, collection specialist) run the approved steps. The brief's other specialists (threat, vulnerability, network, geospatial and so on) are not separate agents; the analyst reads every module's evidence |
+| Local and cloud model adapters, fallback | 10 | Available — Claude through the Anthropic SDK with Anthropic's server-side refusal fallback; any OpenAI-compatible local server; a labelled simulated model for tests. Not tested against a live model in this project |
+| Permissioned tool registry, approval gates | 10 | Available — nine tools, each checked as the user; plan approval (whole or per step) and per-call approval for collection |
+| Structured output validation | 10 | Available — strict tool schemas and Pydantic validation for plans and reports; schema-enforcement failures retried once |
+| Verification of findings against evidence | 10 | Available — deterministic checks of cited evidence; unsupported claims flagged; promotion to a candidate finding by an analyst |
+| Token and cost tracking | 10 | Available — per call, step and session, priced from `ai.pricing` |
+| Local-only mode | 10 | Available — on by default; cloud use also needs a key and per-case consent |
 
 ## Providers (brief section 10)
 
@@ -142,12 +143,12 @@ planned. The simulated provider used for testing remains, off by default.
 | Dashboard | 1 to 5 | Partial — system health, module availability, activity, collection, evidence and investigation figures, recent investigations, provider calls and credits today and each provider's last known quota (Phase 5); findings citing verified evidence, relationships marked for review and merge candidates (Phase 7), alerts in Phase 11 |
 | Administration: users, roles, scopes, audit log, system status | 1 and 2 | Available |
 | Integrations (provider control centre) | 1 to 6 | Partial — catalogue, the 33 adapters with their state, health checks with quota where the provider documents it, keys stored and removed by administrators (never shown again), "Not verified live" labels; the rest of the catalogue with Phases 8 to 13 |
-| Universal search, collection history, evidence pages | 2 | Partial — collects from the 14 Phase 4 providers; more sources arrive with Phases 5 to 9, uploads in Phase 9 and questions in Phase 10 |
+| Universal search, collection history, evidence pages | 2 | Partial — collects from the 14 Phase 4 providers; more sources arrived with Phases 5 to 9; a question is recognised and answered in the AI Investigation Center (Phase 10), not from the search box |
 | Investigation workspace | 3 and 7 | Partial — nine of the ten tabs work (Overview, Entities, Results, Graph, Timeline, Evidence, Notes, Tasks, Activity); Reports in Phase 13 |
 | Result views | 3 | Partial — table, card, timeline and evidence views with search, filters, sorting, pagination, column selection, CSV export and comparison of investigations; graph view (the Graph tab, Phase 7), map view in Phase 9 |
 | Module workspaces | 4 to 9 | Partial — Identity Intelligence (email, phone, username) and Infrastructure Intelligence (domain, IP, autonomous system) in Phase 4; Internet Asset Intelligence (internet exposure of an address or a domain) in Phase 5; Threat Intelligence, Vulnerability Intelligence and Software and Supply Chain (with SBOM import) in Phase 6: lookup, collection from the module's own sources with costs shown, and profiles whose every statement cites its evidence; the other sections in their phases |
 | Relationship graph workspace | 7 | Partial — Cytoscape.js graph in the case's Graph tab and at `/graph`, legend, table view, panels with provenance, decisions and confidence, assertions, entity resolution, paths, snapshots and exports; layouts are kept only in snapshots |
-| Map workspace | 9 | Planned |
-| AI investigation centre | 10 | Planned |
+| Map workspace | 9 | Available — Leaflet map of locations in the evidence (Phase 9) |
+| AI investigation centre | 10 | Available — models and consent, sessions, plan and tool-call approval, verified report, promotion, usage, transcript |
 | Monitoring and alerts | 11 | Planned |
 | Reports and evidence centre | 13 | Planned — evidence pages (Phase 2), evidence attachment and case export (Phase 3) already exist elsewhere; the centre with report templates, builder and PDF, HTML and STIX exports arrives in Phase 13 |

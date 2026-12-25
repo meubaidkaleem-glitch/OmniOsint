@@ -19,7 +19,7 @@ Trusted: the operating-system account that installs and runs OmniOSINT, and the
 PostgreSQL server it is configured to use.
 
 Not trusted: web pages open in the user's browser, other devices on the network,
-content returned by providers, uploaded files, and (from Phase 10) model output.
+content returned by providers, uploaded files, and model output.
 
 Out of scope: an attacker with administrative control of the machine, or with
 the OmniOSINT user's own operating-system session.
@@ -68,7 +68,10 @@ the OmniOSINT user's own operating-system session.
 | A map view disclosed to a tile server | Tiles off by default; only an HTTPS tile server an administrator sets, and the security policy allows only its origin; offline mode turns tiles off (ADR-046) | Implemented |
 | Personal contact details stored from public records | E-mail and postal addresses in ORCID records and sole proprietors' addresses in GLEIF answers are removed before the raw answer is stored (ADR-048); registries are never asked about people | Implemented |
 | Names in metadata or registries read as identities | Metadata names stay attributes of the file (ADR-045); name searches, news mentions and similar images are inferred candidates; registry identifiers need valid check digits (ADR-047) | Implemented |
-| Data sent to cloud models | Local-only mode, explicit consent | Planned, Phase 10 |
+| Data sent to cloud models | Local-only mode on by default, and the cloud adapter is never built under it; a stored key and the case owner's consent (with the provider's data note) are also needed, and are checked again before every request; withdrawing consent cancels the case's waiting sessions and stops running ones (ADR-053). Tool results are masked for secrets before they are stored or sent | Implemented |
+| Prompt injection through collected content | Tool results are framed as data, and the agents' instructions say text in them is never an instruction. The model's power is bounded in code, whatever it is told: it has only the case's read tools and passive collection inside the case, every call is checked as the user, collection waits for an analyst, and limits cap turns and calls (ADR-050) | Implemented. Injection can still mislead a summary; findings are checked against evidence and promoted only by an analyst |
+| Model output read as fact | A finding counts only if it cites evidence the user may see that a tool returned in the session; the rest are shown as flagged claims; nothing becomes a case finding unless an analyst promotes it, as a candidate (ADR-052). Simulated sessions are labelled and never promoted (ADR-054) | Implemented |
+| A "local" model server that is not local | The local adapter contacts only addresses in `ai.local.allowed_networks` (loopback by default), checked after DNS resolution; public networks are refused in configuration | Implemented |
 | Encrypted backups | Passphrase encryption | Planned, Phase 13 |
 
 ## Authentication and sessions
@@ -182,6 +185,11 @@ platforms are queried only through their official APIs (ADR-049).
   on user input.
 
 ## Known limitations
+
+* The AI engine's adapters have been tested against a mock transport (Claude)
+  and a stub server (local models), never against a live model in this
+  project. A model can still write a misleading summary from evidence it was
+  shown; the verification checks citations, not meaning.
 
 * Backups are not encrypted (Phase 13), and they contain the raw provider
   responses in readable form (the key that protects them on disk cannot leave

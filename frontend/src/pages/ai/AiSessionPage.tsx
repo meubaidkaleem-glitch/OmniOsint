@@ -345,9 +345,15 @@ function FindingItem({
       {finding.evidence_ids.length ? (
         <p className="flex flex-wrap gap-2 text-xs">
           {finding.evidence_ids.map((id) => (
-            <Link key={id} className="inline-flex items-center gap-1 text-accent hover:underline" to={`/search/evidence/${id}`}>
+            <Link
+              key={id}
+              className="inline-flex items-center gap-1 font-mono text-accent hover:underline"
+              to={`/search/evidence/${id}`}
+              title={id}
+            >
               <FileText className="size-3" aria-hidden />
-              {id.slice(0, 8)}
+              {/* Identifiers made together share their time prefix; the tail tells them apart. */}
+              {id.slice(-12)}
             </Link>
           ))}
         </p>

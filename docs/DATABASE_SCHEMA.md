@@ -26,7 +26,7 @@ disagree.
 
 ---
 
-## Part A — Implemented (Phases 1 to 9)
+## Part A — Implemented (Phases 1 to 10)
 
 ```
  users ──< user_roles >── roles ──< role_permissions >── permissions
@@ -520,7 +520,59 @@ Migration 0006 widens the indicator-type check constraints on
 and `orcid`. Its downgrade refuses while any row uses those types, rather than
 deleting collection history (`tests/integration/test_identifier_migration.py`).
 
-## Part B — Target model (Phases 10 to 13)
+### Phase 10 tables (migration `0007_ai_investigation_engine`)
+
+AI sessions and everything in them. All cascade with their investigation, so a
+purged case leaves no AI transcript behind; users are `SET NULL`.
+
+#### ai_case_consents
+
+A case owner's consent to send a case to a cloud model: `investigation_id`,
+`provider`, `terms` (the provider's data note as it was shown), `granted_by`,
+`granted_at`, `revoked_by`, `revoked_at`. One active consent per case and
+provider (partial unique index on `revoked_at IS NULL`); withdrawn consents
+are kept as history.
+
+#### ai_sessions
+
+One objective on one case: `investigation_id`, `created_by`, `objective`,
+`provider`, `model`, `mode` (`local`, `cloud`, `simulated`; checked),
+`is_simulated` (a check makes every simulated session flagged), `status`
+(`queued`, `running`, `awaiting_approval`, `completed`, `failed`,
+`cancelled`), `stage` (`plan`, `execute`, `report`, `done`), `status_message`,
+`cancel_requested`, `plan` (jsonb, with each step's approval),
+`plan_decided_by`/`_at`, `report` (jsonb: findings with their cited evidence,
+verification and any promoted finding), usage counters (`input_tokens`,
+`output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `model_calls`,
+`tool_calls`), `cost_estimate` (null without a configured price), and the
+worker lease (`lease_owner`, `lease_expires_at`, `attempt`). Indexed by case
+and time, and by status.
+
+#### agent_runs
+
+One agent's part of a session: the lead's planning and reporting runs and one
+run per approved step. `session_id`, `parent_run_id`, `agent`, `seq` (unique
+per session), `objective`, `status` (`pending`, `running`,
+`awaiting_approval`, `completed`, `failed`, `refused`, `skipped`), `summary`,
+`evidence_ids` (what its tools returned), `usage` (jsonb), `error`, times.
+
+#### ai_messages
+
+The conversation of a run, **appended only**: `agent_run_id`, `seq` (unique
+per run), `role` (`user`, `assistant`), `content` (jsonb: neutral blocks, and
+for assistant messages the provider's own blocks for replay, ADR-051),
+`created_at`.
+
+#### ai_tool_calls
+
+Every tool call a model proposed: `agent_run_id`, `tool_use_id` (unique per
+run), `tool`, `arguments` (jsonb, masked for secrets), `status` (`proposed`,
+`approved`, `denied`, `executed`, `failed`, `refused`), `needs_approval`,
+`decided_by`/`_at`, `decision_note`, `result` (jsonb: the masked, truncated
+text the model saw, whether it was an error, and the evidence it returned),
+times.
+
+## Part B — Target model (Phases 11 to 13)
 
 ### Providers (Phases 4 to 6)
 
@@ -545,15 +597,6 @@ The planned `uploaded_files` and `file_metadata` tables were not needed:
 submitted files are stored as encrypted uploads with evidence about the file's
 entity (Part A, Phase 9). A scope's authorisation document remains a planned
 upload (Phase 13).
-
-### AI (Phase 10)
-
-| Table | Key columns |
-|---|---|
-| ai_sessions | id, investigation_id, user_id, mode (`local`, `cloud`), provider, model, started_at, ended_at, input_tokens, output_tokens, cached_tokens, cost_estimate |
-| ai_messages | id, session_id, seq, role, content (jsonb), created_at |
-| agent_runs | id, session_id, agent, parent_run_id, objective, status, plan (jsonb), usage (jsonb), started_at, finished_at |
-| ai_tool_calls | id, agent_run_id, tool, arguments (jsonb, redacted), status (`proposed`, `approved`, `denied`, `executed`, `failed`), approved_by, result_ref, started_at, finished_at |
 
 ### Monitoring (Phase 11)
 
@@ -583,6 +626,8 @@ upload (Phase 13).
 | Audit events | Kept; configurable from Phase 13 | Retention job with the purge flag |
 | Raw provider responses | 90 days (`collection.raw_retention_days`); kept while a live finding cites evidence derived from them | `raw_objects.retain_until`, purged by worker housekeeping (implemented) |
 | Investigations | Until deleted; a deleted one can be restored for 30 days (`cases.deleted_retention_days`), then it is purged with its members, scopes links, indicators, attachments, findings and notes. Its collection requests and jobs (unlinked), evidence, reviews and audit events stay | `investigations.purge_after`, purged by worker housekeeping (implemented) |
+| AI sessions, their conversations, tool calls and consents | With their investigation: purged with it | Foreign keys cascade from `investigations` (implemented) |
+
 
 Raw responses are not kept indefinitely by default: they can contain personal
 data and grow without bound. See [PRIVACY](../PRIVACY.md).

@@ -81,6 +81,9 @@ to test (ADR-010).
 ```
 omniosint/
 ├── src/omniosint/           Python package (backend, engine, CLI)
+│   ├── ai/                  AI investigation engine: model providers (Claude,
+│   │                        local, simulated), tools, agents, engine,
+│   │                        verification, worker runner, service (Phase 10)
 │   ├── api/                 FastAPI application, middleware, v1 routers, schemas
 │   ├── auth/                passwords, sessions, CSRF, permissions, throttling
 │   ├── audit/               audit trail service
@@ -349,42 +352,67 @@ capability file. Background/tray operation arrives with monitoring in Phase 11.
 
 ## 9. AI investigation system
 
-**[Design — Phase 10]**
+**[Built — Phase 10]** Code in `src/omniosint/ai/`; tables in migration 0007.
 
 ```
- user request ─► Lead orchestrator ─► plan (structured) ─► approval gate
-                       │
-        ┌──────────────┼──────────────────────────────┐
-        v              v                              v
-  specialist agent  specialist agent  ...      verification agent
-        │              │                              │
-        └────── tool registry (permissioned) ─────────┘
-                       │
-        same services, scope manager and job queue as the UI and CLI
+ objective ─► lead agent ─► submit_plan ─► analyst approves (all or some steps)
+                                                │
+                ┌───────────────────────────────┤
+                v                               v
+        evidence analyst                collection specialist
+   (case_overview, get_profile,    (classify_input, preview_collection,
+    list_evidence, get_evidence,    start_collection ◄── analyst decides,
+    get_relationships)              collection_status)
+                │                               │
+                └──── tool registry: each call checked as the user,
+                      recorded in ai_tool_calls, run by the same services
+                      as the API and CLI
+                                │
+             lead agent ─► submit_report ─► verification (code) ─► report
 ```
 
-* **Model access goes through one interface**, `LLMProvider`, with adapters
-  for a cloud provider's official SDK and for local OpenAI-compatible servers
-  (Ollama, llama.cpp, LM Studio). No provider is hard-coded.
-* **Nothing about a model is hard-coded**: model identifiers, context limits,
-  prices, reasoning settings and sampling parameters are configuration or are
-  discovered from the provider at runtime. Newer cloud models reject sampling
-  parameters and forced tool choice outright, so the interface exposes
-  capabilities instead of assuming them.
-* **The tool loop is ours.** Every tool call is proposed, checked against
-  permissions and scope, optionally approved by the analyst, executed by the
-  same service layer the UI uses, and recorded in `ai_tool_calls`. Agents have
-  no shell and no direct network access.
-* **Structured output is validated.** Plans and findings are schema-checked
-  (strict tool schemas or structured-output mode where available, Pydantic
-  validation always). A claim without an evidence reference is flagged, not
-  shown as a finding.
-* **Stop reasons are handled explicitly**, including refusals and truncation.
-* **Usage is recorded per call** (input, output and cached tokens as reported
-  by the provider) and priced from a configurable table.
-* **Local-only mode** blocks every cloud adapter. Sending case data to a cloud
-  model requires explicit configuration and per-case consent, and the provider's
-  data-retention terms are shown before it is enabled.
+* **Model access goes through one interface**, `LLMProvider`
+  (`ai/providers/base.py`), with three adapters: Claude through the official
+  Anthropic SDK (`claude.py`), an OpenAI-compatible server on this computer or
+  network (`local.py`: Ollama, llama.cpp, LM Studio), and a scripted simulated
+  model (`simulated.py`) for tests. Messages, tool calls and usage are kept in
+  a neutral form; each adapter also keeps its provider's own form of an
+  assistant message so it can be sent back unchanged (ADR-051).
+* **Model settings are configuration** (`ai.cloud`, `ai.local`, `ai.pricing`):
+  the model identifier, effort, output limit, timeout and prices. The Claude
+  adapter uses adaptive thinking and an effort level, strict tool schemas, and
+  Anthropic's server-side refusal fallback; it sends no sampling parameters,
+  no forced tool choice and no prefill, which current Claude models reject.
+* **Sessions are resumable and leased by the worker** (`ai/runner.py`, like
+  collection jobs): a session is queued, planned, waits for approval, runs
+  its approved steps, may wait again for a tool decision, and is reported.
+  Every message, tool call and decision is stored as it happens; work resumes
+  from the stored conversation, which is only ever appended to. No database
+  transaction stays open while a model or tool works.
+* **The tool loop is ours** (`ai/tools.py`, `ai/engine.py`). A tool call is
+  recorded, checked against the user's permissions and case role, validated
+  against its schema, and run by the same service layer as the API; calls
+  that change anything (`start_collection`, passive only, inside the case)
+  wait for an analyst, whose own permissions are checked too. Agents have no
+  shell, no file access and no network access of their own. Tool results are
+  masked for secrets (`ai/redaction.py`) and cut to `ai.tool_result_chars`.
+* **Structured results are validated.** Plans and reports are the inputs of
+  two engine tools (`submit_plan`, `submit_report`) with strict schemas and
+  Pydantic validation; an invalid call goes back to the model as an error.
+* **Verification is deterministic code** (`ai/verification.py`, ADR-052): a
+  finding is supported only if it cites evidence the user can see that a
+  tool returned in this session. Anything else is shown as a flagged claim.
+* **Stop reasons are handled explicitly**: a refusal ends the step as
+  declined (with its category), a schema-enforcement failure is discarded and
+  retried once, truncation and context overflow fail the step, and limits
+  (`ai.max_plan_steps`, `max_turns_per_step`, `max_tool_calls`) bound a run.
+* **Usage is recorded per call** (input, output, cache read and write tokens
+  as reported) on the session and the step, and priced from `ai.pricing`; a
+  model without a price has no estimate.
+* **Local-only mode** (on by default) means the cloud adapter is never built.
+  Using the cloud model also needs a stored key and the case owner's consent,
+  which records the provider's data note; both are checked again before every
+  request, so withdrawing consent stops a running session (ADR-053).
 
 ## 10. Security architecture
 
@@ -1045,6 +1073,69 @@ pages and infer an account from the page, which many sites' terms forbid.
 *Alternatives.* Running them as local tools.
 *Reason.* No unauthorised scraping or circumvention of provider restrictions.
 
+### ADR-050 The AI engine's own tool loop, run by the worker
+*Decision.* OmniOSINT runs the agent loop itself on the Messages API (and the
+OpenAI-compatible chat API for local models), in the worker, with sessions
+leased from the database like collection jobs.
+*Alternatives.* A hosted agent service; an SDK tool runner; an agent framework.
+*Reason.* Every tool call must be checked against the user's permissions and
+the case, approved by an analyst where it changes anything, recorded, and
+resumable after a restart or a wait for approval of hours or days. A hosted
+agent would hold case data outside the user's control and could not reach the
+local service layer; a tool runner has no pause for human approval between a
+call and its execution.
+
+### ADR-051 Neutral messages, with the provider's own form kept for replay
+*Decision.* Conversations are stored in a neutral form (text, tool calls, tool
+results) that the engine and the interface read, and each assistant message
+also keeps the provider's exact content blocks (`native`), sent back unchanged
+on the next request. Blocks written before a server-side refusal fallback that
+must not be sent back are dropped from `native`, and their tool calls are not
+run.
+*Alternatives.* Storing only the neutral form; storing only the native form.
+*Reason.* Claude's thinking blocks must be passed back unchanged in an
+append-only conversation; the neutral form keeps the engine independent of
+any one provider.
+
+### ADR-052 Findings are verified by code, not by another model
+*Decision.* After the report, each finding is checked deterministically: it
+must cite at least one evidence identifier, every identifier must be evidence
+the user may see, and every one must have been returned by a tool during the
+session. Findings that fail are stored and shown as flagged claims with the
+reasons. Supported findings become case findings only when an analyst promotes
+them, as candidates, after their evidence is attached to the case.
+*Alternatives.* A verification agent (a model judging the report).
+*Reason.* A model judging another model's claims can be wrong in the same way;
+the check that matters for "every result links to evidence" is exact and
+cheap. Whether the evidence means what the finding says remains an analyst's
+judgement, which promotion keeps with a person.
+
+### ADR-053 Local-only by default; cloud use needs a key and per-case consent
+*Decision.* `ai.local_only` is on by default and the cloud adapter is never
+built while it is. Turning it off is not enough: a key must be stored and the
+case's owner must consent, after reading the provider's data note, which is
+stored with the consent. Before every cloud request the adapter checks again
+that local-only mode is off and consent is active. The local adapter refuses
+any address outside `ai.local.allowed_networks`, and public networks cannot be
+listed there.
+*Alternatives.* A global switch only; consent per user.
+*Reason.* "Do not transmit sensitive investigation information to external AI
+providers without an explicit configuration and appropriate user consent";
+case data belongs to the case, so its owner decides, and withdrawing consent
+must take effect immediately.
+
+### ADR-054 A scripted simulated model, labelled everywhere
+*Decision.* A built-in "model" follows a fixed script that calls the engine's
+tools in order, so the whole pipeline can be exercised with no model and
+nothing contacted. It is off unless `ai.simulated` is set; its sessions are
+flagged simulated from creation (a database constraint enforces this), its
+text is prefixed "[Simulated model]", its report always includes a claim
+without evidence so flagging is visible, and its findings can never be
+promoted.
+*Alternatives.* Testing only against recorded model answers.
+*Reason.* Browser journeys and demonstrations need the real engine end to
+end; a simulated result must never pass for a real one.
+
 ## 16. Runtime dependencies
 
 The exact, hash-pinned set is in `requirements.txt` (backend) and
@@ -1059,6 +1150,7 @@ in [DEPENDENCIES](DEPENDENCIES.md).
 | Security | argon2-cffi, cryptography | Password hashing, authenticated encryption |
 | Configuration | pydantic-settings, PyYAML, platformdirs | Layered settings, data directory |
 | Operations | structlog, psutil, httpx | Logging, process control, health checks |
+| AI | anthropic | Claude through the official Anthropic SDK (local models use httpx) |
 | Intelligence | dnspython, phonenumbers, publicsuffixlist, email-validator | DNS queries and DNS over HTTPS, phone number metadata (offline), registrable domains, address parsing |
 | CLI | Typer | Command-line interface |
 | Web UI | React, React Router, TanStack Query, Zustand, Tailwind CSS, Radix UI primitives, cmdk, lucide-react | Interface |

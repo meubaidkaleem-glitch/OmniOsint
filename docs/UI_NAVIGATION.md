@@ -148,6 +148,17 @@ links below it; only relationships a source reported are drawn. The inventory
 lists devices, hosts with the ports of their latest scan, segments and scans.
 The import tab takes lldpd JSON, Nmap XML or Cisco CDP/LLDP text.
 
+### AI Investigation Center (Phase 10)
+
+| Page | Route | Permission |
+|---|---|---|
+| Models and their data notes, local-only mode, start a session, a case's cloud consent, sessions | `/ai` | Reading needs `cases:read`; starting needs `ai:use` and edit rights on the case; consent is given by the case owner |
+| A session: plan (approve all or chosen steps, or reject), tool calls waiting for a decision, steps, report with each finding's verification and its evidence, promotion to a case finding, usage and cost, tool-call log, transcript | `/ai/:sessionId` | Access to the case; deciding needs `ai:use` and edit rights (approving a tool call also the tool's own permission) |
+
+The start form offers only models that can be used now. A simulated session
+carries a banner on every view and has no promotion button. A session page
+refreshes itself while the worker is busy and stops when it settles.
+
 ## States every page handles
 
 | State | Behaviour |

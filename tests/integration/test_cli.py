@@ -9,7 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from tests.helpers import FAST_ARGON2, REAL_ADAPTERS, USER_PASSWORD, clean_environment
+from tests.helpers import (
+    AVAILABLE_IN_CATALOGUE,
+    FAST_ARGON2,
+    USER_PASSWORD,
+    clean_environment,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -76,8 +81,8 @@ def test_provider_commands_never_pretend(tmp_path: Path):
     body = json.loads(listing.stdout)
     # "Available" only where an adapter exists; the rest is planned or excluded.
     available = {item["id"] for item in body["providers"] if item["status"] == "available"}
-    assert available == REAL_ADAPTERS
-    assert body["counts"]["available"] == len(REAL_ADAPTERS)
+    assert available == AVAILABLE_IN_CATALOGUE
+    assert body["counts"]["available"] == len(AVAILABLE_IN_CATALOGUE)
     # A planned provider cannot be tested, and testing nothing is not a success.
     tested = run_cli("providers", "test", "virustotal", "--json", env=env)
     assert tested.returncode == 2
