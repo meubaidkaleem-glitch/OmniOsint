@@ -48,6 +48,134 @@ development brief asks for (section 29).
   (`when_named`), so costly checks stay out of default plans.
 * Version 0.11.0 across the Python package, web interface and desktop shell.
 
+### Phase 11 report
+
+```
+PHASE:            11 - Historical intelligence, monitoring and brand protection
+STATUS:           Complete. Every acceptance criterion is met (docs/ROADMAP.md, Phase 11).
+FILES CREATED:    31 files:
+                    src/omniosint/  history/ __init__.py, diff.py, service.py,
+                                    monitoring/ __init__.py, notify.py, scheduler.py,
+                                                service.py, severity.py,
+                                    brand/ __init__.py, lookalikes.py,
+                                    providers/ feeds.py, lookalikes.py,
+                                    api/routers/v1/ history.py, monitoring.py,
+                                    cli/monitoring_commands.py,
+                                    database/models/monitoring.py,
+                                    database/migrations/versions/0008_monitoring.py
+                    frontend/src/   api/monitoring.ts, lib/monitoring.ts,
+                                    pages/history/HistoryPage.tsx,
+                                    pages/monitoring/ MonitoringPage.tsx, WatchPage.tsx,
+                                    AlertPage.tsx, Changes.tsx, monitoring.test.tsx
+                    tests/          dns_stub.py, unit/ test_phase11_history.py,
+                                    test_phase11_brand.py,
+                                    integration/test_monitoring_api.py
+                    docs/images/    monitoring.png, monitoring-watch.png
+FILES MODIFIED:   54 files: configuration (monitoring.* settings and their block in
+                  settings.yaml), the provider contract (a capability can run only when
+                  its provider is chosen) and the planner, the relation registry
+                  (lookalike_domain), the adapter registry and providers.yaml (RSS feeds
+                  and the lookalike check available), feature registry (Phase 11;
+                  Historical Intelligence and Monitoring partial), dashboard (active
+                  watches, alerts in the last 7 days), API app, main command, worker
+                  (runs the scheduler beside the collector), models package; frontend
+                  contract, types, router, sidebar (open-alert badge), dashboard, entity
+                  profile (History link) and fixtures; the browser journeys and
+                  run-e2e.sh (a 2-second scheduler tick); test helpers and the system,
+                  registry, provider and command-line tests; version 0.11.0 across the
+                  Python package, web interface and desktop shell; README, CHANGELOG,
+                  ARCHITECTURE (section 9a, ADR-055 to ADR-058), DATABASE_SCHEMA,
+                  SECURITY, PRIVACY, RISK_REGISTER (T-07, S-22 to S-24), ROADMAP,
+                  FEATURE_INVENTORY, PROVIDERS, UI_NAVIGATION, API_REFERENCE and the user
+                  and administrator guides.
+FEATURES IMPLEMENTED:
+                  History: an entity's timeline of every observation the reader may see,
+                  by source and kind, marking where each changed; a comparison of any two
+                  observations of the same entity (added, removed and changed values,
+                  related entities, record order ignored, volatile values such as TTLs
+                  kept apart), the earlier always first, with both sources and times.
+                  Monitoring: watches on a case for an indicator, lookalike domains or an
+                  RSS or Atom feed. A scheduler in the worker starts due runs as passive
+                  collections on the owner's behalf, within a minimum interval, an
+                  hourly cap and every provider's quotas and rate limits, leaving out
+                  steps that need approval; it pauses a watch whose owner lost access
+                  or whose case closed. The first run is a baseline; later runs compare
+                  each source with its own previous observation and raise alerts with
+                  fixed-rule severity, an explanation and both observations;
+                  acknowledgement, suppression until a date and reopening, in the case's
+                  activity log. Signed webhooks and e-mail, minimal by default. Brand
+                  protection: lookalike domains from eleven techniques checked in DNS
+                  (registered, addresses, mail), as a provider and a watch kind; an RSS,
+                  RSS 1.0 and Atom feed provider parsed with DTDs forbidden. API
+                  (/history, /monitoring), command line (omniosint monitoring, omniosint
+                  history) and the Monitoring and History pages.
+TESTS EXECUTED:   Backend:  ruff, ruff format, mypy --strict, pytest (unit, PostgreSQL
+                            integration, security, process lifecycle) with coverage,
+                            pip-audit (runtime and development locks)
+                  Monitoring: the scheduler end to end against a stub DNS-over-HTTPS
+                            server whose records change between runs, a stub webhook
+                            (signature checked) and a test clock; e-mail against a stub
+                            SMTP server
+                  Live:     by hand through the proxy: the RFC Editor's RSS feed (15 items),
+                            lookalikes of google.com through dns.google (39 of 40 checked
+                            registered) and of an invented name (none registered)
+                  Frontend: eslint, tsc, vitest, production build, npm audit (web interface
+                            and desktop shell)
+                  Browser:  Playwright, 25 journeys (24 from Phases 1 to 10, 1 new: a
+                            watch's baseline run and an unchanged second run raise no
+                            alert), offline, against a freshly started instance with its
+                            worker
+                  Desktop:  cargo test on Linux and Windows in CI; the CI desktop job builds
+                            the 0.11.0 installer
+                  Windows:  the CI windows job on Windows Server 2025 (install, start, health,
+                            stop, backup, restore, doctor, pytest, uninstall)
+TEST RESULTS:     Backend   843 passed, 21 skipped (19 opt-in live tests, 1 Windows-only
+                            DPAPI test, 1 Tesseract test where Tesseract is not
+                            installed), 84% coverage of lines and branches including
+                            subprocesses; lint and types clean; no known vulnerabilities
+                            apart from CVE-2026-137940 in Pillow (exempted since Phase 9)
+                  Frontend  93 passed; lint and types clean; 0 vulnerabilities
+                  Browser   25 passed
+                  Windows   839 passed, 25 skipped (opt-in live tests, Redis not
+                            configured, POSIX-only checks, Tesseract); doctor 14 ok / 0
+                            warnings / 0 failures
+                  CI        all five jobs passed on the code this report describes (this
+                            commit changes only the changelog)
+                            (https://github.com/meubaidkaleem-glitch/OmniOsint/actions/runs/51849082857)
+KNOWN LIMITATIONS:
+                  * History starts with OmniOSINT's first collection of an entity: paid
+                    historical DNS and WHOIS (SecurityTrails, WhoisXML API) are not
+                    integrated. A change happened between two collections; the moment
+                    is not known.
+                  * Severity comes from fixed rules by kind of data, not from analysis
+                    of the change. A watch notices a change only at its next run.
+                  * A lookalike registration says a name exists in DNS, not who owns it
+                    or why; it may belong to the brand. Social-media impersonation and
+                    logo search are not built. Atom and RSS 1.0 parsing is tested on
+                    constructed feeds; only RSS 2.0 was read live.
+                  * Desktop notifications wait for the desktop app's tray (Phase 14).
+                    The digital intelligence twin is not built (moved to Phase 12).
+                  * Backups are not encrypted (Phase 13). Windows is verified on Windows
+                    Server 2025 in CI, not on a Windows 10 or 11 desktop. The project has
+                    no licence yet (owner decision).
+SECURITY CONSIDERATIONS:
+                  Every watch run is an ordinary passive collection as its owner, with
+                  permissions and case rights checked at each run and steps needing
+                  approval left out; lost access pauses the watch. Runs are capped per
+                  hour across all watches and never more often than the configured
+                  minimum. Notifications carry no case data by default, webhooks are
+                  signed and sent through the guarded client to one configured address
+                  with redirects refused, e-mail needs STARTTLS off loopback, nothing is
+                  sent in offline mode, and both secrets live in the protected store.
+                  Feeds are parsed with defusedxml (no DTDs, no entities) and linked
+                  pages are never fetched. Alerts and comparisons say they show neither
+                  who made a change nor when. Details in SECURITY.md, PRIVACY.md and
+                  RISK_REGISTER (T-07, S-22 to S-24).
+NEXT PHASE:       12 - Advanced analytics and workflow builder: saved workflows run and
+                  can be inspected; each stage records its execution and output; failed
+                  stages retry safely.
+```
+
 ## [0.10.0] - Unreleased - Phase 10: AI investigation engine
 
 ### Added
