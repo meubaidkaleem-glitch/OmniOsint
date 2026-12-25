@@ -3,6 +3,183 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
+## [0.8.0] - Unreleased - Phase 8: network topology and cloud infrastructure
+
+### Added
+
+* **Network contexts** (`net/context.py`, ADR-040): an address that is not
+  globally routable, a prefix of such addresses, and every device is keyed
+  with the scope it was observed in (`10.0.0.1@scope:<id>`); public addresses
+  never are. Zones (the public Internet, each internal network, unplaced)
+  follow from the key. Entity resolution matches device identifiers only
+  inside one network and refuses any merge between a public asset and an
+  internal one.
+* **Nmap adapter** (ADR-041): host discovery (`-sn`) and TCP connect scans
+  (`-sT`, optional `-sV`) with the Nmap the user installed, found on the PATH
+  or at `discovery.nmap_path` and never installed; a fixed argument list with
+  no shell; limits on rate, host timeout, addresses and ports; XML read with
+  defusedxml. Status "not installed" when Nmap is missing.
+* **SNMP adapter**: an in-house SNMPv2c GETBULK client (`net/snmp.py`) walking
+  fixed system, interface, address, route and LLDP-MIB tables; the community
+  comes from the secret store and is never kept with results; sysContact is
+  never read. Devices, interfaces, addresses, segments and LLDP neighbours are
+  recorded as evidence.
+* **Port-scoped approval**: each job declares the ports it contacts and the
+  scope manager checks them one by one; `provider_options` reach an adapter
+  only for options its capability declares (`{"ports": [22, 80]}` for
+  `nmap.ports`).
+* **Imports** (`topology/imports.py`): lldpd JSON, Nmap XML and Cisco
+  `show cdp|lldp neighbors detail` text, into a discovery scope's network, as
+  encrypted evidence; Nmap hosts outside the scope are dropped with a warning;
+  Cisco text is marked not checked against a live device.
+* **Inventory and topology** (`topology/service.py`, ADR-042): devices, hosts
+  with the latest scan's ports, segments and scans per network; a topology of
+  reported, non-inferred edges with status observed, supported or verified,
+  grouped into zones; an investigation's infrastructure.
+* **Cloud range attribution** (ADR-043): keyless adapters for the ranges AWS,
+  Google Cloud, Oracle Cloud, Cloudflare, Fastly and DigitalOcean publish,
+  recorded as "in a range published by" the operator, never a customer; a
+  "Cloud and CDN ranges" and a "Network discovery" section on address profiles.
+* **API** (`/api/v1/topology/...`): networks, a network's inventory and
+  topology, an investigation's topology, and binary imports
+  (`application/octet-stream`). **Command line**: `omniosint topology import |
+  networks | inventory`.
+* **Interface**: the Network Topology page (`/network-topology`): a network or
+  investigation chooser, a map with each zone drawn as a box (Cytoscape.js,
+  loaded on demand) and a table of the same links, the inventory, and an
+  import form. "Not installed" status on Integrations.
+* **Discovery test lab** (`scripts/dev/discovery-lab.sh`): network namespaces
+  with real snmpd and lldpd, where the Nmap, SNMP and LLDP fixtures were
+  recorded.
+* **Tests**: `tests/unit/test_phase8_cloud.py`, `test_phase8_discovery.py`
+  (a UDP stand-in SNMP agent replaying the recorded walk, a stand-in Nmap that
+  prints recorded XML, XML entity bombs), `tests/integration/test_topology_api.py`,
+  interface tests and a browser journey.
+
+### Changed
+
+* Network Topology and Cloud and digital infrastructure are partial (Phase 8).
+* The origin guard accepts `application/octet-stream` on the network import
+  path only; the body size limit and origin guard match parameterised paths.
+* Catalogue: Nmap and SNMP are available; the LLDP/CDP entry is replaced by
+  the import feature; ARP scanning, netdiscover, traceroute, tshark and Zeek
+  moved to Phase 12. New dependency: defusedxml.
+
+### Phase 8 report
+
+```
+PHASE:            8 - Network topology and cloud infrastructure
+STATUS:           Complete. Every acceptance criterion is met (docs/ROADMAP.md, Phase 8).
+FILES CREATED:    34 files:
+                    src/omniosint/  net/context.py, net/snmp.py,
+                                    providers/ nmap.py, snmp.py, cloud.py,
+                                    topology/ __init__.py, devices.py, imports.py,
+                                              service.py, snmp_mib.py,
+                                    api/routers/v1/topology.py,
+                                    cli/topology_commands.py
+                    frontend/src/   api/topology.ts, components/graph/TopologyCanvas.tsx,
+                                    pages/topology/ TopologyPage.tsx, topology.test.tsx
+                    tests/          unit/test_phase8_cloud.py, unit/test_phase8_discovery.py,
+                                    integration/test_topology_api.py,
+                                    fixtures/network/ (7: Nmap, SNMP and lldpd output
+                                    recorded in the lab; Cisco text from Cisco's
+                                    documented layout), fixtures/providers/cloud_* (6)
+                    scripts/dev/discovery-lab.sh; docs/images/network-topology.png
+FILES MODIFIED:   67 files: collection planner, executor and queue (ports per job,
+                  capability-declared options), evidence entities and sources (network
+                  context), relation registry and entity resolution (no merge across
+                  zones), indicator types, address profile (cloud and discovery
+                  sections), provider base, catalogue and registry, configuration
+                  (discovery settings), feature registry, doctor, API app and middleware
+                  (binary import path), schemas, main command; frontend client (binary
+                  uploads), types, generated contract, router, navigation, graph shapes,
+                  integration statuses, fixtures, tests and browser journeys; test
+                  helpers (a cross-platform stand-in for Nmap); providers.yaml,
+                  settings.yaml, the fixture recorder, pyproject and both locks
+                  (defusedxml); version 0.8.0 across the Python package, web interface
+                  and desktop shell; README, CHANGELOG, ARCHITECTURE (ADR-040 to
+                  ADR-043), DATABASE_SCHEMA, SECURITY, PRIVACY, RISK_REGISTER (S-04,
+                  S-16, S-17), ROADMAP, FEATURE_INVENTORY, DEPENDENCIES, PROVIDERS,
+                  API_REFERENCE and the guides.
+FEATURES IMPLEMENTED:
+                  Network contexts: private addresses, their prefixes and every device
+                  keyed by the scope they were seen in; public addresses never; zones
+                  for the Internet, each internal network and unplaced addresses; no
+                  merge across zones or networks. Nmap host discovery and TCP connect
+                  scans with the user's own Nmap (never installed), fixed arguments,
+                  limits and defusedxml. Read-only SNMPv2c walks of system, interface,
+                  address, route and LLDP tables with an in-house GETBULK client; the
+                  community is never stored and sysContact never read. Port-scoped
+                  scope checks and approval. Imports of lldpd JSON, Nmap XML and Cisco
+                  CDP/LLDP text. Per-network inventory; a topology of reported,
+                  non-inferred, observed or better edges in zones; an investigation's
+                  infrastructure. Cloud range attribution for six operators. API,
+                  command line (topology import, networks, inventory) and the Network
+                  Topology page.
+TESTS EXECUTED:   Backend:  ruff, ruff format, mypy --strict, pytest (unit, PostgreSQL
+                            integration, security, process lifecycle) with coverage,
+                            pip-audit (runtime and development locks)
+                  Lab:      Nmap 7, net-snmp snmpd and lldpd in Linux network namespaces
+                            (scripts/dev/discovery-lab.sh); the recorded output is replayed
+                            by a UDP stand-in SNMP agent and a stand-in Nmap
+                  Frontend: eslint, tsc, vitest, production build, npm audit (web interface
+                            and desktop shell)
+                  Browser:  Playwright, 21 journeys (20 from Phases 1 to 7, 1 new), offline,
+                            against a freshly started instance with its worker
+                  Desktop:  cargo test on Linux and Windows in CI; the CI desktop job builds
+                            the 0.8.0 installer
+                  Windows:  the CI windows job on Windows Server 2025 (install, start, health,
+                            stop, backup, restore, doctor, pytest, uninstall)
+TEST RESULTS:     Backend   713 passed, 20 skipped (19 opt-in live tests, 1 Windows-only
+                            DPAPI test), 85% coverage of lines and branches including
+                            subprocesses; lint and types clean; no known vulnerabilities
+                  Live      no new opt-in live tests; the six cloud range fixtures were
+                            recorded from the operators' official files on 2026-12-17
+                  Frontend  70 passed; lint and types clean; 0 vulnerabilities
+                  Browser   21 passed
+                  Windows   710 passed, 23 skipped (opt-in live tests, Redis not
+                            configured, POSIX-only checks); doctor 14 ok / 0 warnings /
+                            0 failures
+                  CI        all five jobs passed on the code this report describes (this
+                            commit changes only the changelog)
+                            (https://github.com/meubaidkaleem-glitch/OmniOsint/actions/runs/51787009663)
+KNOWN LIMITATIONS:
+                  * SNMPv2c only: SNMPv3, ARP scanning, traceroute, packet capture
+                    (tshark) and Zeek are in Phase 12, as are Azure's published ranges.
+                  * The Cisco CDP/LLDP text parsers follow Cisco's documented output and
+                    were not checked against a live device; their evidence says so.
+                  * A neighbour table records what a device saw when it was exported,
+                    not that a link is up now; one scan's absence of a host is not proof
+                    it does not exist.
+                  * A cloud range match names the operator, never the customer; no match
+                    means only that the address is not in that operator's list.
+                  * The topology is drawn up to 1,000 entities; an inventory reads up to
+                    5,000 records per network and says when more exist.
+                  * Backups are not encrypted (Phase 13). Windows is verified on Windows
+                    Server 2025 in CI, not on a Windows 10 or 11 desktop. The project has
+                    no licence yet (owner decision).
+SECURITY CONSIDERATIONS:
+                  Discovery is active: it needs an authorised scope that covers the
+                  address and every port contacted, and an approval, checked at plan,
+                  approval and run time and audited; offline mode disables it. Nmap is
+                  the user's installation, run with fixed arguments and no shell; its
+                  XML is parsed with defusedxml; the SNMP client only reads, and the
+                  community never leaves the secret store except in requests to the
+                  device. Imports are size-limited, parsed without executing anything,
+                  stored encrypted, accepted only into a discovery scope by collection:run
+                  and only with the scope attached to the case, and Nmap hosts outside
+                  the scope are dropped. The binary import path is the only one that
+                  accepts application/octet-stream, a type cross-site forms cannot send
+                  without a preflight. Private addresses and devices are keyed by their
+                  network, so nothing internal is merged with a public asset or another
+                  network, and private addresses are never sent to a cloud range lookup.
+                  Only reported, non-inferred links are drawn. Details in SECURITY.md,
+                  PRIVACY.md and RISK_REGISTER (S-16, S-17).
+NEXT PHASE:       9 - Social, organisation, image, document, geospatial, news and research
+                  intelligence: every module on the common entities and evidence, no
+                  unsupported identification claims, uploads parsed safely within limits.
+```
+
 ## [0.7.0] - Unreleased - Phase 7: universal graph engine
 
 ### Added
