@@ -55,6 +55,133 @@ development brief asks for (section 29).
   `sniffio`, `truststore` and their dependencies), hash-pinned.
 * Version 0.10.0 across the Python package, web interface and desktop shell.
 
+### Phase 10 report
+
+```
+PHASE:            10 - AI investigation engine
+STATUS:           Complete. Every acceptance criterion is met (docs/ROADMAP.md, Phase 10).
+FILES CREATED:    29 files:
+                    src/omniosint/  ai/ __init__.py, agents.py, engine.py, model.py,
+                                        pricing.py, redaction.py, runner.py,
+                                        service.py, tools.py, verification.py,
+                                    ai/providers/ __init__.py, base.py, claude.py,
+                                                  local.py, registry.py, simulated.py,
+                                    api/routers/v1/ai.py, cli/ai_commands.py,
+                                    database/models/ai.py,
+                                    database/migrations/versions/
+                                      0007_ai_investigation_engine.py
+                    frontend/src/   api/ai.ts, lib/ai.ts, pages/ai/ AiPage.tsx,
+                                    AiSessionPage.tsx, ai.test.tsx
+                    tests/          unit/test_phase10_ai.py, integration/ test_ai_api.py,
+                                    test_ai_cloud_api.py
+                    docs/images/ai-investigation.png
+FILES MODIFIED:   50 files: configuration (ai.* settings), the guarded HTTP client
+                  (a destination policy for local model servers), permissions (ai:use for
+                  analysts), feature registry (Phase 10, AI Investigation partial), API
+                  app, main command, worker (runs the AI runner beside the collector),
+                  models package; frontend contract, types, router and fixtures; the
+                  browser journeys and run-e2e.sh (simulated model on for them);
+                  providers.yaml (Claude and local model entries available),
+                  settings.yaml, pyproject and both locks (anthropic and its
+                  dependencies, hash-pinned); tests helpers and the registry, system,
+                  admin and command-line tests; version 0.10.0 across the Python package,
+                  web interface and desktop shell; README, CHANGELOG, ARCHITECTURE
+                  (section 9 as built, ADR-050 to ADR-054), DATABASE_SCHEMA, SECURITY,
+                  PRIVACY, RISK_REGISTER (S-07, S-08, S-20, S-21), ROADMAP,
+                  FEATURE_INVENTORY, DEPENDENCIES, PROVIDERS, UI_NAVIGATION,
+                  API_REFERENCE and the user and administrator guides.
+FEATURES IMPLEMENTED:
+                  A lead agent reads a case and submits a plan; nothing runs until an
+                  analyst approves it whole or step by step. An evidence analyst and a
+                  collection specialist run the approved steps with nine
+                  permission-checked tools (reading the case, its profiles, evidence and
+                  relationships; classifying input; previewing and starting passive
+                  collection inside the case, which waits for an analyst's decision);
+                  the lead writes a report. Findings are verified in code against the
+                  evidence the session read; unsupported claims are flagged; supported
+                  ones can be promoted to candidate case findings. Model providers
+                  behind one interface: Claude through the Anthropic SDK (adaptive
+                  thinking, effort, strict tools, server-side refusal fallback), any
+                  OpenAI-compatible local server, and a labelled simulated model.
+                  Local-only mode by default; cloud use also needs a stored key and the
+                  case owner's consent. Sessions run in the worker, leased and resumable;
+                  usage and cost per call, step and session. API (/ai), command line
+                  (omniosint ai) and the AI Investigation Center pages, including model
+                  keys for administrators.
+TESTS EXECUTED:   Backend:  ruff, ruff format, mypy --strict, pytest (unit, PostgreSQL
+                            integration, security, process lifecycle) with coverage,
+                            pip-audit (runtime and development locks)
+                  Models:   the Claude adapter against a mock transport (request shape,
+                            tool use, refusal, schema-enforcement failure, fallback
+                            replay, errors, nothing sent when blocked); the local adapter
+                            against a stub OpenAI-compatible server on loopback; the
+                            engine end to end with the simulated model and a scripted
+                            provider. No live model was called
+                  Frontend: eslint, tsc, vitest, production build, npm audit (web interface
+                            and desktop shell)
+                  Browser:  Playwright, 24 journeys (23 from Phases 1 to 9, 1 new: a
+                            simulated session through plan approval, a collection
+                            decision and the checked report), offline, against a freshly
+                            started instance with its worker
+                  Desktop:  cargo test on Linux and Windows in CI; the CI desktop job builds
+                            the 0.10.0 installer
+                  Windows:  the CI windows job on Windows Server 2025 (install, start, health,
+                            stop, backup, restore, doctor, pytest, uninstall)
+TEST RESULTS:     Backend   819 passed, 21 skipped (19 opt-in live tests, 1 Windows-only
+                            DPAPI test, 1 Tesseract test where Tesseract is not
+                            installed), 84% coverage of lines and branches including
+                            subprocesses; lint and types clean; no known vulnerabilities
+                            apart from CVE-2026-137940 in Pillow (exempted since Phase 9)
+                  Frontend  86 passed; lint and types clean; 0 vulnerabilities
+                  Browser   24 passed
+                  Windows   815 passed, 25 skipped (opt-in live tests, Redis not
+                            configured, POSIX-only checks, Tesseract); doctor 14 ok / 0
+                            warnings / 0 failures
+                  CI        all five jobs passed on the code this report describes (this
+                            commit changes only the changelog)
+                            (https://github.com/meubaidkaleem-glitch/OmniOsint/actions/runs/51839252424)
+KNOWN LIMITATIONS:
+                  * Neither model adapter has been run against a real model in this
+                    project (no key or local model server was available); both are
+                    tested against stand-ins and say so in the catalogue. How well a
+                    local model plans and calls tools depends on the model.
+                  * Two specialist agents, not the brief's nine: the evidence analyst
+                    reads every module's evidence. Only passive collection is available
+                    to agents; active operations stay with analysts.
+                  * Verification checks citations, not meaning: a supported finding
+                    cites real evidence the session read, but whether the evidence says
+                    what the finding claims is the analyst's judgement, kept by
+                    promotion. Injected text in collected content can still mislead a
+                    summary.
+                  * No spending budget across sessions; limits bound each session and
+                    cost is estimated only from configured prices.
+                  * Importing the Anthropic SDK takes over a second, so it is loaded only
+                    when a Claude request is made (found when it doubled CI time).
+                  * Questions typed in Universal Search are recognised but not sent to
+                    the AI engine; they are asked as a session's objective.
+                  * Backups are not encrypted (Phase 13). Windows is verified on Windows
+                    Server 2025 in CI, not on a Windows 10 or 11 desktop. The project has
+                    no licence yet (owner decision).
+SECURITY CONSIDERATIONS:
+                  Local-only mode is on by default and the cloud adapter is never built
+                  under it; cloud use needs a key in the protected secret store and the
+                  case owner's consent with the provider's data note, both checked again
+                  before every request, and withdrawing consent stops the case's
+                  sessions. A local model is contacted only on allowed private networks.
+                  The model has no shell, files or network of its own: every tool call
+                  is checked as the user, validated, recorded and run by the same
+                  services as the API, and collection waits for an analyst. Tool results
+                  are framed as data, masked for secrets and truncated. Model output is
+                  never evidence; simulated sessions are flagged by a database
+                  constraint and cannot be promoted; AI sessions are purged with their
+                  case. Details in SECURITY.md, PRIVACY.md and RISK_REGISTER (S-07, S-08,
+                  S-20, S-21).
+NEXT PHASE:       11 - Historical intelligence, monitoring and brand protection: an
+                  earlier observation can be compared with a newer one, changes show
+                  source and timestamp, and scheduled jobs respect quotas and rate
+                  limits.
+```
+
 ## [0.9.0] - Unreleased - Phase 9: social, organisation, image, document, geospatial, news and research intelligence
 
 ### Added
