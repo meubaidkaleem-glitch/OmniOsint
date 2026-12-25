@@ -399,3 +399,11 @@ def test_modules_are_chosen_by_evidence() -> None:
     assert module_for_evidence(EntityType.DOCUMENT, {"research.work"}).key == "research"  # type: ignore[union-attr]
     assert module_for_evidence(EntityType.DOCUMENT, {"file.analysis"}).key == "file"  # type: ignore[union-attr]
     assert module_for_evidence(EntityType.PERSON_REFERENCE, set()).key == "research"  # type: ignore[union-attr]
+
+
+def test_documents_that_cite_identifiers_mention_them() -> None:
+    from omniosint.indicators.classifier import extract_mentions
+
+    text = "Cites doi:10.1038/nature12373 by 0000-0002-1825-0097; LEI 5493001KJTIIGC8Y1R13."
+    found = {(item.type, item.value) for item in extract_mentions(text)}
+    assert found == {(T.DOI, "10.1038/nature12373"), (T.ORCID, "0000-0002-1825-0097")}

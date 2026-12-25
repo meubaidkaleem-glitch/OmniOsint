@@ -245,6 +245,9 @@ def extract_mentions(text: str, *, limit: int = MAX_MENTIONS) -> list[Candidate]
     seen: set[tuple[IndicatorType, str]] = set()
     strict: tuple[Parser, ...] = (
         parse_cve,
+        parse_lei,
+        parse_doi,
+        parse_orcid,
         parse_email,
         parse_ip,
         parse_cidr,

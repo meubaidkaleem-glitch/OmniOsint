@@ -26,7 +26,7 @@ disagree.
 
 ---
 
-## Part A — Implemented (Phases 1 to 7)
+## Part A — Implemented (Phases 1 to 9)
 
 ```
  users ──< user_roles >── roles ──< role_permissions >── permissions
@@ -509,7 +509,18 @@ naming the scope, and the links they report are relationships with their
 evidence (Phase 7 tables). Inventory and topology are queries over these.
 Cloud range files are cached in the provider cache, not in tables.
 
-## Part B — Target model (Phases 9 to 13)
+### Phase 9: migration `0006_registry_identifiers`
+
+No new tables. Submitted files are uploads (Phase 2 `raw_objects`, encrypted)
+with evidence about an `image` or `document` entity keyed by the file's
+SHA-256; locations, organisations, works and researchers are entities and
+evidence like any other, and the map is a query over location evidence.
+Migration 0006 widens the indicator-type check constraints on
+`collection_requests`, `collection_jobs` and `indicators` to admit `lei`, `doi`
+and `orcid`. Its downgrade refuses while any row uses those types, rather than
+deleting collection history (`tests/integration/test_identifier_migration.py`).
+
+## Part B — Target model (Phases 10 to 13)
 
 ### Providers (Phases 4 to 6)
 
@@ -528,12 +539,12 @@ Provider keys stay in the protected secret store, not in the database.
 
 The relationship graph tables were built in Phase 7 (Part A).
 
-### Files (Phase 9)
+### Files (Phase 9, built differently)
 
-| Table | Key columns |
-|---|---|
-| uploaded_files | id, investigation_id, original_name, size, sha256, detected_type, object_key, uploaded_by, uploaded_at, deleted_at; also the optional authorisation document of a scope |
-| file_metadata | file_id, extractor, extracted_at, metadata (jsonb) |
+The planned `uploaded_files` and `file_metadata` tables were not needed:
+submitted files are stored as encrypted uploads with evidence about the file's
+entity (Part A, Phase 9). A scope's authorisation document remains a planned
+upload (Phase 13).
 
 ### AI (Phase 10)
 

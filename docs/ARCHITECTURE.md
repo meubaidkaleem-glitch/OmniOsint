@@ -94,9 +94,15 @@ omniosint/
 │   ├── database/            SQLAlchemy models, engine, Alembic migrations, seeds
 │   ├── evidence/            evidence records, entity registry, source registry,
 │   │                        encrypted object store
+│   ├── files/               submitted images and documents: parsers, the
+│   │                        isolated parsing worker and its runner, OCR, the
+│   │                        file service (Phase 9)
+│   ├── geo/                 map points read from location evidence (Phase 9)
 │   ├── indicators/          universal input classifier and parsers
 │   ├── intelligence/        modules (domain, IP, ASN, email, phone, username,
-│   │                        internet exposure), profiles built from evidence,
+│   │                        internet exposure, threat, vulnerability, software,
+│   │                        file, geospatial, organisation, news, research),
+│   │                        profiles built from evidence,
 │   │                        labelled inference, provider comparison
 │   ├── net/                 address classification, guarded outbound HTTP client
 │   ├── providers/           adapter contract, registry, manager, rate limits,
@@ -105,7 +111,11 @@ omniosint/
 │   │                        Wayback, RIPEstat, libphonenumber, platform profiles,
 │   │                        and the internet asset providers (Shodan, InternetDB,
 │   │                        Censys, FOFA, ZoomEye, Netlas, ONYPHE) with their
-│   │                        shared asset shape (`assets.py`)
+│   │                        shared asset shape (`assets.py`), threat and
+│   │                        vulnerability sources, discovery (Nmap, SNMP), cloud
+│   │                        ranges, Nominatim, organisation registries (GLEIF,
+│   │                        Companies House), research (Crossref, OpenAlex,
+│   │                        ORCID) and news (GDELT)
 │   ├── scopes/              scope rules, the scope manager, scope service
 │   ├── runtime/             process supervisor, shutdown signalling, server runner
 │   ├── system/              health checks, diagnostics (`doctor`)
@@ -396,7 +406,7 @@ Summary only; the full design and threat model are in [SECURITY](../SECURITY.md)
 | Active-operation gate | Scope manager, checked at plan, approval and run; database constraint that an active job names a scope | Implemented |
 | Outbound request safety (SSRF) | Central HTTP client: destination policy, checked addresses pinned for the connection, redirects re-checked (ADR-019) | Implemented |
 | Raw responses at rest | AES-256-GCM under a key held in the secret store; opaque file names | Implemented |
-| File handling | Size limits, type detection, sandboxed parsing | Design, Phase 9 |
+| File handling | Size limits, type detection from content, parsing in a separate limited process, nothing executed (ADR-044) | Implemented, Phase 9 |
 
 ## 11. Configuration
 
@@ -748,7 +758,8 @@ deadlocks impossible between them; the retry covers anything else.
 API, keep only what the public profile shows, respect a holder's request not
 to be indexed (Mastodon `noindex`, `discoverable: false`), and present every
 match as a candidate. Account enumeration tools (Sherlock, Maigret) are
-catalogued for Phase 9 as detected local tools, never bundled.
+catalogued for Phase 9 as detected local tools, never bundled. (Superseded in
+Phase 9 by ADR-049: they are excluded, because they fetch profile pages.)
 *Alternatives.* Probing sign-up or password-reset pages; scraping profile
 pages.
 *Reason.* The brief forbids unauthorised scraping and anything close to
@@ -952,6 +963,87 @@ weekly download behind a confirmation page) is deferred to Phase 12.
 *Alternatives.* WHOIS-based guessing; commercial attribution services.
 *Reason.* "Do not fabricate relationships": a cloud range shows who runs the
 network, and anyone can rent an address in it.
+
+### ADR-044 Submitted files are parsed in a separate, limited process
+*Decision.* Images and documents an analyst submits are read by
+`omniosint.files.worker`, started for each file as an isolated interpreter
+(`python -I`) with a minimal environment, the file on standard input and a
+wall-clock timeout (`files.parse_timeout_seconds`); on Linux and macOS the worker
+also lowers its own memory and CPU limits (`files.parse_memory_mb`) before
+reading. The type is detected from the content, never the name; executables,
+legacy Office, RTF, HEIF and archives are refused with a reason. Images are
+capped in pixels (decompression bombs), PDFs in pages, text in characters.
+Nothing in a file is run, rendered or fetched: no macros, scripts, remote
+images or links. The service sees a result, a refusal or a failure, never an
+exception from a parser. The file is then stored encrypted as evidence.
+*Alternatives.* Parsing inside the API process; a container per file.
+*Reason.* Acceptance: "uploads are parsed safely within limits". Parsers of
+complex formats are a common attack surface; a crashed or hung worker cannot
+take the service with it, and a container runtime is not assumed on Windows.
+
+### ADR-045 Names a file claims never become entities
+*Decision.* Authors, editors, companies, camera owners and similar names in
+file metadata are kept as attributes of the file. Only identifiers with a
+defined form (e-mail addresses, domains, URLs, IP addresses and networks, ASNs,
+hashes, packages, CVEs, LEIs, DOIs, ORCID iDs, and coordinates written into an
+image) found in a file become related entities (`mentions`, `links_to`,
+`embedded_location`); two images with close perceptual hashes are linked by an
+inferred `visually_similar_to`, never as the same image or the same source.
+*Alternatives.* Person entities from document authors; merging images on a
+perceptual-hash match.
+*Reason.* "No unsupported identification claim is generated" and entity
+resolution never merges on a name: a metadata name is whatever the software
+or its user typed.
+
+### ADR-046 A map point says what kind of location it is
+*Decision.* The map draws evidence only, in three layers: positions stated in a
+file (EXIF GPS), estimates of where an IP address's network is, and places an
+analyst looked up. Each point carries its accuracy and a caveat ("a position
+the file states, not proof that any person was there"; "the provider's estimate
+of the network"), its time where one is stated, and links to its evidence. Case
+filters and permissions are the evidence's own. There is no live tracking and
+no locating of people or devices. Map tiles are off until an administrator sets
+a tile server (`geo.tile_url`, HTTPS only), because the browser sends that
+server the area being viewed; the security policy allows only that origin.
+Place names come from Nominatim on request, cached for a day and audited.
+*Alternatives.* A bundled public tile server; one "location" layer.
+*Reason.* Locations of different kinds mean different things; drawing them
+alike would invent a claim. A default tile server would disclose what an
+analyst looks at to a third party without consent.
+
+### ADR-047 Registry identifiers are checked; names give candidates
+*Decision.* LEIs (ISO 17442, ISO 7064 mod 97-10), DOIs and ORCID iDs (ISO 7064
+MOD 11-2) are indicator types recognised only with valid check digits; each is a
+strong reading and keys its entity. A registry or index searched by name
+(GLEIF full text, Companies House) answers candidates, related by the inferred
+`name_matches`; a news article that names an organisation is related by the
+inferred `mentioned_in`. Parent relations come from what an entity reported to
+GLEIF, at the corroboration level GLEIF states. Company officers, owners and
+other people in registries are never looked up. OpenAlex author records are its
+own automatic grouping; the profile shows when its name differs from the
+researcher's ORCID record.
+*Alternatives.* Treating the best name match as the organisation; scraping
+registries for officers.
+*Reason.* "Do not fabricate identities or relationships": organisations share
+names, and a person's role in a company is beyond what this module needs.
+
+### ADR-048 Contact details are removed from stored answers
+*Decision.* Where a source returns personal contact details the module does not
+need, they are removed from the raw answer before it is stored, and the
+removal is recorded in the answer (`omniosint_withheld`): e-mail and postal
+addresses in ORCID records, and the addresses of sole proprietors in GLEIF
+records and search results. Hashes are taken of what is stored.
+*Alternatives.* Redacting only in the interface.
+*Reason.* "Sensitive information must be redacted by default"; data that is
+never stored cannot leak through an export, a backup or a raw-response view.
+
+### ADR-049 Usernames are checked only through official APIs
+*Decision.* Username platforms are queried through their own public APIs
+(GitHub, GitLab, Codeberg, Hacker News, Keybase, Bluesky, mastodon.social,
+DEV). Sherlock and Maigret are excluded: most of their checks fetch profile
+pages and infer an account from the page, which many sites' terms forbid.
+*Alternatives.* Running them as local tools.
+*Reason.* No unauthorised scraping or circumvention of provider restrictions.
 
 ## 16. Runtime dependencies
 

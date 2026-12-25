@@ -125,8 +125,8 @@ discovery:
 
 files:
   # Images and documents you submit (Phase 9). They are parsed in a separate
-  # process with these limits; nothing in a file is run or fetched.
-  max_bytes: 26214400
+  # process with these limits; nothing in a file is run or fetched. The largest
+  # file accepted is server.max_upload_bytes.
   parse_timeout_seconds: 60
   # Memory and CPU limits apply on Linux and macOS; on Windows the timeout and
   # the parsers' own limits apply.

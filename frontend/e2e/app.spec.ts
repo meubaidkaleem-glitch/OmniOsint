@@ -673,4 +673,20 @@ test.describe.serial("Phase 9 images, documents and maps", () => {
     await expect(page.getByLabel("Place name", { exact: true })).toHaveCount(0);
     await capture(page, "36-geospatial-map");
   });
+
+  test("organisations, news and research share one section and read identifiers", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    await nav.getByRole("link", { name: /Social and Media Intelligence/ }).click();
+    await expect(page.getByRole("heading", { name: "Social and Media Intelligence" })).toBeVisible();
+    for (const module of ["Organisation", "News mentions", "Published research"]) {
+      await expect(page.getByRole("heading", { name: module, exact: true })).toBeVisible();
+    }
+    await expect(page.getByText(/candidates, not the organisation you mean/)).toBeVisible();
+    // An ORCID iD with a valid check digit is read as one, here in offline mode.
+    await page.getByLabel("Indicator to look up").fill("https://orcid.org/0000-0002-1825-0097");
+    await page.getByRole("button", { name: "Look up" }).click();
+    await expect(page.getByText(/ORCID iD/).first()).toBeVisible();
+    await capture(page, "37-social-media");
+  });
 });

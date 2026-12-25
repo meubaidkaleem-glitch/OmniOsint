@@ -249,7 +249,13 @@ secrets masked. Notable ones:
 | `auth.session_ttl_hours` / `auth.session_idle_minutes` | 12 / 120 | |
 | `auth.cookie_secure` | false | Set to true only behind an HTTPS reverse proxy |
 | `logging.level` | `INFO` | |
-| `server.max_upload_bytes` | `20971520` (20 MB) | Largest SBOM file accepted; other requests keep the general body limit |
+| `server.max_upload_bytes` | `20971520` (20 MB) | Largest uploaded file (SBOMs, network imports, images and documents); other requests keep the general body limit |
+| `files.parse_timeout_seconds` / `files.parse_memory_mb` | 60 / 1024 | The parsing process is stopped after this long; the memory and CPU limits apply on Linux and macOS |
+| `files.max_image_pixels` / `files.max_pdf_pages` / `files.max_text_chars` | 60,000,000 / 500 / 500,000 | Larger images are refused; PDFs and text are read up to the limit |
+| `files.tesseract_path` / `files.ocr_languages` | PATH / `eng` | OCR with the Tesseract you installed; OmniOSINT never installs it |
+| `files.similarity_max_distance` | 8 | Perceptual-hash distance (of 64 bits) under which images are listed as similar |
+| `geo.tile_url` | unset (no tiles) | An HTTPS tile template such as `https://tile.example.org/{z}/{x}/{y}.png`. The browser fetches tiles from it, so it learns the areas viewed; the security policy allows only its origin. Check the server's usage policy, and set `geo.tile_attribution` |
+| `geo.nominatim_url` / `geo.reverse_zoom` | public Nominatim / 14 | Place names; point it at your own Nominatim instance for more than occasional use |
 
 ### Exposing the interface to other machines
 

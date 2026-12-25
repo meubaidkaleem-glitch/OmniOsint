@@ -221,9 +221,9 @@ class DiscoverySettings(_Section):
 
 class FileSettings(_Section):
     """Images and documents analysts submit (Phase 9). Files are parsed in a
-    separate process with these limits; nothing in them is run or fetched."""
+    separate process with these limits; nothing in them is run or fetched.
+    The largest file accepted is ``server.max_upload_bytes``."""
 
-    max_bytes: int = Field(default=25 * 1024 * 1024, ge=1024, le=200 * 1024 * 1024)
     # The parsing process is stopped after this long, and (on Linux and macOS)
     # cannot use more memory or CPU time than this.
     parse_timeout_seconds: float = Field(default=60.0, gt=0, le=600)

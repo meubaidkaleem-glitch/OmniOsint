@@ -36,7 +36,7 @@ PHASES: dict[int, str] = {
     14: "Hardening and release",
 }
 
-CURRENT_PHASE = 8
+CURRENT_PHASE = 9
 
 
 @dataclass(frozen=True, slots=True)
@@ -239,13 +239,24 @@ FEATURES: tuple[Feature, ...] = (
         title="Social and Media Intelligence",
         group="Intelligence",
         phase=9,
-        status=_P,
-        summary="Public profiles, organisations, news and events.",
+        status=FeatureStatus.PARTIAL,
+        summary="Public profiles, organisations, news and published research.",
         capabilities=(
-            "Public profile and page metadata through official APIs",
-            "Organisation profiles from public registries and filings",
-            "News, press releases and event timelines",
-            "Nothing behind a login or privacy setting is collected",
+            "Organisations from the GLEIF LEI index, with the parents each entity reports, and "
+            "name searches that list candidates; UK companies from Companies House with a key",
+            "Recent news articles naming an organisation (GDELT), kept as mentions only",
+            "Scholarly works by DOI (Crossref, OpenAlex) and researchers by ORCID iD (their "
+            "public ORCID record and OpenAlex's author record, compared)",
+            "Public developer profiles on DEV alongside the other username platforms",
+            "Nothing behind a login or privacy setting is collected; company officers and owners "
+            "are never looked up; contact details in ORCID records are not kept",
+        ),
+        limitations=(
+            "Companies House and GDELT were built from their documentation and are not yet "
+            "verified against the live services. RSS feeds arrive with monitoring (Phase 11); "
+            "SEC EDGAR needs a declared contact address and waits for a setting (Phase 12). "
+            "Sherlock and Maigret are excluded: they fetch profile pages instead of APIs. A name "
+            "match, a news mention or an OpenAlex author grouping is never the same entity."
         ),
     ),
     Feature(
@@ -253,13 +264,23 @@ FEATURES: tuple[Feature, ...] = (
         title="Image and Document Intelligence",
         group="Intelligence",
         phase=9,
-        status=_P,
+        status=FeatureStatus.PARTIAL,
         summary="Metadata, hashes and text from images and documents you supply.",
         capabilities=(
-            "EXIF and file metadata, cryptographic and perceptual hashes",
-            "Text extraction and OCR for PDF, Office and image files",
-            "URL, email and domain extraction",
-            "Safe parsing with size limits; similarity is never proof of identity",
+            "Images (JPEG, PNG, GIF, WebP, TIFF, BMP), PDF, Office (DOCX, XLSX, PPTX), text and "
+            "e-mail (.eml) files, parsed in a separate process with time, memory and size limits",
+            "EXIF and document metadata, the SHA-256 of the file, and perceptual hashes",
+            "Text extraction, and OCR with Tesseract if you have installed it (never installed "
+            "by OmniOSINT)",
+            "URLs, e-mail addresses, domains and other indicators found in the text, as "
+            "candidates to look up; similar images listed by perceptual distance",
+            "Files kept encrypted as evidence; embedded GPS positions shown on the map",
+        ),
+        limitations=(
+            "Similarity is never proof of identity or origin. Names in metadata (authors, "
+            "camera owners) are shown but never become entities. Legacy Office (.doc, .xls), "
+            "HEIF and AVIF images, archives and video are not read. Macros and scripts are "
+            "never run."
         ),
     ),
     Feature(
@@ -267,13 +288,20 @@ FEATURES: tuple[Feature, ...] = (
         title="Geospatial Intelligence",
         group="Intelligence",
         phase=9,
-        status=_P,
+        status=FeatureStatus.PARTIAL,
         summary="Map-based exploration of location evidence.",
         capabilities=(
-            "Interactive map with layers and clustering",
-            "Evidence-linked markers with approximate-location warnings",
-            "Time-based filtering",
-            "No live tracking",
+            "Map of location evidence in layers (stated in files, IP estimates, places looked "
+            "up), clustered, filtered by time and case",
+            "Every point linked to its evidence, with its accuracy and a caveat",
+            "Place names through OpenStreetMap Nominatim, on request, cached and audited",
+            "Map tiles only from a tile server an administrator sets; off by default",
+            "No live tracking, and no locating of people or devices",
+        ),
+        limitations=(
+            "An IP address's location is a provider's estimate of the network, not of a person. "
+            "A position embedded in a file says where the device thought it was, if the value "
+            "was not edited. The public Nominatim instance allows a low request rate."
         ),
     ),
     Feature(

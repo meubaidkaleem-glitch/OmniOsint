@@ -603,6 +603,92 @@ Cloud, Oracle Cloud, Cloudflare, Fastly or DigitalOcean publishes, with the
 service and region the operator lists. That shows who operates the network,
 never who rents the address. Private addresses are never looked up.
 
+## Image and Document Intelligence
+
+**Image and Document Intelligence** (`/image-document`) reads images and
+documents you submit and keeps what they say as evidence.
+
+![An analysed photo: its camera fields, stated location and hashes, each linked to evidence](images/image-profile.png)
+
+* **Submit a file** in the panel at the top (or `omniosint file analyse PATH`),
+  optionally into an investigation. Accepted: JPEG, PNG, GIF, WebP, TIFF and BMP
+  images; PDF; Word, Excel and PowerPoint in the current formats (.docx, .xlsx,
+  .pptx); plain text, HTML, SVG (read as text); and e-mail messages (.eml), up
+  to `server.max_upload_bytes` (20 MB by default). Programs, legacy Office files
+  (.doc, .xls), RTF, HEIF/AVIF images and archives are refused with the reason.
+* **How it is read.** The file goes to a separate process with a time limit
+  (and memory and CPU limits on Linux and macOS). Nothing in it is run, opened
+  in a viewer or fetched: macros, scripts and remote images are reported, never
+  executed. The file is then stored encrypted as evidence.
+* **What you get.** Metadata (EXIF camera fields and times, document
+  properties, an e-mail's headers and relays), the SHA-256, an excerpt of the
+  text, and flags such as macros, JavaScript or encryption. Identifiers in the
+  text (e-mail addresses, domains, URLs, IP addresses, hashes, CVEs, packages,
+  LEIs, DOIs, ORCID iDs) are linked as things the file mentions: look them up to
+  learn more. A GPS position written into a photo appears on the map as a
+  position the file states.
+* **Text in images (OCR)** uses Tesseract if you installed it (from the
+  Tesseract project; OmniOSINT never installs it). The panel says whether it
+  was found; untick "Read text in images" to skip it.
+* **Similar images.** Earlier images you can see whose perceptual hashes are
+  close are listed as visually similar: a lead to check, never proof that two
+  images show the same thing or come from the same source.
+* **Names in metadata** (authors, editors, camera owners) are shown on the
+  file's profile but never become people or organisations: a file says
+  whatever its software or user typed.
+
+## Geospatial Intelligence
+
+**Geospatial Intelligence** (`/geospatial`) puts location evidence on a map.
+
+![The map with a position stated in a photo, its precision and time, and the caveat that it is not proof anyone was there](images/geospatial-map.png)
+
+* **Layers.** *Stated in files* (GPS positions written into images), *IP
+  estimates* (a provider's estimate of where an address's network is) and
+  *Place names* (places you looked up). Close points are clustered; choose an
+  investigation and a time range to narrow the map.
+* **Every point says what it is**: its accuracy, its time where one is
+  stated, the evidence it comes from, and a caveat. A position in a file is
+  where the device recorded it, if the value was not edited; it is not proof
+  that any person was there. An IP estimate is never a street address.
+* **Place names** come from OpenStreetMap's Nominatim, only when you search
+  or when coordinates are investigated; results are cached for a day and the
+  search is recorded in the audit trail. The public Nominatim service allows
+  a low request rate; an administrator can point `geo.nominatim_url` at your
+  own instance.
+* **Map tiles are off by default**, so points are drawn on a plain grid. The
+  tile server learns which areas you view, so an administrator chooses it
+  (`geo.tile_url`, HTTPS only). Offline mode turns tiles and place search off.
+* There is no live tracking, and nothing locates a person or a device.
+
+## Social and Media Intelligence
+
+**Social and Media Intelligence** (`/social-media`) covers organisations, news
+mentions and published research. Public profiles of usernames stay in
+Identity Intelligence, which now also checks DEV.
+
+* **Organisations.** Enter an LEI (20 characters, checked) to read the GLEIF
+  record: legal name, jurisdiction, legal form, status, addresses, registration
+  and the corroboration level, with the direct and ultimate parents the entity
+  reported to GLEIF. Enter a name to list registered entities whose names
+  match: candidates, not the organisation you mean. With a free Companies
+  House key (Integrations), UK companies are listed too. Company officers and
+  owners are never looked up, and the addresses of sole proprietors are not
+  kept.
+* **News mentions.** An organisation's name is sent to GDELT, which lists
+  online news articles from the last three months that contain it: the title,
+  outlet, language and when GDELT saw it. Articles are not fetched. A mention
+  is not proof that an article is about that organisation.
+* **Research.** Enter a DOI for a work's registered metadata (Crossref) and
+  OpenAlex's record (citations, retraction, open access, authors and their
+  institutions). Enter an ORCID iD for the researcher's own public ORCID
+  record and OpenAlex's author record. OpenAlex groups works under authors
+  automatically and can merge different people: the profile warns when its
+  name differs from the ORCID record. Authors are linked only by ORCID iD,
+  never by name. E-mail and postal addresses in ORCID records are not kept.
+* Companies House and GDELT were built from their documentation and are
+  labelled "Not verified live".
+
 ## Integrations
 
 The catalogue of data sources and tools OmniOSINT is designed to use (Shodan,
@@ -666,6 +752,8 @@ omniosint jobs list | show | approve | cancel | retry
 omniosint evidence list | show [--raw]
 omniosint profile INPUT [--type T] [--module M] [--json]
 omniosint sbom import PATH [--check | --no-check] [--run-here] [--case CASE] [--json]
+omniosint file analyse PATH [--ocr | --no-ocr] [--case CASE] [--json]
+omniosint file status
 omniosint graph show CASE [--depth N] [--all-evidence] [--include-rejected] [--json]
 omniosint graph export CASE --format json|graphml|nodes.csv|edges.csv [-o FILE]
 omniosint graph path FROM TO [--case CASE] [--max-depth N] [--json]

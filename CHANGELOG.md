@@ -3,6 +3,61 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
+## [0.9.0] - Unreleased - Phase 9: social, organisation, image, document, geospatial, news and research intelligence
+
+### Added
+
+* **Image and document intelligence** (`files/`, ADR-044, ADR-045): images
+  (JPEG, PNG, GIF, WebP, TIFF, BMP), PDF, DOCX/XLSX/PPTX, text, HTML, SVG and
+  e-mail (.eml) parsed in a separate isolated interpreter with a timeout and,
+  on Linux and macOS, memory and CPU limits; type from content; executables,
+  legacy Office, RTF, HEIF/AVIF and archives refused. Metadata, SHA-256,
+  perceptual hashes and visually similar earlier images (inferred), text
+  excerpts, flags (macros, JavaScript, encryption), identifiers the text
+  mentions, links, an e-mail's relays and attachment hashes, and GPS positions
+  as locations the file states. OCR with the user's own Tesseract. Metadata
+  names never become entities. API (`/files`), command line (`file analyse`,
+  `file status`) and the Image and Document page.
+* **Geospatial intelligence** (`geo/`, ADR-046): map points read from
+  location evidence in three layers (stated in files, IP estimates, places),
+  each with its precision, time and caveat, filtered by case, layer and time;
+  OpenStreetMap Nominatim for place names (reverse lookups of investigated
+  coordinates, and searches on request, cached for a day and audited); map
+  tiles only from an HTTPS server an administrator sets, off by default and
+  added to the security policy. Leaflet map workspace with clustering.
+* **Registry identifiers** (ADR-047): LEI, DOI and ORCID iD indicator types,
+  recognised only with valid check digits, also when a document mentions them;
+  migration 0006 (its downgrade refuses while they are in use).
+* **Organisations**: GLEIF (LEI records with reported direct and ultimate
+  parents; name search listing candidates) and Companies House (UK company
+  search with a key; built from the documentation). Officers are never looked
+  up; sole proprietors' addresses are not stored (ADR-048).
+* **Research**: Crossref (works by DOI), OpenAlex (works, and author records
+  by ORCID iD labelled as its own grouping, compared with the ORCID record)
+  and ORCID (public records, without e-mail and postal addresses).
+* **News**: GDELT mentions of an organisation's name over three months, as
+  inferred `mentioned_in` relations; built from the documentation.
+* **DEV** public profiles through the Forem API, with the other username
+  platforms.
+* Organisation, news and research modules and profiles in the Social and
+  Media Intelligence section; new relation types (`direct_parent`,
+  `ultimate_parent`, `succeeded_by`, `name_matches`, `mentioned_in`,
+  `authored_by`, `lists_work`, `visually_similar_to`, `embedded_location`).
+* ADR-044 to ADR-049; docs/images/image-profile.png and geospatial-map.png.
+
+### Changed
+
+* Catalogue: 49 integrations available of 92. Sherlock and Maigret excluded
+  (they fetch profile pages; ADR-049); RSS moved to Phase 11 and SEC EDGAR to
+  Phase 12 (it requires a declared contact address).
+* A document entity's profile is chosen by its evidence (SBOM, submitted file
+  or DOI), not fixed to the software module.
+* `server.max_upload_bytes` now limits every upload, including images and
+  documents.
+* Social and Media, Image and Document, and Geospatial Intelligence are
+  partly available; the feature registry reports Phase 9.
+* Version 0.9.0 across the Python package, web interface and desktop shell.
+
 ## [0.8.0] - Unreleased - Phase 8: network topology and cloud infrastructure
 
 ### Added

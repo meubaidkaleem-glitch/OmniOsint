@@ -61,6 +61,16 @@ Only what an investigation requires, and only to the provider that serves it:
   Cloud, Cloudflare, Fastly, DigitalOcean) and compare addresses locally:
   the address you look up is not sent to the operator, and private addresses
   are never checked.
+* **Since Phase 9**, submitted images and documents stay on this computer,
+  encrypted as evidence, and are parsed locally; OCR uses your own Tesseract.
+  Nothing a file links to is fetched. Organisation lookups send the LEI or
+  name to GLEIF (and, with a key, the name to Companies House); news lookups
+  send the organisation's name to GDELT; research lookups send the DOI to
+  Crossref and OpenAlex, and the ORCID iD to ORCID and OpenAlex. Place names
+  send the coordinates being investigated or the text you searched to
+  the Nominatim service set in `geo.nominatim_url`. Map tiles, when an
+  administrator turns them on, are fetched by your browser from the tile
+  server, which then learns which areas you view.
 * **DNS queries go to the resolvers you choose**: the system's by default,
   specific resolvers (`dns.resolvers`), or a DNS-over-HTTPS service
   (`dns.doh_url`), which keeps the queries from the local network but shows
@@ -112,6 +122,9 @@ Only what an investigation requires, and only to the provider that serves it:
    `noindex` or `discoverable: false`) is recorded only as existing, and its
    details are not stored at all, not even in the raw answer.
 6. **No tracking.** There is no live location tracking of people or phones.
+   A location on the map says what kind it is (stated in a file, an IP
+   estimate, a place looked up), and a position in a photo is never presented
+   as where a person was.
 7. **Sensitive values are redacted by default** in views, exports and logs.
    Credential-like fields in raw responses are masked; seeing them needs a
    separate permission and is audited. Credentials typed into a search are
@@ -132,6 +145,11 @@ Only what an investigation requires, and only to the provider that serves it:
    status is worked out from the evidence that reader may see; analyst
    assertions are visible only in their case; a graph snapshot is kept with
    its case and purged with it.
+12. **Contact details in public records are not kept.** ORCID records are
+   stored without their e-mail and postal addresses, GLEIF records of sole
+   proprietors without their addresses, and company officers are never looked
+   up. Names in a file's metadata are shown with the file and never become
+   people.
 
 ## Retention and deletion
 

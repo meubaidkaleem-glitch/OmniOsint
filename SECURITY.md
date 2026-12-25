@@ -42,7 +42,7 @@ the OmniOSINT user's own operating-system session.
 | Secrets read from disk | AES-256-GCM with a master key protected by Windows DPAPI (user scope) | Implemented |
 | Script injection in the interface | React escaping; strict Content Security Policy with no inline scripts and no third-party origins; `nosniff`; framing denied | Implemented |
 | Information leakage in errors and logs | Generic error messages with a request id; stack traces stay in logs; log redaction for credentials | Implemented |
-| Oversized requests | Body size limit; file uploads (SBOMs) have their own limit (`server.max_upload_bytes`, 20 MB) on their path only, and the parser caps components, package URLs and dependencies | Implemented |
+| Oversized requests | Body size limit; file uploads (SBOMs, network imports, images and documents) have their own limit (`server.max_upload_bytes`, 20 MB) on their paths only, and each parser has its own caps (components, pixels, pages, characters) | Implemented |
 | Server-side request forgery | Every provider request goes through one HTTP client: http and https only, no credentials in URLs, no proxy settings from the environment. Each address a name resolves to is checked against a destination policy (no loopback, private, link-local, multicast, reserved or other special-use ranges, including IPv4 embedded in IPv6) and the connection goes to the checked address, so DNS rebinding cannot redirect it; redirects are checked again | Implemented |
 | Oversized or hostile provider responses | Response size cap and timeouts; observations validated against a schema; raw responses shown as data, never rendered as HTML | Implemented |
 | Active operations outside authorisation | Scope manager: an active job must name a recorded scope (database constraint), and the scope is checked when the plan is made, when the job is approved and again immediately before it runs; every check is in the job history and the audit trail. Active jobs always wait for approval | Implemented |
@@ -64,7 +64,10 @@ the OmniOSINT user's own operating-system session.
 | The graph leaks another case's work | Graphs are built only from evidence the reader may see (or only the case's own); analyst assertions are visible only in their case; paths and neighbourhoods of an entity the reader cannot see answer "not found" | Implemented |
 | Wrongful merges of identities | Merges need `entities:resolve`, a rationale and evidence (verified evidence for people and organisations), never a name alone; a merge only sets a pointer, so it can be undone; decisions are audited | Implemented |
 | Graph queries exhausting the server | Depth (3), drawn entities (1,000), path length (6) and path search (5,000 entities explored) are capped; snapshots are limited to 5 MB and 100 per case | Implemented |
-| Malicious files | Type detection, limits, sandboxed parsing, no execution | Planned, Phase 9 |
+| Malicious images and documents | Parsed in a separate isolated interpreter (`python -I`, minimal environment) with a timeout and, on Linux and macOS, memory and CPU limits; type detected from content; executables, legacy Office, RTF, HEIF and archives refused; pixel, page and text caps; nothing run, rendered or fetched (macros, scripts, remote content); stored encrypted as evidence; submitting needs `collection:run` and is audited with the SHA-256 (ADR-044) | Implemented. On Windows the timeout and caps apply, not a memory limit |
+| A map view disclosed to a tile server | Tiles off by default; only an HTTPS tile server an administrator sets, and the security policy allows only its origin; offline mode turns tiles off (ADR-046) | Implemented |
+| Personal contact details stored from public records | E-mail and postal addresses in ORCID records and sole proprietors' addresses in GLEIF answers are removed before the raw answer is stored (ADR-048); registries are never asked about people | Implemented |
+| Names in metadata or registries read as identities | Metadata names stay attributes of the file (ADR-045); name searches, news mentions and similar images are inferred candidates; registry identifiers need valid check digits (ADR-047) | Implemented |
 | Data sent to cloud models | Local-only mode, explicit consent | Planned, Phase 10 |
 | Encrypted backups | Passphrase encryption | Planned, Phase 13 |
 
@@ -161,6 +164,12 @@ role with `collection:run`; hosts in an Nmap file that the scope does not
 cover are dropped. Internal addresses and devices are keyed by their scope, so
 nothing inside one network is merged with another network or with a public
 asset (ADR-040).
+
+Phase 9 adds no active operation. Submitted files are parsed in a separate,
+limited process and never executed (ADR-044). The organisation, research and
+news sources are keyless public APIs except Companies House (a key in the
+secret store, sent in an HTTP Basic header to its own API only); username
+platforms are queried only through their official APIs (ADR-049).
 
 ## Development practices
 

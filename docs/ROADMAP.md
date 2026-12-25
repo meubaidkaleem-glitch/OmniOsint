@@ -267,6 +267,17 @@ Azure's ranges are in Phase 12. Details in the Phase 8 report in [CHANGELOG](../
 **Acceptance.** Every module uses common entities and evidence; no unsupported
 identification claim is generated; uploads are parsed safely within limits.
 
+| # | Criterion | How it is verified |
+|---|---|---|
+| 1 | Every module uses common entities and evidence | Files, locations, organisations, works and researchers are entities in the shared graph with evidence and provenance; the modules are chosen by evidence kind (`tests/unit/test_phase9_sources.py::test_modules_are_chosen_by_evidence`, `tests/integration/test_files_api.py::test_profiles_choose_the_module_by_evidence`, `tests/integration/test_intelligence_api.py::test_organisation_and_research_profiles`). Map points are read from evidence and follow case permissions (`tests/integration/test_geo_api.py::test_points_come_from_evidence_with_caveats_and_follow_cases`) |
+| 2 | No unsupported identification claim is generated | Metadata names stay attributes (ADR-045; `test_related_entities_name_what_the_file_states_not_who_wrote_it`); similar images are an inferred candidate (`test_perceptual_hashes_find_a_resized_copy_but_not_an_unrelated_image`); map points carry their kind and caveat (`test_points_carry_their_precision_and_caveat`); name searches and news mentions are inferred candidates (`test_a_name_search_lists_candidates_never_the_same_entity`, `test_news_mentions_are_candidates_with_dates_and_outlets`); authors are linked only by ORCID iD (`test_crossref_names_authors_and_links_only_those_with_orcid`); OpenAlex's author grouping is labelled and compared with the ORCID record (`test_openalex_author_records_are_labelled_as_its_own_grouping`). Identifiers need valid check digits (`test_identifiers_are_read_only_with_valid_check_digits`) |
+| 3 | Uploads are parsed safely within limits | A separate, limited worker process (ADR-044; `test_the_worker_reads_a_file_in_its_own_process`, `test_a_worker_that_runs_too_long_is_stopped`, `test_a_worker_that_crashes_gives_no_result`, `test_the_worker_lowers_its_own_limits`); decompression bombs and oversized images refused (`test_decompression_bombs_and_oversized_images_are_refused`); executables and unsupported formats refused and not stored (`test_unsafe_or_unsupported_content_is_refused`, `test_unsafe_files_are_refused_and_not_stored`); type from content, not name (`test_detection_uses_content_not_the_name`); macros and scripts reported, never run (`test_an_email_yields_headers_text_links_and_attachment_hashes_without_running_scripts`) |
+| — | Sources | GLEIF, Crossref, OpenAlex, ORCID, DEV and Nominatim tested on answers recorded from the live services; Companies House (key needed) and GDELT (refused this environment's requests) built from their documentation and marked not verified live. Contact details removed before storage (ADR-048; `test_sole_proprietors_addresses_are_not_stored`, `test_orcid_record_is_what_the_researcher_published_without_contact_details`) |
+
+**Status.** Every criterion is met. RSS feeds move to Phase 11 (monitoring) and
+SEC EDGAR to Phase 12; Sherlock and Maigret are excluded (ADR-049). Details in
+the Phase 9 report in [CHANGELOG](../CHANGELOG.md).
+
 ## Phase 10 — AI investigation engine
 
 **Build.** Lead orchestrator, specialist agents, local and cloud model
