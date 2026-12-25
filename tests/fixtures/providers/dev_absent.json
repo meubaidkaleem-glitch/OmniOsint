@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-12-25T17:11:52.823649Z",
+ "adapter": "dev_to",
+ "capability": "dev_to.profile",
+ "input": "omniosint_no_such_user",
+ "type": "username",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://dev.to/api/users/by_username?url=omniosint_no_such_user",
+   "status": 404,
+   "content_type": "application/json; charset=utf-8",
+   "body_text": "{\"error\":\"not found\",\"status\":404}"
+  }
+ ]
+}

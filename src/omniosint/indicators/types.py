@@ -36,6 +36,9 @@ class IndicatorType(StrEnum):
     MALWARE_INDICATOR = "malware_indicator"
     COORDINATES = "coordinates"
     QUESTION = "question"
+    LEI = "lei"
+    DOI = "doi"
+    ORCID = "orcid"
 
 
 class EntityType(StrEnum):
@@ -358,6 +361,33 @@ _TYPES: tuple[TypeInfo, ...] = (
         "51.5007, -0.1246",
     ),
     TypeInfo(
+        IndicatorType.LEI,
+        "Legal entity identifier",
+        "A 20-character LEI (ISO 17442), identifying a legal entity in the GLEIF index.",
+        "text",
+        EntityType.ORGANIZATION,
+        ("organization",),
+        "5493001KJTIIGC8Y1R12",
+    ),
+    TypeInfo(
+        IndicatorType.DOI,
+        "DOI",
+        "A digital object identifier of a published work (ISO 26324).",
+        "text",
+        EntityType.DOCUMENT,
+        ("academic",),
+        "10.1000/182",
+    ),
+    TypeInfo(
+        IndicatorType.ORCID,
+        "ORCID iD",
+        "A researcher's ORCID identifier (ISO 27729), as published by the researcher.",
+        "text",
+        EntityType.PERSON_REFERENCE,
+        ("academic",),
+        "0000-0002-1825-0097",
+    ),
+    TypeInfo(
         IndicatorType.QUESTION,
         "Investigation question",
         "A question or request in plain language.",
@@ -376,6 +406,9 @@ TYPE_ORDER: dict[IndicatorType, int] = {
     for position, indicator in enumerate(
         (
             IndicatorType.CVE,
+            IndicatorType.LEI,
+            IndicatorType.DOI,
+            IndicatorType.ORCID,
             IndicatorType.REPOSITORY_URL,
             IndicatorType.SOCIAL_PROFILE_URL,
             IndicatorType.EMAIL,

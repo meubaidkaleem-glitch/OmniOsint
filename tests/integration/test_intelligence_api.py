@@ -273,12 +273,26 @@ async def test_modules_report_their_sources(
         "software",
         "file",
         "geospatial",
+        "organization",
+        "news",
+        "research",
     }
     # Analysing a file uses no provider; place names come from OpenStreetMap.
     assert modules["file"]["providers"] == []
     assert {item["provider_id"] for item in modules["geospatial"]["providers"]} >= {"nominatim"}
     assert "nominatim.search" not in {
         item["capability_id"] for item in modules["geospatial"]["providers"]
+    }
+    # Each Phase 9 module lists only its own category of source.
+    assert {item["provider_id"] for item in modules["organization"]["providers"]} == {
+        "gleif",
+        "companies_house",
+    }
+    assert {item["provider_id"] for item in modules["news"]["providers"]} == {"gdelt"}
+    assert {item["provider_id"] for item in modules["research"]["providers"]} == {
+        "crossref",
+        "openalex",
+        "orcid",
     }
     domain_sources = {
         item["capability_id"]: item["status"] for item in modules["domain"]["providers"]
@@ -328,3 +342,60 @@ async def test_profile_command(
     assert "Amsterdam" in shown.stdout and "Number type: fixed line" in shown.stdout
     missing = run_cli("profile", "example.net", env=env)
     assert missing.returncode == 1 and "Nothing has been collected" in missing.stderr
+
+
+async def test_organisation_and_research_profiles(
+    app: FastAPI, client: httpx.AsyncClient, admin: ApiUser
+) -> None:
+    await collect(app, client, admin, "5493001KJTIIGC8Y1R12", ["gleif"])
+    profile = (
+        await call(
+            client,
+            admin,
+            "GET",
+            "/intelligence/profiles",
+            module="organization",
+            value="5493001KJTIIGC8Y1R12",
+        )
+    ).json()
+    assert profile["module"]["section"] == "social_media"
+    lei = facts(profile, "lei")
+    assert lei["Legal name"]["value"] == "Bloomberg Finance L.P."
+    assert lei["Direct parent"]["value"] == "Bloomberg L.P. (549300B56MD0ZC402L06)"
+    assert lei["Direct parent"]["evidence_ids"]
+
+    await collect(app, client, admin, "10.1038/nature12373", ["crossref", "openalex"])
+    work = (
+        await call(
+            client,
+            admin,
+            "GET",
+            "/intelligence/profiles",
+            module="research",
+            value="10.1038/nature12373",
+        )
+    ).json()
+    crossref = facts(work, "research_work")
+    assert crossref["Title"]["value"] == "Nanometre-scale thermometry in a living cell"
+    assert facts(work, "research_work_record")["Retracted"]["value"] is False
+    # Without a module the profile is chosen by its evidence: research, not software.
+    by_id = (
+        await call(client, admin, "GET", f"/intelligence/profiles/{work['entity']['id']}")
+    ).json()
+    assert by_id["module"]["key"] == "research"
+
+    await collect(app, client, admin, "0000-0002-1825-0097", ["orcid", "openalex"])
+    person = (
+        await call(
+            client,
+            admin,
+            "GET",
+            "/intelligence/profiles",
+            module="research",
+            value="0000-0002-1825-0097",
+        )
+    ).json()
+    assert facts(person, "orcid")["Name"]["value"] == "Josiah Carberry"
+    # OpenAlex's grouping disagrees with the researcher's own record, and the profile says so.
+    differs = facts(person, "openalex_author")["Name differs from the ORCID record"]
+    assert differs["tone"] == "warn" and len(differs["evidence_ids"]) == 2

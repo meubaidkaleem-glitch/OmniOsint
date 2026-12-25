@@ -3755,7 +3755,7 @@ export interface components {
          * IndicatorType
          * @enum {string}
          */
-        IndicatorType: "email" | "phone" | "username" | "domain" | "url" | "ipv4" | "ipv6" | "ip_range" | "asn" | "network_prefix" | "organization" | "business_name" | "file_hash" | "file" | "image" | "document" | "certificate_fingerprint" | "social_profile_url" | "repository_url" | "package" | "cve" | "malware_indicator" | "coordinates" | "question";
+        IndicatorType: "email" | "phone" | "username" | "domain" | "url" | "ipv4" | "ipv6" | "ip_range" | "asn" | "network_prefix" | "organization" | "business_name" | "file_hash" | "file" | "image" | "document" | "certificate_fingerprint" | "social_profile_url" | "repository_url" | "package" | "cve" | "malware_indicator" | "coordinates" | "question" | "lei" | "doi" | "orcid";
         /** InputTypeList */
         InputTypeList: {
             /** Items */

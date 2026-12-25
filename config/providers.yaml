@@ -730,9 +730,12 @@ providers:
     auth: api_key
     docs_url: https://developer.company-information.service.gov.uk/
     phase: 9
-    status: planned
+    status: available
     modules: [organization]
-    notes: Example of an official registry; others are added per jurisdiction.
+    notes: >-
+      UK companies by name, with a free API key. Officers and persons with
+      significant control are never fetched. Built from the documentation; not
+      verified live.
 
   - id: sec_edgar
     name: SEC EDGAR
@@ -740,10 +743,13 @@ providers:
     access: free
     auth: none
     docs_url: https://www.sec.gov/search-filings/edgar-application-programming-interfaces
-    phase: 9
+    phase: 12
     status: planned
     modules: [organization]
-    notes: Requires a declared user agent and has a request-rate limit.
+    notes: >-
+      The SEC asks every client to declare a contact e-mail address in its
+      User-Agent. OmniOSINT sends no personal details, so this waits for an
+      administrator-set contact setting.
 
   - id: gleif
     name: GLEIF LEI
@@ -752,9 +758,11 @@ providers:
     auth: none
     docs_url: https://www.gleif.org/en/lei-data/gleif-api
     phase: 9
-    status: planned
+    status: available
     modules: [organization]
-    notes: Legal entity identifiers and published ownership relationships.
+    notes: >-
+      Legal entity identifiers and the parents entities report to GLEIF. CC0
+      data. Sole proprietors' addresses are not kept.
 
   - id: crossref
     name: Crossref
@@ -763,9 +771,11 @@ providers:
     auth: none
     docs_url: https://www.crossref.org/documentation/retrieve-metadata/rest-api/
     phase: 9
-    status: planned
+    status: available
     modules: [academic]
-    notes: Asks callers to identify themselves for the polite pool.
+    notes: >-
+      Registered metadata of works by DOI. The public pool is used: no contact
+      address is sent.
 
   - id: openalex
     name: OpenAlex
@@ -774,9 +784,24 @@ providers:
     auth: none
     docs_url: https://docs.openalex.org/
     phase: 9
-    status: planned
+    status: available
     modules: [academic]
-    notes: Key and usage policy to be confirmed at integration time.
+    notes: >-
+      Works by DOI and author records by ORCID iD. Author records come from
+      OpenAlex's own disambiguation and can merge different people.
+
+  - id: orcid
+    name: ORCID
+    category: research
+    access: free
+    auth: none
+    docs_url: https://info.orcid.org/documentation/features/public-api/
+    phase: 9
+    status: available
+    modules: [academic]
+    notes: >-
+      Researchers' public records, read anonymously through the public API.
+      E-mail and postal addresses are not kept.
 
   - id: semantic_scholar
     name: Semantic Scholar
@@ -906,6 +931,19 @@ providers:
       and other servers are not checked. Accounts that ask not to be indexed
       are recorded without their profile details.
 
+  - id: dev_to
+    name: DEV
+    category: username
+    access: free
+    auth: none
+    docs_url: https://developers.forem.com/api/v1
+    phase: 9
+    status: available
+    modules: [username]
+    notes: >-
+      Public Forem API of dev.to. Links to other accounts on a profile are the
+      holder's own claims, not verified by DEV.
+
   # ---------------------------------------------------------------- usernames, social, news
   - id: sherlock
     name: Sherlock
@@ -914,14 +952,12 @@ providers:
     auth: none
     docs_url: https://github.com/sherlock-project/sherlock
     phase: 9
-    status: planned
+    status: excluded
     modules: [username]
     notes: >-
-      MIT licence. Most of its checks fetch profile pages rather than
-      official APIs, which some platforms' terms forbid; integration is
-      reviewed with the social module (Phase 9). The username module uses
-      official platform APIs instead (Phase 4). Results would be candidate
-      associations and include false positives.
+      MIT licence, but most of its checks fetch profile pages instead of
+      official APIs, which many sites' terms forbid. OmniOSINT checks usernames
+      only through official APIs.
 
   - id: maigret
     name: Maigret
@@ -930,10 +966,11 @@ providers:
     auth: none
     docs_url: https://github.com/soxoj/maigret
     phase: 9
-    status: planned
+    status: excluded
     modules: [username]
     notes: >-
-      MIT licence. Same caveats as Sherlock.
+      MIT licence; excluded for the same reason as Sherlock: it fetches profile
+      pages instead of using official APIs.
 
   - id: platform_apis
     name: Official social platform APIs
@@ -956,9 +993,12 @@ providers:
     auth: none
     docs_url: https://www.gdeltproject.org/
     phase: 9
-    status: planned
+    status: available
     modules: [news]
-    notes: Global news index.
+    notes: >-
+      News articles that mention an organisation's name, over the last three
+      months. One request every ten seconds; article text is not fetched.
+      Built from the documentation; not verified against the live service.
 
   - id: rss
     name: Public RSS and Atom feeds
@@ -966,10 +1006,12 @@ providers:
     access: free
     auth: none
     docs_url: ""
-    phase: 9
+    phase: 11
     status: planned
     modules: [news]
-    notes: User-configured feeds.
+    notes: >-
+      User-configured feeds belong with monitoring (Phase 11): polling feed
+      addresses on a schedule is a monitoring task.
 
   - id: search_api
     name: Licensed web search API

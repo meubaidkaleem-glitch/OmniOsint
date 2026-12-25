@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-12-25T17:11:36.715717Z",
+ "adapter": "crossref",
+ "capability": "crossref.work",
+ "input": "10.5555/omniosint-no-such-work",
+ "type": "doi",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://api.crossref.org/works/10.5555/omniosint-no-such-work",
+   "status": 404,
+   "content_type": "text/plain",
+   "body_text": "Resource not found."
+  }
+ ]
+}

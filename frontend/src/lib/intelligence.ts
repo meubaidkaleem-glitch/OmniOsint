@@ -6,7 +6,8 @@ export type IntelligenceSection =
   | "vulnerability"
   | "software_supply_chain"
   | "image_document"
-  | "geospatial";
+  | "geospatial"
+  | "social_media";
 
 /** Where each intelligence section lives in the interface. */
 export const SECTION_PATH: Record<IntelligenceSection, string> = {
@@ -18,6 +19,7 @@ export const SECTION_PATH: Record<IntelligenceSection, string> = {
   software_supply_chain: "/software-supply-chain",
   image_document: "/image-document",
   geospatial: "/geospatial",
+  social_media: "/social-media",
 };
 
 /** The profile page of an entity in a section other than its main one. */
@@ -50,6 +52,8 @@ export const PROFILE_SECTION: Record<string, IntelligenceSection> = {
   document: "software_supply_chain",
   image: "image_document",
   geographic_location: "geospatial",
+  organization: "social_media",
+  person_reference: "social_media",
 };
 
 /** The profile page of an entity, or `null` when no module covers its type. */

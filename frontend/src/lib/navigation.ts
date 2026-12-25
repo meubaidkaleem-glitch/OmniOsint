@@ -105,6 +105,7 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/social-media",
     icon: Users,
     group: "Intelligence",
+    permission: "evidence:read",
   },
   {
     key: "image_document",

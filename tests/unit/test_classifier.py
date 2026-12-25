@@ -53,6 +53,9 @@ TEXT_SAMPLES: list[tuple[str, IndicatorType, str]] = [
     ("cve-2021-44228", T.CVE, "CVE-2021-44228"),
     ("Trojan:Win32/Example.A", T.MALWARE_INDICATOR, "Trojan:Win32/Example.A"),
     ("51.5007, -0.1246", T.COORDINATES, "51.5007,-0.1246"),
+    ("LEI 5493001kjtiigc8y1r12", T.LEI, "5493001KJTIIGC8Y1R12"),
+    ("doi:10.1000/XYZ123", T.DOI, "10.1000/xyz123"),
+    ("https://orcid.org/0000-0002-1825-0097", T.ORCID, "0000-0002-1825-0097"),
     (
         "Which domains share infrastructure with example.com?",
         T.QUESTION,
@@ -121,7 +124,7 @@ def test_every_input_type_has_a_sample() -> None:
 
 
 def test_registries_are_complete() -> None:
-    assert len(IndicatorType) == 24
+    assert len(IndicatorType) == 27
     assert set(TYPE_INFO) == set(IndicatorType) == set(TYPE_ORDER)
     assert len(EntityType) == 29
     assert set(ENTITY_LABELS) == set(EntityType)
@@ -179,7 +182,7 @@ def test_unrecognised_input_explains_itself() -> None:
         assert result.candidates == ()
         assert result.hints
     assert "web addresses" in classify("javascript:alert(1)").hints[0]
-    assert "omniosint classify --file" in classify("C:\\Users\\me\\file.txt").hints[0]
+    assert "omniosint file analyse" in classify("C:\\Users\\me\\file.txt").hints[0]
 
 
 # --------------------------------------------------------------------------- validation

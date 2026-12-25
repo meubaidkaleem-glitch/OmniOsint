@@ -4593,7 +4593,10 @@
           "cve",
           "malware_indicator",
           "coordinates",
-          "question"
+          "question",
+          "lei",
+          "doi",
+          "orcid"
         ],
         "title": "IndicatorType",
         "type": "string"

@@ -97,7 +97,7 @@ async def test_classify_rejects_oversized_and_control_input(
 
 async def test_input_types_and_saved_searches(client: httpx.AsyncClient, admin: ApiUser) -> None:
     types = (await get(client, admin, "/search/types")).json()["items"]
-    assert len(types) == 24
+    assert len(types) == 27
     created = await post(
         client,
         admin,

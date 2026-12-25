@@ -253,6 +253,67 @@ GEOSPATIAL = Module(
     evidence_kinds=frozenset({"geo.place", "location.embedded"}),
 )
 
+ORGANIZATION = Module(
+    key="organization",
+    title="Organisation",
+    section="social_media",
+    entity_types=(EntityType.ORGANIZATION,),
+    indicator_types=(IndicatorType.LEI, IndicatorType.ORGANIZATION, IndicatorType.BUSINESS_NAME),
+    summary=(
+        "Legal entities in public registries: the GLEIF LEI index (with the parents entities "
+        "report) and, with a key, the UK companies register."
+    ),
+    caveats=(
+        "A name search lists registered entities with matching names: candidates, not the "
+        "organisation you mean.",
+        "Parents are as each entity reported them to GLEIF, at the corroboration level shown.",
+        "People (company officers, owners) are not looked up; sole proprietors' addresses "
+        "are not kept.",
+    ),
+    provider_categories=frozenset({"corporate"}),
+    evidence_kinds=frozenset(
+        {"organization.lei_record", "organization.name_search", "organization.company_search"}
+    ),
+)
+
+NEWS = Module(
+    key="news",
+    title="News mentions",
+    section="social_media",
+    entity_types=(EntityType.ORGANIZATION,),
+    indicator_types=(IndicatorType.ORGANIZATION, IndicatorType.BUSINESS_NAME),
+    summary="Recent online news articles that mention an organisation's name (GDELT).",
+    caveats=(
+        "A name in an article is a mention: organisations share names, and an article may "
+        "be about another.",
+        "Only article addresses, titles and dates are kept; the articles are not fetched.",
+    ),
+    provider_categories=frozenset({"social_news"}),
+    evidence_kinds=frozenset({"news.mentions"}),
+)
+
+RESEARCH = Module(
+    key="research",
+    title="Published research",
+    section="social_media",
+    entity_types=(EntityType.DOCUMENT, EntityType.PERSON_REFERENCE),
+    indicator_types=(IndicatorType.DOI, IndicatorType.ORCID),
+    summary=(
+        "Scholarly works by DOI (Crossref, OpenAlex) and researchers by ORCID iD (their "
+        "public ORCID record, and OpenAlex's author record)."
+    ),
+    caveats=(
+        "Authors are named as each source lists them; only authors with an ORCID iD are "
+        "linked, never by name alone.",
+        "OpenAlex groups works under authors automatically and can merge different people; "
+        "the ORCID record is the researcher's own.",
+    ),
+    provider_categories=frozenset({"research"}),
+    evidence_kinds=frozenset(
+        {"research.work", "research.work_record", "research.orcid_record", "research.author_record"}
+    ),
+)
+
 # The first module serving an entity type is its main one; EXPOSURE and THREAT
 # come after DOMAIN and IP so their profiles stay the default.
 MODULES: tuple[Module, ...] = (
@@ -268,6 +329,9 @@ MODULES: tuple[Module, ...] = (
     SOFTWARE,
     FILES,
     GEOSPATIAL,
+    ORGANIZATION,
+    NEWS,
+    RESEARCH,
 )
 
 

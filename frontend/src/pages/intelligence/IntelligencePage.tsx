@@ -26,6 +26,7 @@ const EXAMPLES: Record<Section, string> = {
   software_supply_chain: "pkg:npm/lodash@4.17.20, pypi:requests...",
   image_document: "the SHA-256 of a file you submitted...",
   geospatial: "coordinates such as 51.5007, -0.1246...",
+  social_media: "an organisation name, an LEI, a DOI or an ORCID iD...",
 };
 
 /** The module that collects for a classifier reading in this section, if any. */

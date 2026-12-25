@@ -633,6 +633,67 @@ class MastodonSocialProfiles(PlatformProfileProvider):
         }
 
 
+# ---------------------------------------------------------------- DEV
+class DevProfiles(PlatformProfileProvider):
+    """DEV (dev.to), the Forem community for developers: ``GET /api/users/by_username
+    ?url=`` answers the public profile, 404 when there is none. Links to other
+    accounts are the holder's own claims, not verified by DEV."""
+
+    platform = "DEV"
+    pattern = re.compile(r"^[a-z0-9_]{1,30}$")
+    rule = "up to 30 letters, digits or underscores."
+    health_username = "thepracticaldev"
+    metadata = _metadata(
+        "dev_to",
+        "DEV",
+        RateLimit(requests=2, per_seconds=1.0, burst=4),
+        "https://developers.forem.com/api/v1",
+        "Public Forem API of dev.to; no key is needed to read public profiles. Links to "
+        "other accounts are what the holder entered, not verified.",
+        category="username",
+    )
+
+    def request(self, username: str) -> tuple[str, dict[str, str]]:
+        return "https://dev.to/api/users/by_username", {"url": username}
+
+    def account(self, document: Any) -> dict[str, Any] | None:
+        if not isinstance(document, dict) or "username" not in document:
+            raise ProviderMalformedResponse("DEV's answer has no username.")
+        return document
+
+    def profile(self, account: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "platform_id": account.get("id"),
+            "username": account.get("username"),
+            "display_name": _text(account.get("name"), 200),
+            "bio": _text(account.get("summary")),
+            "location": _text(account.get("location"), 200),
+            "website": _url(account.get("website_url")),
+            "created_at": _text(account.get("joined_at"), 60),
+            "claimed_github": _text(account.get("github_username"), 60),
+            "claimed_twitter": _text(account.get("twitter_username"), 60),
+            "profile_url": f"https://dev.to/{account.get('username')}",
+        }
+
+    def links(self, account: dict[str, Any]) -> list[RelatedEntity]:
+        links: list[RelatedEntity] = []
+        website = _url(account.get("website_url"))
+        if website:
+            links.append(
+                RelatedEntity(type=EntityType.URL, value=website, relation="linked_from_profile")
+            )
+        github = _text(account.get("github_username"), 60)
+        if github and re.fullmatch(r"[A-Za-z0-9-]{1,39}", github):
+            links.append(
+                RelatedEntity(
+                    type=EntityType.URL,
+                    value=f"https://github.com/{github}",
+                    relation="linked_from_profile",
+                )
+            )
+        return links
+
+
 PROFILE_PROVIDERS: tuple[type[PlatformProfileProvider], ...] = (
     GitHubProfiles,
     GitLabProfiles,
@@ -641,4 +702,5 @@ PROFILE_PROVIDERS: tuple[type[PlatformProfileProvider], ...] = (
     KeybaseProfiles,
     BlueskyProfiles,
     MastodonSocialProfiles,
+    DevProfiles,
 )

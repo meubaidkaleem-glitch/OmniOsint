@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-12-25T17:11:36.041944Z",
+ "adapter": "gleif",
+ "capability": "gleif.lei",
+ "input": "984500OMNIOSINT0TE78",
+ "type": "lei",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://api.gleif.org/api/v1/lei-records/984500OMNIOSINT0TE78",
+   "status": 404,
+   "content_type": "application/json",
+   "body_text": "{\n    \"message\": \"Resource lei-records with id 984500OMNIOSINT0TE78 does not exist.\"\n}"
+  }
+ ]
+}

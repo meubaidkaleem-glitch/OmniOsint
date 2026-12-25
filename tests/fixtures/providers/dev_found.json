@@ -1,0 +1,17 @@
+{
+ "recorded_at": "2026-12-25T17:11:52.717890Z",
+ "adapter": "dev_to",
+ "capability": "dev_to.profile",
+ "input": "thepracticaldev",
+ "type": "username",
+ "options": {},
+ "interactions": [
+  {
+   "method": "GET",
+   "url": "https://dev.to/api/users/by_username?url=thepracticaldev",
+   "status": 200,
+   "content_type": "application/json; charset=utf-8",
+   "body_text": "{\"type_of\":\"user\",\"id\":3,\"username\":\"thepracticaldev\",\"name\":\"dev.to staff\",\"twitter_username\":\"ThePracticalDev\",\"github_username\":null,\"summary\":\"The hardworking team behind dev.to ❤️\",\"location\":\"\",\"website_url\":\"https://dev.to\",\"joined_at\":\"Feb  9, 2016\",\"profile_image\":\"https://media2.dev.to/dynamic/image/width=320,height=320,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3%2F13d3b32a-d381-4549-b95e-ec665768ce8f.png\"}"
+  }
+ ]
+}

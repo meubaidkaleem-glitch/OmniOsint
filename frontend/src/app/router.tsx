@@ -65,6 +65,7 @@ const BUILT_SECTIONS = new Set([
   "software_supply_chain",
   "image_document",
   "geospatial",
+  "social_media",
   "relationship_graph",
   "integrations",
   "administration",
@@ -151,12 +152,15 @@ export const routes: RouteObject[] = [
       },
       {
         path: "software-supply-chain/:entityId",
-        element: <ProfilePage section="software_supply_chain" module="software" />,
+        // Documents are SBOMs, submitted files or DOIs: the profile picks the module by its evidence.
+        element: <ProfilePage section="software_supply_chain" />,
       },
       { path: "image-document", element: <IntelligencePage section="image_document" key="image_document" /> },
       { path: "image-document/:entityId", element: <ProfilePage section="image_document" /> },
       { path: "geospatial", element: <IntelligencePage section="geospatial" key="geospatial" /> },
       { path: "geospatial/:entityId", element: <ProfilePage section="geospatial" module="geospatial" /> },
+      { path: "social-media", element: <IntelligencePage section="social_media" key="social_media" /> },
+      { path: "social-media/:entityId", element: <ProfilePage section="social_media" /> },
       {
         path: "search",
         element: <SearchLayout />,

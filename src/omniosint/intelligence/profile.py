@@ -1148,6 +1148,7 @@ def _register_builders() -> None:
     from omniosint.intelligence.exposure import exposure_sections
     from omniosint.intelligence.files import file_sections
     from omniosint.intelligence.geo import geo_sections
+    from omniosint.intelligence.organisations import organization_sections, research_sections
     from omniosint.intelligence.software import software_sections
     from omniosint.intelligence.threat import threat_sections
     from omniosint.intelligence.vulnerability import vulnerability_sections
@@ -1158,6 +1159,9 @@ def _register_builders() -> None:
     BUILDERS["software"] = software_sections
     BUILDERS["file"] = file_sections
     BUILDERS["geospatial"] = geo_sections
+    BUILDERS["organization"] = organization_sections
+    BUILDERS["news"] = organization_sections
+    BUILDERS["research"] = research_sections
 
 
 _register_builders()

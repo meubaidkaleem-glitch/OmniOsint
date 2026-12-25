@@ -325,7 +325,7 @@ when the file was written; each entry is re-verified against official
 documentation when its adapter is built.
 
 <!-- BEGIN GENERATED: provider-catalogue -->
-90 entries: 42 available, 44 planned, 4 excluded.
+92 entries: 49 available, 37 planned, 6 excluded.
 
 ### Internet asset intelligence
 
@@ -437,16 +437,17 @@ documentation when its adapter is built.
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
 | [OpenCorporates](https://api.opencorporates.com/) | Paid | api key | 9 | Planned | Paid, with free access by application for qualifying open-data use. |
-| [UK Companies House](https://developer.company-information.service.gov.uk/) | Free, key required | api key | 9 | Planned | Example of an official registry; others are added per jurisdiction. |
-| [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Free | none | 9 | Planned | Requires a declared user agent and has a request-rate limit. |
-| [GLEIF LEI](https://www.gleif.org/en/lei-data/gleif-api) | Free | none | 9 | Planned | Legal entity identifiers and published ownership relationships. |
+| [UK Companies House](https://developer.company-information.service.gov.uk/) | Free, key required | api key | 9 | Available | UK companies by name, with a free API key. Officers and persons with significant control are never fetched. Built from the documentation; not verified live. |
+| [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Free | none | 12 | Planned | The SEC asks every client to declare a contact e-mail address in its User-Agent. OmniOSINT sends no personal details, so this waits for an administrator-set contact setting. |
+| [GLEIF LEI](https://www.gleif.org/en/lei-data/gleif-api) | Free | none | 9 | Available | Legal entity identifiers and the parents entities report to GLEIF. CC0 data. Sole proprietors' addresses are not kept. |
 
 ### Research
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| [Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/) | Free | none | 9 | Planned | Asks callers to identify themselves for the polite pool. |
-| [OpenAlex](https://docs.openalex.org/) | Free | none | 9 | Planned | Key and usage policy to be confirmed at integration time. |
+| [Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/) | Free | none | 9 | Available | Registered metadata of works by DOI. The public pool is used: no contact address is sent. |
+| [OpenAlex](https://docs.openalex.org/) | Free | none | 9 | Available | Works by DOI and author records by ORCID iD. Author records come from OpenAlex's own disambiguation and can merge different people. |
+| [ORCID](https://info.orcid.org/documentation/features/public-api/) | Free | none | 9 | Available | Researchers' public records, read anonymously through the public API. E-mail and postal addresses are not kept. |
 | [Semantic Scholar](https://www.semanticscholar.org/product/api) | Free, key required | api key | 9 | Planned | A key is recommended; the shared pool is heavily limited. |
 
 ### Phone
@@ -471,16 +472,17 @@ documentation when its adapter is built.
 | [Keybase](https://keybase.io/docs/api/1.0/call/user/lookup) | Free | none | 4 | Available | Public lookup API. Lists the accounts a Keybase user signed as their own: claims by the account holder, checked by Keybase when made. |
 | [Bluesky](https://docs.bsky.app/docs/api/app-bsky-actor-get-profile) | Free | none | 4 | Available | Public AppView API. Checks the handle <username>.bsky.social only; handles on custom domains are not found this way. |
 | [mastodon.social](https://docs.joinmastodon.org/methods/accounts/#lookup) | Free | none | 4 | Available | Official API of the mastodon.social server only; Mastodon is federated and other servers are not checked. Accounts that ask not to be indexed are recorded without their profile details. |
-| [Sherlock](https://github.com/sherlock-project/sherlock) | Tool you install | none | 9 | Planned | MIT licence. Most of its checks fetch profile pages rather than official APIs, which some platforms' terms forbid; integration is reviewed with the social module (Phase 9). The username module uses official platform APIs instead (Phase 4). Results would be candidate associations and include false positives. |
-| [Maigret](https://github.com/soxoj/maigret) | Tool you install | none | 9 | Planned | MIT licence. Same caveats as Sherlock. |
+| [DEV](https://developers.forem.com/api/v1) | Free | none | 9 | Available | Public Forem API of dev.to. Links to other accounts on a profile are the holder's own claims, not verified by DEV. |
+| [Sherlock](https://github.com/sherlock-project/sherlock) | Tool you install | none | 9 | Excluded | MIT licence, but most of its checks fetch profile pages instead of official APIs, which many sites' terms forbid. OmniOSINT checks usernames only through official APIs. |
+| [Maigret](https://github.com/soxoj/maigret) | Tool you install | none | 9 | Excluded | MIT licence; excluded for the same reason as Sherlock: it fetches profile pages instead of using official APIs. |
 
 ### Social and news
 
 | Provider | Access | Auth | Phase | Status | Notes |
 |---|---|---|---|---|---|
 | Official social platform APIs | Limited free tier | token | 9 | Planned | Each platform is evaluated separately and gets its own adapter. Many are paid or restricted. Nothing behind a login or privacy setting is collected. |
-| [GDELT](https://www.gdeltproject.org/) | Free | none | 9 | Planned | Global news index. |
-| Public RSS and Atom feeds | Free | none | 9 | Planned | User-configured feeds. |
+| [GDELT](https://www.gdeltproject.org/) | Free | none | 9 | Available | News articles that mention an organisation's name, over the last three months. One request every ten seconds; article text is not fetched. Built from the documentation; not verified against the live service. |
+| Public RSS and Atom feeds | Free | none | 11 | Planned | User-configured feeds belong with monitoring (Phase 11): polling feed addresses on a schedule is a monitoring task. |
 | Licensed web search API | Paid | api key | 9 | Planned | Provider to be selected when the first module needs it. Search engines are used only through a licensed API, never by scraping result pages. |
 
 ### Authorised network discovery tools

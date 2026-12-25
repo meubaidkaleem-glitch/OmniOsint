@@ -15,6 +15,7 @@ from omniosint.core.errors import ValidationFailed
 from omniosint.indicators.digests import parse_digest
 from omniosint.indicators.files import classify_file_content
 from omniosint.indicators.geo import parse_coordinates
+from omniosint.indicators.identifiers import parse_doi, parse_lei, parse_orcid
 from omniosint.indicators.identity import parse_phone, parse_username
 from omniosint.indicators.model import RANK_WEIGHT, Candidate, Classification, Status
 from omniosint.indicators.network import parse_asn, parse_cidr, parse_ip, parse_range
@@ -81,6 +82,9 @@ Parser = Callable[[str], list[Candidate]]
 def _token_parsers(default_region: str | None) -> tuple[Parser, ...]:
     return (
         parse_cve,
+        parse_lei,
+        parse_doi,
+        parse_orcid,
         parse_ip,
         parse_cidr,
         parse_range,
@@ -101,6 +105,8 @@ def _token_parsers(default_region: str | None) -> tuple[Parser, ...]:
 
 def _phrase_parsers(default_region: str | None) -> tuple[Parser, ...]:
     return (
+        parse_lei,
+        parse_doi,
         parse_coordinates,
         lambda text: parse_phone(text, default_region),
         parse_range,
@@ -162,7 +168,13 @@ def _adjust(items: list[Candidate]) -> list[Candidate]:
     elif specific:
         items = [item for item in items if not (_is_generic(item) and item.rank == "weak")]
     if any(
-        item.type in (IndicatorType.REPOSITORY_URL, IndicatorType.SOCIAL_PROFILE_URL)
+        item.type
+        in (
+            IndicatorType.REPOSITORY_URL,
+            IndicatorType.SOCIAL_PROFILE_URL,
+            IndicatorType.DOI,
+            IndicatorType.ORCID,
+        )
         and item.rank == "strong"
         for item in items
     ):
@@ -210,7 +222,8 @@ def _hints(text: str) -> list[str]:
     ):
         hints.append(
             "This looks like a path on a computer. To classify a file use "
-            "`omniosint classify --file`; uploads arrive in Phase 9."
+            "`omniosint file analyse PATH`, or submit it in Image and Document "
+            "Intelligence."
         )
     if re.match(r"^ghsa-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}$", lowered):
         hints.append(
@@ -220,8 +233,8 @@ def _hints(text: str) -> list[str]:
     if not hints:
         hints.append(
             "Supported inputs include email addresses, phone numbers, usernames, domains, URLs, IP "
-            "addresses and ranges, AS numbers, hashes, CVE identifiers, packages, coordinates "
-            "and questions."
+            "addresses and ranges, AS numbers, hashes, CVE identifiers, packages, coordinates, "
+            "LEIs, DOIs, ORCID iDs and questions."
         )
     return hints
 

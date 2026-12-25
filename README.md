@@ -113,16 +113,17 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   database.
 * **Dashboard** of real records only: figures that need unbuilt modules are
   listed as not yet available, never shown as zero.
-* **Providers**: 41 integrated (DNS, RDAP, crt.sh, Cert Spotter, Wayback
+* **Providers**: 49 integrated (DNS, RDAP, crt.sh, Cert Spotter, Wayback
   Machine, RIPEstat, libphonenumber, GitHub, GitLab, Codeberg, Hacker News,
-  Keybase, Bluesky, mastodon.social; Shodan InternetDB, Shodan, Censys, FOFA,
+  Keybase, Bluesky, mastodon.social, DEV; Shodan InternetDB, Shodan, Censys, FOFA,
   ZoomEye, Netlas, ONYPHE; AlienVault OTX, VirusTotal, AbuseIPDB, GreyNoise,
   URLhaus, ThreatFox, MalwareBazaar, NVD, CISA KEV, EPSS, CWE, OSV; Nmap and
   SNMP for authorised discovery; the published ranges of AWS, Google Cloud,
-  Oracle Cloud, Cloudflare, Fastly and DigitalOcean), behind one adapter contract with rate
+  Oracle Cloud, Cloudflare, Fastly and DigitalOcean; OpenStreetMap Nominatim;
+  GLEIF, Companies House, Crossref, OpenAlex, ORCID and GDELT), behind one adapter contract with rate
   limits, circuit breaker, caching and an outbound HTTP client that cannot be
   pointed at internal addresses; private and reserved targets are never sent
-  anywhere. A catalogue of 90 data sources and tools with their access terms
+  anywhere. A catalogue of 92 data sources and tools with their access terms
   and planned phase.
 * **Operations**: `omniosint` command line (including `classify`,
   `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases`, `sbom import`, `graph` and `topology`), health checks and `doctor`

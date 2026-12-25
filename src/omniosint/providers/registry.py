@@ -34,16 +34,19 @@ from omniosint.providers.fofa import FofaProvider
 from omniosint.providers.internetdb import InternetDbProvider
 from omniosint.providers.kev import KevProvider
 from omniosint.providers.netlas import NetlasProvider
+from omniosint.providers.news import GdeltProvider
 from omniosint.providers.nmap import NmapProvider
 from omniosint.providers.nominatim import NominatimProvider
 from omniosint.providers.nvd import NvdProvider
 from omniosint.providers.onyphe import OnypheProvider
+from omniosint.providers.organisations import CompaniesHouseProvider, GleifProvider
 from omniosint.providers.osv import OsvProvider
 from omniosint.providers.otx import OtxProvider
 from omniosint.providers.phone import PhoneNumberProvider
 from omniosint.providers.profiles import PROFILE_PROVIDERS
 from omniosint.providers.rdap import RdapProvider
 from omniosint.providers.reputation import AbuseIpdbProvider, GreyNoiseProvider
+from omniosint.providers.research import CrossrefProvider, OpenAlexProvider, OrcidProvider
 from omniosint.providers.ripestat import RipeStatProvider
 from omniosint.providers.shodan import ShodanProvider
 from omniosint.providers.simulated import SimulatedProvider
@@ -93,6 +96,13 @@ BUILTIN_ADAPTERS: tuple[type[IntelligenceProvider], ...] = (
     SnmpProvider,
     # Place names (Phase 9)
     NominatimProvider,
+    # Organisations, research and news (Phase 9)
+    GleifProvider,
+    CompaniesHouseProvider,
+    CrossrefProvider,
+    OpenAlexProvider,
+    OrcidProvider,
+    GdeltProvider,
 )
 
 STATUS_MESSAGES = {
