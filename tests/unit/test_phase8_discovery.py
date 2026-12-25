@@ -12,7 +12,6 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import stat
 import uuid
 from pathlib import Path
 from typing import Any
@@ -37,6 +36,7 @@ from omniosint.providers.manager import ProviderManager
 from omniosint.providers.snmp import DEVICE, SnmpProvider
 from omniosint.topology import imports
 from omniosint.topology.devices import capabilities_from_bits, capability_names, device_type
+from tests.helpers import stand_in_nmap
 from tests.replay import indicator
 
 NETWORK = Path(__file__).parent.parent / "fixtures" / "network"
@@ -63,13 +63,10 @@ def in_scope(value: str, wanted: IndicatorType | None = None) -> Indicator:
 
 @pytest.fixture
 def fake_nmap(tmp_path: Path) -> Path:
-    """A stand-in executable that prints a recorded Nmap run: the subprocess
-    plumbing is exercised without scanning anything."""
-    script = tmp_path / "nmap"
-    recorded = NETWORK / "nmap_lab_ports.xml"
-    script.write_text(f'#!/bin/sh\necho "$@" > {tmp_path / "argv"}\ncat {recorded}\n')
-    script.chmod(script.stat().st_mode | stat.S_IXUSR)
-    return script
+    """A stand-in executable that prints a recorded Nmap run."""
+    return stand_in_nmap(
+        tmp_path, record_to=tmp_path / "argv", outputs={"": NETWORK / "nmap_lab_ports.xml"}
+    )
 
 
 # ----------------------------------------------------------------------------- ports
@@ -191,7 +188,7 @@ def test_nmap_collect_runs_the_executable_and_keeps_its_output(
         )
     )
     assert raw.pages[0].content == fixture("nmap_lab_ports.xml")
-    assert (tmp_path / "argv").read_text().split()[-1] == "10.77.0.3"
+    assert (tmp_path / "argv").read_text().splitlines()[-1].split()[-1] == "10.77.0.3"
     found, error, _ = ProviderManager.normalize(adapter, target, nmap.PORTS, raw)
     assert error is None and found is not None
     assert found[-1].entity_value == f"10.77.0.3@{HERE}"

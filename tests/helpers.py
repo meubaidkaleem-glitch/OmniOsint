@@ -209,3 +209,37 @@ def clean_environment() -> dict[str, str]:
         for key, value in os.environ.items()
         if not key.startswith("OMNIOSINT_") or key.startswith("OMNIOSINT_TEST_")
     }
+
+
+def stand_in_nmap(directory: Path, *, record_to: Path, outputs: dict[str, Path]) -> Path:
+    """A stand-in for the Nmap executable that prints a recorded run, so the
+    subprocess plumbing is exercised without scanning anything.
+
+    Each call appends its arguments to ``record_to``; the output is the file
+    of the first key in ``outputs`` that is one of the arguments, else of the
+    ``""`` key. A Python script with a shebang on POSIX, behind a ``.cmd``
+    wrapper on Windows (which cannot run a shebang script).
+    """
+    import json
+    import stat
+    import sys
+
+    choices = json.dumps({key: str(path) for key, path in outputs.items()})
+    script = directory / "nmap_stand_in.py"
+    script.write_text(
+        f"#!{sys.executable}\n"
+        "import json, sys\n"
+        f"with open({str(record_to)!r}, 'a', encoding='utf-8') as record:\n"
+        "    record.write(' '.join(sys.argv[1:]) + '\\n')\n"
+        f"choices = json.loads({choices!r})\n"
+        "chosen = next((p for k, p in choices.items() if k and k in sys.argv[1:]), choices[''])\n"
+        "with open(chosen, 'rb') as recorded:\n"
+        "    sys.stdout.buffer.write(recorded.read())\n",
+        encoding="utf-8",
+    )
+    if os.name == "nt":
+        wrapper = directory / "nmap.cmd"
+        wrapper.write_text(f'@"{sys.executable}" "{script}" %*\r\n', encoding="utf-8")
+        return wrapper
+    script.chmod(script.stat().st_mode | stat.S_IXUSR)
+    return script

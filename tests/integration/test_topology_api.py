@@ -9,7 +9,6 @@ text built from Cisco's documented layout.
 
 from __future__ import annotations
 
-import stat
 from collections.abc import AsyncIterator
 from datetime import timedelta
 from pathlib import Path
@@ -25,7 +24,7 @@ from omniosint.core.config import Settings
 from omniosint.core.paths import AppPaths
 from omniosint.core.timeutil import isoformat, utcnow
 from omniosint.database.models import Entity
-from tests.helpers import ApiUser, make_settings
+from tests.helpers import ApiUser, make_settings, stand_in_nmap
 from tests.integration.test_investigations_api import call, new_case, run_jobs, user_as
 
 pytestmark = pytest.mark.integration
@@ -39,17 +38,11 @@ def fixture(name: str) -> bytes:
 
 @pytest.fixture
 def fake_nmap(tmp_path: Path) -> Path:
-    script = tmp_path / "nmap"
-    script.write_text(
-        "#!/bin/sh\n"
-        f'echo "$@" >> {tmp_path / "calls"}\n'
-        'case " $* " in\n'
-        f'  *" -sn "*) cat {NETWORK / "nmap_lab_hosts.xml"} ;;\n'
-        f"  *) cat {NETWORK / 'nmap_lab_ports.xml'} ;;\n"
-        "esac\n"
+    return stand_in_nmap(
+        tmp_path,
+        record_to=tmp_path / "calls",
+        outputs={"-sn": NETWORK / "nmap_lab_hosts.xml", "": NETWORK / "nmap_lab_ports.xml"},
     )
-    script.chmod(script.stat().st_mode | stat.S_IXUSR)
-    return script
 
 
 @pytest.fixture
