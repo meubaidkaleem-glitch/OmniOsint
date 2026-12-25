@@ -58,6 +58,131 @@ development brief asks for (section 29).
   partly available; the feature registry reports Phase 9.
 * Version 0.9.0 across the Python package, web interface and desktop shell.
 
+### Phase 9 report
+
+```
+PHASE:            9 - Social, organisation, image, document, geospatial, news and
+                  research intelligence
+STATUS:           Complete. Every acceptance criterion is met (docs/ROADMAP.md, Phase 9).
+FILES CREATED:    54 files:
+                    src/omniosint/  files/ __init__.py, ocr.py, parsers.py, sandbox.py,
+                                           service.py, worker.py,
+                                    geo/ __init__.py, service.py,
+                                    indicators/identifiers.py, evidence/imports.py,
+                                    intelligence/ files.py, geo.py, organisations.py,
+                                    providers/ news.py, nominatim.py, organisations.py,
+                                               research.py,
+                                    api/routers/v1/ files.py, geo.py,
+                                    cli/file_commands.py,
+                                    database/migrations/versions/0006_registry_identifiers.py
+                    frontend/src/   api/files.ts, api/geo.ts, lib/geo.ts,
+                                    components/map/EvidenceMap.tsx,
+                                    pages/files/ FilePanel.tsx, files.test.tsx,
+                                    pages/geo/ MapWorkspace.tsx, geo.test.tsx
+                    tests/          unit/test_phase9_files.py, test_phase9_geo.py,
+                                    test_phase9_sources.py, integration/test_files_api.py,
+                                    test_geo_api.py, test_identifier_migration.py,
+                                    file_samples.py, fixtures/files/ (README, a JPEG with
+                                    GPS tags), fixtures/providers/ (14: GLEIF, Crossref,
+                                    OpenAlex, ORCID, DEV and Nominatim answers recorded
+                                    from the live services)
+                    docs/images/image-profile.png, geospatial-map.png
+FILES MODIFIED:   72 files: indicator classifier and types (LEI, DOI, ORCID iD, also
+                  in mentions), username profiles (DEV), provider registry, relation
+                  registry (nine relation types), intelligence modules and profile
+                  builders, evidence service, collection planner, configuration (files.*
+                  and geo.*), feature registry, API app and middleware (uploads, tile
+                  origin in the security policy), schemas, main command, worker;
+                  frontend client, generated contract, router, navigation, intelligence
+                  sections, pages, fixtures, tests and browser journeys; providers.yaml,
+                  settings.yaml, the fixture recorder, pyproject and both locks
+                  (Pillow, pypdf), the CI audit step; version 0.9.0 across the Python
+                  package, web interface and desktop shell; README, CHANGELOG,
+                  ARCHITECTURE (ADR-044 to ADR-049), DATABASE_SCHEMA, SECURITY,
+                  PRIVACY, RISK_REGISTER (S-05, S-11, S-18, S-19), ROADMAP,
+                  FEATURE_INVENTORY, DEPENDENCIES, PROVIDERS, API_REFERENCE and the
+                  guides.
+FEATURES IMPLEMENTED:
+                  Image and document intelligence: uploads parsed in a separate isolated
+                  interpreter with a timeout (and memory and CPU limits on Linux and
+                  macOS); type from content; images, PDF, Office Open XML, text, HTML,
+                  SVG and e-mail; metadata, SHA-256 and perceptual hashes, visually
+                  similar earlier images (inferred), text excerpts, risk flags,
+                  identifiers and links the text mentions, e-mail relays and
+                  attachments, GPS positions; OCR with the user's own Tesseract; names a
+                  file claims never become entities. Geospatial: map points from
+                  location evidence in three layers with precision, time and caveat;
+                  Nominatim place names and search; tiles only from a server an
+                  administrator sets. LEI, DOI and ORCID iD with check digits. GLEIF,
+                  Companies House, Crossref, OpenAlex, ORCID, GDELT and DEV adapters;
+                  organisation, news and research profiles in the Social and Media
+                  section. API, command line (file analyse, file status) and the Image
+                  and Document, Geospatial and Social and Media pages.
+TESTS EXECUTED:   Backend:  ruff, ruff format, mypy --strict, pytest (unit, PostgreSQL
+                            integration, security, process lifecycle) with coverage,
+                            pip-audit (runtime and development locks)
+                  Live:     GLEIF, Crossref, OpenAlex, ORCID, DEV and Nominatim answers
+                            recorded from the services on 2026-12-24 and 2026-12-25;
+                            Companies House answers 401 without a key; GDELT answered
+                            only 429 and 503 to this environment
+                  Frontend: eslint, tsc, vitest, production build, npm audit (web interface
+                            and desktop shell)
+                  Browser:  Playwright, 23 journeys (21 from Phases 1 to 8, 2 new), offline,
+                            against a freshly started instance with its worker
+                  Desktop:  cargo test on Linux and Windows in CI; the CI desktop job builds
+                            the 0.9.0 installer
+                  Windows:  the CI windows job on Windows Server 2025 (install, start, health,
+                            stop, backup, restore, doctor, pytest, uninstall)
+TEST RESULTS:     Backend   784 passed, 21 skipped (19 opt-in live tests, 1 Windows-only
+                            DPAPI test, 1 Tesseract test where Tesseract is not
+                            installed), 84% coverage of lines and branches including
+                            subprocesses; lint and types clean; no known vulnerabilities
+                            apart from CVE-2026-137940 in Pillow (exempted, see below)
+                  Frontend  77 passed; lint and types clean; 0 vulnerabilities
+                  Browser   23 passed
+                  Windows   780 passed, 25 skipped (opt-in live tests, Redis not
+                            configured, POSIX-only checks); doctor 14 ok / 0 warnings /
+                            0 failures
+                  CI        all five jobs passed on the code this report describes (this
+                            commit changes only the changelog)
+                            (https://github.com/meubaidkaleem-glitch/OmniOsint/actions/runs/51824017171)
+KNOWN LIMITATIONS:
+                  * Companies House and GDELT are built from their documentation and not
+                    verified against the live services (no key; GDELT refused this
+                    environment); both say so in the catalogue.
+                  * RSS feeds are in Phase 11 and SEC EDGAR in Phase 12 (it requires a
+                    declared contact address).
+                  * HEIF/AVIF, legacy Office formats, RTF and archives are refused, not
+                    read. On Windows the file worker has a timeout but no memory limit.
+                  * CVE-2026-137940 (Pillow 13.0.0, a crash in ImageMath) has no fixed
+                    release; OmniOSINT never calls ImageMath and parses images in the
+                    isolated worker, and the CI audit exempts it until a fix is published
+                    (RISK_REGISTER S-11).
+                  * OpenAlex groups works by author with its own matching, which can
+                    disagree with ORCID; the profile shows both, never merged.
+                  * Map tiles are off until an administrator sets a tile server.
+                  * Backups are not encrypted (Phase 13). Windows is verified on Windows
+                    Server 2025 in CI, not on a Windows 10 or 11 desktop. The project has
+                    no licence yet (owner decision).
+SECURITY CONSIDERATIONS:
+                  Uploads are size-limited, typed by content, stored encrypted and parsed
+                  in a separate interpreter that has no network access path and is killed
+                  on timeout; executables, macros' code, scripts and archives are never
+                  run or unpacked; the PDF and Office parsers read structure only.
+                  Embedded names and authors never become entities, so a file cannot
+                  plant an identity. Registry identifiers are accepted only with valid
+                  check digits. Contact details (ORCID e-mail and addresses, sole
+                  proprietors' addresses) are dropped before storage; officers are never
+                  looked up; usernames are checked only through official APIs. Place
+                  lookups are cached and audited; tiles reach only an administrator's
+                  HTTPS server, which is added to the security policy. Details in
+                  SECURITY.md, PRIVACY.md and RISK_REGISTER (S-05, S-11, S-18, S-19).
+NEXT PHASE:       10 - AI investigation engine: the AI prepares and executes permitted
+                  plans, every result links to evidence, unsupported claims are flagged,
+                  tool permissions are enforced, and local-only mode sends nothing to a
+                  cloud model.
+```
+
 ## [0.8.0] - Unreleased - Phase 8: network topology and cloud infrastructure
 
 ### Added
