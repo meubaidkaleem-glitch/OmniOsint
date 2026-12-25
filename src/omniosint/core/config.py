@@ -385,6 +385,80 @@ class AiSettings(_Section):
     pricing: dict[str, AiPrice] = Field(default_factory=dict)
 
 
+class WebhookSettings(_Section):
+    """Alert notifications sent as an HTTPS POST (Phase 11). Off until a URL is set."""
+
+    url: str | None = Field(default=None, max_length=2048)
+    # Private networks the webhook may be on, such as a chat server on the
+    # local network. Public addresses are always allowed.
+    allowed_networks: list[str] = Field(default_factory=list, max_length=16)
+    timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+
+    @model_validator(mode="after")
+    def _check(self) -> WebhookSettings:
+        if self.url is not None:
+            scheme = self.url.split(":", 1)[0].lower()
+            if scheme != "https" and not (
+                scheme == "http" and is_loopback_host(urlsplit(self.url).hostname or "")
+            ):
+                raise ValueError(
+                    "monitoring.webhook.url must use https (plain http only to this computer)."
+                )
+        for network in self.allowed_networks:
+            try:
+                ipaddress.ip_network(network, strict=False)
+            except ValueError as error:
+                raise ValueError(
+                    f"monitoring.webhook.allowed_networks: {network!r} is not a network."
+                ) from error
+        return self
+
+
+class EmailSettings(_Section):
+    """Alert notifications sent by e-mail (Phase 11). Off until a server is set."""
+
+    smtp_host: str | None = Field(default=None, max_length=255)
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    # STARTTLS is required unless the server is on this computer.
+    starttls: bool = True
+    username: str | None = Field(default=None, max_length=255)
+    sender: str | None = Field(default=None, max_length=320)
+    recipients: list[str] = Field(default_factory=list, max_length=20)
+    timeout_seconds: float = Field(default=20.0, gt=0, le=120)
+
+    @model_validator(mode="after")
+    def _check(self) -> EmailSettings:
+        if self.smtp_host and not self.starttls and not is_loopback_host(self.smtp_host):
+            raise ValueError(
+                "monitoring.email.starttls may be off only for a server on this computer."
+            )
+        for address in [*self.recipients, *([self.sender] if self.sender else [])]:
+            if "@" not in address or any(char in address for char in "\r\n ,;"):
+                raise ValueError(f"monitoring.email: {address!r} is not an e-mail address.")
+        return self
+
+
+class MonitoringSettings(_Section):
+    """Watches and alerts (Phase 11)."""
+
+    enabled: bool = True
+    # Shortest interval a watch may be given. Each run is a collection that
+    # counts against the providers' quotas.
+    min_interval_minutes: int = Field(default=60, ge=1, le=10080)
+    # Runs started per hour across all watches; more wait for the next hour.
+    max_runs_per_hour: int = Field(default=60, ge=1, le=10000)
+    # How often the scheduler looks for due watches and finished runs.
+    tick_seconds: float = Field(default=30.0, ge=0.5, le=3600)
+    # What notifications say. "minimal": severity, watch name, case and a link;
+    # "full" adds the alert's title and explanation, which name the indicator
+    # and the values that changed.
+    notification_detail: Literal["minimal", "full"] = "minimal"
+    # The address of the interface, for links in notifications.
+    public_url: str | None = Field(default=None, max_length=512)
+    webhook: WebhookSettings = Field(default_factory=WebhookSettings)
+    email: EmailSettings = Field(default_factory=EmailSettings)
+
+
 class _MappingSource(PydanticBaseSettingsSource):
     """Feeds an already-loaded mapping into the settings pipeline."""
 
@@ -421,6 +495,7 @@ class Settings(BaseSettings):
     files: FileSettings = Field(default_factory=FileSettings)
     geo: GeoSettings = Field(default_factory=GeoSettings)
     ai: AiSettings = Field(default_factory=AiSettings)
+    monitoring: MonitoringSettings = Field(default_factory=MonitoringSettings)
     cases: CaseSettings = Field(default_factory=CaseSettings)
 
     @classmethod

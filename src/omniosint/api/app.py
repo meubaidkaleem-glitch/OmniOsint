@@ -28,8 +28,10 @@ from omniosint.api.routers.v1 import (
     files,
     geo,
     graph,
+    history,
     intelligence,
     investigations,
+    monitoring,
     providers,
     scopes,
     search,
@@ -86,6 +88,17 @@ OPENAPI_TAGS = [
             "Cases: members, scopes, indicators, collection history, evidence, findings, "
             "notes, activity, timeline, export and comparison. A case you cannot open "
             "answers 404."
+        ),
+    },
+    {
+        "name": "history",
+        "description": "Observations of an entity over time and what changed between two.",
+    },
+    {
+        "name": "monitoring",
+        "description": (
+            "Watches on indicators, run on a schedule within quotas and rate limits, and the "
+            "alerts raised when what a source reports changes."
         ),
     },
 ]
@@ -204,6 +217,8 @@ def create_app(
     v1.include_router(files.router)
     v1.include_router(geo.router)
     v1.include_router(ai.router)
+    v1.include_router(history.router)
+    v1.include_router(monitoring.router)
     app.include_router(v1)
 
     if resolved_settings.server.serve_frontend:

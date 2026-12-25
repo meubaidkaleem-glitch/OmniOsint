@@ -105,6 +105,8 @@ async def submit(
     """
     plan = await preview(session, runtime, indicator, options)
     selected = plan.selected
+    if options.skip_approval_steps:
+        selected = tuple(step for step in selected if step.status != "needs_approval")
     if not selected:
         raise ValidationFailed(
             "Nothing in the plan can run for this indicator.",

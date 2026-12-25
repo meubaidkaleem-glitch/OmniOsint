@@ -38,6 +38,7 @@ from omniosint.database.models.identity import (
     user_roles,
 )
 from omniosint.database.models.intel import Entity, Evidence, EvidenceSource, RawObject
+from omniosint.database.models.monitoring import Alert, Watch, WatchRun
 from omniosint.database.models.scope import Scope, ScopeRule
 from omniosint.database.models.search import SavedSearch, SearchHistoryEntry
 from omniosint.database.models.system import ServiceInstance, SystemSetting
@@ -48,6 +49,7 @@ __all__ = [
     "AiMessage",
     "AiSession",
     "AiToolCall",
+    "Alert",
     "AnalystNote",
     "AuditEvent",
     "CollectionJob",
@@ -84,6 +86,8 @@ __all__ = [
     "SystemSetting",
     "User",
     "UserSession",
+    "Watch",
+    "WatchRun",
     "role_permissions",
     "user_roles",
 ]

@@ -1,9 +1,8 @@
 """Background worker process.
 
-Keeps a heartbeat, runs the collection job queue, AI investigation sessions
-and housekeeping. The
-monitoring scheduler and report rendering join the same process in later
-phases.
+Keeps a heartbeat, runs the collection job queue, AI investigation sessions,
+the monitoring scheduler and housekeeping. Report rendering joins the same
+process in a later phase.
 """
 
 from __future__ import annotations
@@ -23,6 +22,7 @@ from omniosint.core.config import Settings
 from omniosint.core.logging import configure_logging, get_logger
 from omniosint.core.paths import AppPaths
 from omniosint.database.engine import Database
+from omniosint.monitoring.scheduler import Monitor
 from omniosint.runtime.shutdown import RUN_ID_ENV, ShutdownWatcher
 from omniosint.system import registry
 from omniosint.system.registry import ServiceHeartbeat
@@ -78,6 +78,7 @@ class Worker:
         next_housekeeping = loop.time()
         collecting: asyncio.Task[None] | None = None
         investigating: asyncio.Task[None] | None = None
+        monitoring: asyncio.Task[None] | None = None
         try:
             self._intel = await IntelRuntime.build(self._settings, self._paths, self._db)
             collector = Collector(self._db, self._settings, self._intel.manager, self._intel.store)
@@ -85,6 +86,9 @@ class Worker:
             log.info("worker.collecting", worker=collector.owner)
             runner = AiRunner(self._db, self._intel, self._settings, owner=collector.owner)
             investigating = asyncio.create_task(runner.run_forever(stop))
+            if self._settings.monitoring.enabled:
+                monitor = Monitor(self._db, self._intel, self._settings)
+                monitoring = asyncio.create_task(monitor.run_forever(stop))
         except Exception as exc:
             log.error("worker.collection_unavailable", error=type(exc).__name__)
         try:
@@ -100,7 +104,7 @@ class Worker:
                     continue
         finally:
             stop.set()
-            for task in (collecting, investigating):
+            for task in (collecting, investigating, monitoring):
                 if task is not None:
                     with contextlib.suppress(Exception):
                         await task

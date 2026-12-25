@@ -63,6 +63,9 @@ class PlanOptions:
     # The case the collection is for: its scopes apply, and results are reused
     # only from the same case or from outside any case.
     investigation_id: uuid.UUID | None = None
+    # Leave out steps that would wait for approval (paid calls): for scheduled
+    # runs that nobody is watching, such as monitoring watches.
+    skip_approval_steps: bool = False
 
 
 @dataclass(frozen=True, slots=True)
