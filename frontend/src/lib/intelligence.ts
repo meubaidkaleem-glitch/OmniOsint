@@ -4,7 +4,9 @@ export type IntelligenceSection =
   | "internet_assets"
   | "threat"
   | "vulnerability"
-  | "software_supply_chain";
+  | "software_supply_chain"
+  | "image_document"
+  | "geospatial";
 
 /** Where each intelligence section lives in the interface. */
 export const SECTION_PATH: Record<IntelligenceSection, string> = {
@@ -14,6 +16,8 @@ export const SECTION_PATH: Record<IntelligenceSection, string> = {
   threat: "/threat",
   vulnerability: "/vulnerability",
   software_supply_chain: "/software-supply-chain",
+  image_document: "/image-document",
+  geospatial: "/geospatial",
 };
 
 /** The profile page of an entity in a section other than its main one. */
@@ -44,12 +48,14 @@ export const PROFILE_SECTION: Record<string, IntelligenceSection> = {
   vulnerability: "vulnerability",
   package: "software_supply_chain",
   document: "software_supply_chain",
+  image: "image_document",
+  geographic_location: "geospatial",
 };
 
 /** The profile page of an entity, or `null` when no module covers its type. */
 export function profilePath(entity: { id: string; type: string }): string | null {
   const section = PROFILE_SECTION[entity.type];
-  return section ? `/${section}/${entity.id}` : null;
+  return section ? `${SECTION_PATH[section]}/${entity.id}` : null;
 }
 
 /** `value` when it is an http(s) URL; anything else (javascript:, data:, ...) is never linked. */

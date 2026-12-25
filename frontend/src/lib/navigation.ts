@@ -112,6 +112,7 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/image-document",
     icon: FileSearch,
     group: "Intelligence",
+    permission: "evidence:read",
   },
   {
     key: "geospatial",
@@ -119,6 +120,7 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/geospatial",
     icon: Globe2,
     group: "Intelligence",
+    permission: "evidence:read",
   },
   {
     key: "software_supply_chain",

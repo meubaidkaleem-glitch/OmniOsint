@@ -87,22 +87,22 @@ test.describe.serial("Phase 1 interface", () => {
     // Since Phase 7 a verified finding is a real count: one citing verified evidence.
     await expect(page.getByText("Findings citing verified evidence")).toBeVisible();
     // Real adapters only: 14 from Phase 4, 7 from Phase 5, 12 from Phase 6 and 8 from Phase 8.
-    await expect(page.getByText("41 integrations available.")).toBeVisible();
+    await expect(page.getByText("42 integrations available.")).toBeVisible();
   });
 
   test("navigation has twenty sections and planned ones say so", async ({ page }) => {
     await signIn(page, ADMIN.username, ADMIN.password);
     const nav = page.getByRole("navigation", { name: "Main navigation" });
     await expect(nav.getByRole("link")).toHaveCount(20);
-    await nav.getByRole("link", { name: /Geospatial Intelligence/ }).click();
-    await expect(page.getByRole("heading", { name: "Geospatial Intelligence" })).toBeVisible();
+    await nav.getByRole("link", { name: /Monitoring and Alerts/ }).click();
+    await expect(page.getByRole("heading", { name: "Monitoring and Alerts" })).toBeVisible();
     await expect(page.getByRole("main").getByText("Planned — not yet implemented").first()).toBeVisible();
     await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
     await capture(page, "03-planned-section");
 
     await nav.getByRole("link", { name: "Integrations" }).click();
     await expect(page.getByRole("heading", { name: /catalogued sources/ })).toBeVisible();
-    await expect(page.getByText(/^41 available · \d+ planned · \d+ excluded$/)).toBeVisible();
+    await expect(page.getByText(/^42 available · \d+ planned · \d+ excluded$/)).toBeVisible();
     await capture(page, "04-integrations");
   });
 
@@ -638,5 +638,39 @@ test.describe.serial("Phase 8 network topology", () => {
     await expect(page.getByText(/^Internal network: Test lab: \d+$/)).toBeVisible();
     await expect(page.getByRole("table")).toBeVisible();
     await capture(page, "34-network-topology");
+  });
+});
+
+test.describe.serial("Phase 9 images, documents and maps", () => {
+  const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "../../tests/fixtures/files");
+
+  test("a photo is analysed in isolation and its stated location is mapped with a caveat", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    await nav.getByRole("link", { name: /Image and Document Intelligence/ }).click();
+    await expect(page.getByText(/nothing in it is run, opened or fetched/)).toBeVisible();
+    await page.getByLabel("Image or document").setInputFiles({
+      name: "photo_gps.jpg",
+      mimeType: "image/jpeg",
+      buffer: readFileSync(resolve(FIXTURES, "photo_gps.jpg")),
+    });
+    await page.getByRole("button", { name: "Analyse" }).click();
+    await expect(page).toHaveURL(/\/image-document\/[0-9a-f-]+$/);
+    await expect(page.getByRole("heading", { name: "photo_gps.jpg" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What the file says about itself" })).toBeVisible();
+    await expect(page.getByText(/not proof that any person was there/).first()).toBeVisible();
+    await capture(page, "35-image-profile");
+
+    await nav.getByRole("link", { name: /Geospatial Intelligence/ }).click();
+    await expect(page.getByText("No map tiles")).toBeVisible();
+    await expect(page.getByLabel(/Stated in files \(1\)/)).toBeChecked();
+    const map = page.getByRole("region", { name: "Map of locations in the evidence" });
+    await expect(map.locator("path.leaflet-interactive")).toHaveCount(1);
+    await map.locator("path.leaflet-interactive").click();
+    await expect(page.getByText("51.50000, -0.12750")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open the evidence" })).toBeVisible();
+    // Offline mode: no tiles and no place search reach OpenStreetMap.
+    await expect(page.getByLabel("Place name", { exact: true })).toHaveCount(0);
+    await capture(page, "36-geospatial-map");
   });
 });

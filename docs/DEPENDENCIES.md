@@ -76,6 +76,7 @@ platforms (for example `colorama` on Windows) are not listed here.
 | @testing-library/jest-dom | 7.0.1 | MIT | no (build/test) |
 | @testing-library/react | 16.3.3 | MIT | no (build/test) |
 | @testing-library/user-event | 14.6.8 | MIT | no (build/test) |
+| @types/leaflet | 1.9.21 | MIT | no (build/test) |
 | @types/node | 22.20.5 | MIT | no (build/test) |
 | @types/react | 19.3.0 | MIT | no (build/test) |
 | @types/react-dom | 19.3.0 | MIT | no (build/test) |
@@ -86,6 +87,7 @@ platforms (for example `colorama` on Windows) are not listed here.
 | eslint-plugin-react-hooks | 7.1.1 | MIT | no (build/test) |
 | globals | 17.14.0 | MIT | no (build/test) |
 | jsdom | 30.1.3 | MIT | no (build/test) |
+| leaflet | 1.9.4 | BSD-2-Clause | yes |
 | lucide-react | 1.64.0 | ISC | yes |
 | openapi-typescript | 7.13.0 | MIT | no (build/test) |
 | react | 19.3.1 | MIT | yes |

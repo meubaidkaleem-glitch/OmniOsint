@@ -11,6 +11,8 @@ import { EmptyState, ErrorState, FormError, Notice } from "@/components/ui/feedb
 import { Input } from "@/components/ui/form";
 import { Badge, PageHeader, Panel, Skeleton } from "@/components/ui/surface";
 import { formatDateTime } from "@/lib/format";
+import { FileList, FilePanel } from "@/pages/files/FilePanel";
+import { MapWorkspace } from "@/pages/geo/MapWorkspace";
 import { PROVIDER_STATUS, costLabel, sectionProfilePath, type IntelligenceSection } from "@/lib/intelligence";
 
 type Section = IntelligenceSection;
@@ -22,6 +24,8 @@ const EXAMPLES: Record<Section, string> = {
   threat: "192.0.2.10, example.com, a URL, a file hash...",
   vulnerability: "CVE-2021-44228...",
   software_supply_chain: "pkg:npm/lodash@4.17.20, pypi:requests...",
+  image_document: "the SHA-256 of a file you submitted...",
+  geospatial: "coordinates such as 51.5007, -0.1246...",
 };
 
 /** The module that collects for a classifier reading in this section, if any. */
@@ -50,10 +54,16 @@ export function IntelligencePage({ section }: { section: Section }) {
           can turn offline mode off (collection.offline_mode).
         </Notice>
       ) : null}
+      {section === "geospatial" ? (
+        <div className="mb-5">
+          <MapWorkspace />
+        </div>
+      ) : null}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-5">
-          <Lookup section={section} modules={inSection} />
+          {section === "image_document" ? <FilePanel /> : <Lookup section={section} modules={inSection} />}
           {section === "software_supply_chain" ? <SbomImport /> : null}
+          {section === "image_document" ? <FileList /> : null}
           {modules.isPending ? (
             <Skeleton className="h-48" />
           ) : modules.isError ? (

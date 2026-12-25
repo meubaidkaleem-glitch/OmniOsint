@@ -152,3 +152,21 @@
   background: var(--c-surface-3);
   border-radius: 4px;
 }
+
+/* Map clusters (Leaflet divIcon). */
+.omni-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid var(--c-accent-strong);
+  background: color-mix(in srgb, var(--c-surface) 85%, transparent);
+  color: var(--c-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+/* Leaflet's own stylesheet loads with the map, after this one. */
+.omni-map.leaflet-container {
+  background: var(--c-surface-2);
+  font: inherit;
+}
