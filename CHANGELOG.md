@@ -50,6 +50,122 @@ development brief asks for (section 29).
   digital intelligence twin.
 * Version 0.12.0 across the Python package, web interface and desktop shell.
 
+### Phase 12 report
+
+```
+PHASE:            12 - Advanced analytics and workflow builder
+STATUS:           Complete. Every acceptance criterion is met (docs/ROADMAP.md, Phase 12).
+FILES CREATED:    28 files:
+                    src/omniosint/  workflows/ __init__.py, definition.py, engine.py,
+                                               service.py,
+                                    analytics/ __init__.py, service.py,
+                                    api/routers/v1/ workflows.py, analytics.py,
+                                    cli/workflow_commands.py,
+                                    database/models/workflows.py,
+                                    database/migrations/versions/0009_workflows.py
+                    frontend/src/   api/ workflows.ts, analytics.ts, lib/workflows.ts,
+                                    pages/workflows/ WorkflowsPage.tsx, WorkflowPage.tsx,
+                                    RunPage.tsx, Diagram.tsx, workflows.test.tsx,
+                                    pages/analytics/ AnalyticsPage.tsx, charts.tsx,
+                                    analytics.test.tsx
+                    tests/          unit/test_phase12_analytics.py,
+                                    integration/ test_workflows_api.py,
+                                    test_workflows_simulated.py
+                    docs/images/    workflows.png, workflow-run.png, analytics.png
+FILES MODIFIED:   46 files: configuration (workflows.* settings and their block in
+                  settings.yaml), permissions (workflows:manage for analysts and
+                  administrators), feature registry (Phase 12; workflow builder and
+                  analytics partial), API app, main command, worker (runs workflow
+                  stages beside the collector and the scheduler), models package;
+                  frontend contract, types, router, navigation (22 sections), styles
+                  and fixtures; the browser journeys and run-e2e.sh; the system,
+                  registry, administration and command-line tests; version 0.12.0
+                  across the Python package, web interface and desktop shell; README,
+                  CHANGELOG, ARCHITECTURE (ADR-059 to ADR-062), DATABASE_SCHEMA,
+                  SECURITY, PRIVACY, RISK_REGISTER (S-25, S-26), ROADMAP,
+                  FEATURE_INVENTORY, UI_NAVIGATION, API_REFERENCE and the user and
+                  administrator guides.
+FEATURES IMPLEMENTED:
+                  Workflows: saved pipelines of five fixed stage types (collect,
+                  extract related entities, filter, set up watches, write a note),
+                  validated when saved; every change is a new immutable version and a
+                  run keeps the version it started with. A run belongs to an
+                  investigation and acts as the user who started it, whose permissions
+                  and rights on the case are checked again by every stage. The worker
+                  leases runs and advances them stage by stage, recording each
+                  attempt's input, progress, output and error; failures that may pass
+                  are retried after a growing wait, continuing from the recorded
+                  progress so nothing is collected, watched or written twice; retry by
+                  hand and cancellation. Simulated evidence is counted and named in the
+                  run and its note. Analytics: lookups, failures, durations and
+                  evidence per day and provider; evidence by entity type and kind;
+                  investigations, alerts and runs by status; entities shared between
+                  investigations; a case graph's components, density, degree and
+                  betweenness centrality, all limited to what the reader may see. API
+                  (/workflows, /analytics), command line (omniosint workflow,
+                  omniosint analytics) and the Workflows (list, builder with a
+                  pipeline diagram, versions, run page) and Analytics sections.
+TESTS EXECUTED:   Backend:  ruff, ruff format, mypy --strict, pytest (unit, PostgreSQL
+                            integration, security, process lifecycle) with coverage,
+                            pip-audit (runtime and development locks)
+                  Workflows: runs end to end through the worker with the simulated
+                            provider; two runners leasing the same runs at once; a
+                            stage failing and resuming from its recorded progress;
+                            permission loss between stages; cancellation
+                  Frontend: eslint, tsc, vitest, production build, npm audit (web interface
+                            and desktop shell)
+                  Browser:  Playwright, 26 journeys (25 from Phases 1 to 11, 1 new: a
+                            workflow built, saved and run by the worker, then counted by
+                            analytics), offline, against a freshly started instance with
+                            its worker
+                  Desktop:  cargo test on Linux and Windows in CI; the CI desktop job builds
+                            the 0.12.0 installer
+                  Windows:  the CI windows job on Windows Server 2025 (install, start, health,
+                            stop, backup, restore, doctor, pytest, uninstall)
+TEST RESULTS:     Backend   853 passed, 21 skipped (19 opt-in live tests, 1 Windows-only
+                            DPAPI test, 1 Tesseract test where Tesseract is not
+                            installed), 84% coverage of lines and branches including
+                            subprocesses; lint and types clean; no known vulnerabilities
+                            apart from CVE-2026-137940 in Pillow (exempted since Phase 9)
+                  Frontend  100 passed; lint and types clean; 0 vulnerabilities
+                  Browser   26 passed
+                  Windows   849 passed, 25 skipped (opt-in live tests, Redis not
+                            configured, POSIX-only checks, Tesseract); doctor 14 ok / 0
+                            warnings / 0 failures
+                  CI        all five jobs passed on the code this report describes (this
+                            commit changes only the changelog)
+                            (https://github.com/meubaidkaleem-glitch/OmniOsint/actions/runs/51921364050)
+KNOWN LIMITATIONS:
+                  * Workflows offer five fixed stage types, run in order, with no
+                    branching, loops, schedules or user-written code. A collect stage
+                    runs passive capabilities only; steps that need approval are left
+                    out, as in monitoring.
+                  * Analytics are computed on request from the database, not stored;
+                    betweenness centrality is exact and computed only for graphs of up
+                    to 1,500 entities. There are no forecasts or anomaly scores.
+                  * React Flow and Recharts were not adopted (ADR-062): the diagram is
+                    a read-only drawing of the stage list, not a free canvas.
+                  * Items moved to Phase 12 by earlier phases and not built are listed
+                    for after the first release (SNMPv3, ARP, traceroute, packet
+                    capture, Zeek, Azure ranges, SEC EDGAR, package registry metadata,
+                    secret detection, the digital intelligence twin).
+                  * Backups are not encrypted (Phase 13). Windows is verified on Windows
+                    Server 2025 in CI, not on a Windows 10 or 11 desktop. The project has
+                    no licence yet (owner decision).
+SECURITY CONSIDERATIONS:
+                  A workflow run never has more rights than the person who started it:
+                  permissions and case rights are checked again at every stage, and a
+                  run stops if they are lost. Saving workflows needs the new
+                  workflows:manage permission. Stages are fixed types with validated
+                  parameters, not code. Retries resume from recorded progress, so a
+                  retry repeats no collection, watch or note. Analytics count only what
+                  the reader may see. Details in SECURITY.md, PRIVACY.md and
+                  RISK_REGISTER (S-25, S-26).
+NEXT PHASE:       13 - Reporting, audit and backup: reports in HTML, PDF, JSON, CSV and
+                  STIX 2.1 with evidence references, audit trail views and export,
+                  encrypted backups and retention.
+```
+
 ## [0.11.0] - Unreleased - Phase 11: historical intelligence and monitoring
 
 ### Added
