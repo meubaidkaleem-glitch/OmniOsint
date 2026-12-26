@@ -1,4 +1,4 @@
-"""Passphrase encryption of backup archives (Phase 13, ADR-063).
+"""Passphrase encryption of backup archives (Phase 13, ADR-066).
 
 An encrypted backup is the ordinary zip archive sealed in a container:
 

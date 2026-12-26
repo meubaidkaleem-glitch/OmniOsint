@@ -362,6 +362,18 @@ refinements; audit trail views; encrypted backup and restore; retention.
 **Acceptance.** Reports include evidence references; permissions are enforced;
 backups restore; audit events are available.
 
+| # | Criterion | How it is verified |
+|---|---|---|
+| 1 | Reports include evidence references | Five report types (case summary, findings, evidence register, entities, collection log) in HTML, PDF, JSON, CSV and STIX 2.1 (no STIX for the collection log) are built from one document in which every evidence record has a reference (E1, E2, …) with its identifier and content hash, and every finding lists the references it cites (ADR-063; `tests/integration/test_reports_api.py::test_every_type_and_format_cites_evidence_and_matches_its_hash`: 24 reports from a collected case, each file's SHA-256 matching the stored one, references resolving in JSON, anchors in HTML, the register in the PDF read back with pypdf, the CSV's columns, the STIX bundle's observed-data and notes; `tests/unit/test_reporting.py`). Supported findings are kept apart from candidates, simulated evidence is counted and labelled, credentials are masked unless masking is turned off (`test_redaction_is_on_by_default`) |
+| 2 | Permissions are enforced | A report shows only what its reader may see and needs `cases:read` and read access to the case; someone outside the case gets "not found" for the case, its reports and their files; deleting needs the right to change the case or having generated it (`test_access_follows_the_case_and_everything_is_audited`). Reports are stored encrypted in their own object store and every generation, download and deletion is audited with the file's SHA-256 |
+| 3 | Backups restore | Backups now include the reports (format 3) and can be sealed with a passphrase: scrypt and AES-256-GCM in 1 MiB chunks bound to an authenticated header, so a wrong passphrase, an altered byte, a reordered or missing chunk and a file cut short all fail before anything is written (ADR-066; `tests/unit/test_backup_encryption.py`). An encrypted backup is made, verified, listed and restored with its reports and raw responses re-encrypted under the installation's keys, the safety backup sealed with the same passphrase (`tests/integration/test_backup.py::test_encrypted_backup_round_trip_with_reports`); format 1 and 2 archives still restore. The Windows CI job runs backup and restore |
+| 4 | Audit events are available | The audit log filters by category, action, outcome, actor (literal text), target and investigation, and exports the matching events as CSV with formula cells neutralised; the export is itself audited with its SHA-256 (`tests/integration/test_admin_api.py::test_audit_trail_filters_by_actor_and_target_and_exports_csv`, `frontend/src/pages/reports/reports.test.tsx`). Audit and report retention are configurable and off by default; a purge is itself audited and audit rows still cannot be updated (`test_retention_purges_old_reports_and_audit_events`) |
+| — | Graph exports, multi-user | Graph exports (JSON, GraphML, CSV) exist since Phase 7; case membership and roles since Phase 3. The browser journey generates a report in an investigation, checks the downloaded file against its SHA-256 and finds the generation and download in the audit log and its CSV export |
+
+**Status.** Every criterion is met. Report layouts are fixed in code (no
+template editor); the PDF uses the standard PDF fonts. Details in the Phase 13
+report in [CHANGELOG](../CHANGELOG.md).
+
 ## Phase 14 — Hardening and release
 
 **Perform.** Regression, security review, performance, dependency audit, Windows

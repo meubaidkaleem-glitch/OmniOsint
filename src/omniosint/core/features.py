@@ -110,8 +110,8 @@ FEATURES: tuple[Feature, ...] = (
             "Findings citing evidence, notes, activity log, timeline, entities and results",
         ),
         limitations=(
-            "The reports tab arrives with reporting (Phase 13). Results have table, card and "
-            "graph views; map views arrive in Phase 9."
+            "Reports are fixed types generated from the Reports tab (Phase 13). Results have "
+            "table, card and graph views; locations are mapped in the Geospatial section."
         ),
     ),
     Feature(
@@ -229,9 +229,9 @@ FEATURES: tuple[Feature, ...] = (
         ),
         limitations=(
             "OTX is verified against the live service; the six keyed services were built from "
-            "their documentation and are not yet verified live. MITRE ATT&CK mapping and STIX "
-            "export arrive with reporting (Phase 13); MISP, OpenCTI and Spamhaus with later "
-            "phases."
+            "their documentation and are not yet verified live. Observations and findings are "
+            "exported as STIX 2.1 through Reports (Phase 13); MITRE ATT&CK mapping, MISP, "
+            "OpenCTI and Spamhaus are not built (after the first release)."
         ),
     ),
     Feature(
@@ -432,7 +432,7 @@ FEATURES: tuple[Feature, ...] = (
             "Verification is deterministic code: it checks that every finding cites evidence "
             "the session retrieved, not that the evidence means what the finding says. An "
             "analyst reviews each promoted finding. Models can be wrong or decline a step; the "
-            "transcript shows what they said. Reports for export are in Phase 13."
+            "transcript shows what they said. Promoted findings appear in the case's reports."
         ),
     ),
     Feature(

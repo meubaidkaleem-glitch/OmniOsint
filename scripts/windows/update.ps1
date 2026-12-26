@@ -38,7 +38,10 @@ try {
 
     if (-not $SkipBackup) {
         Write-Step 'Backing up the database'
-        $backup = Get-OmniOutput @('backup', 'create', '--label', 'pre-update')
+        $backupArgs = @('backup', 'create', '--label', 'pre-update')
+        # Sealed with the passphrase when one is set for scheduled use (never stored).
+        if ($env:OMNIOSINT_BACKUP_PASSPHRASE) { $backupArgs += '--encrypt' }
+        $backup = Get-OmniOutput $backupArgs
         Write-Host ($backup.Output -replace '(?m)^', '    ')
         if ($backup.ExitCode -ne 0) {
             Write-Caution 'The backup could not be made.'

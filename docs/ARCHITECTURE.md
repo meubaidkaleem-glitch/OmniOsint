@@ -166,7 +166,7 @@ which preserves the separation and makes imports unambiguous (ADR-001).
 | `cli/` | `src/omniosint/cli` |
 | `frontend/`, `apps/web` | `frontend/` |
 | `desktop/`, `apps/desktop` | `desktop/` |
-| `reports/templates` | `src/omniosint/reporting/templates` (Phase 13) |
+| `reports/templates` | `src/omniosint/reporting` (report types in code, ADR-063) |
 
 Packages for later phases are created when their first real code lands, not as
 empty placeholders.
@@ -320,9 +320,9 @@ frontend/src/
 * **Navigation is data.** The 20 sections of the brief, and Workflows and
   Analytics added in Phase 12 (ADR-062), are one specification
   (`lib/navigation.ts`); availability comes from the backend feature registry
-  (`GET /api/v1/system/features`). A section that is not built renders a
-  "Planned — not yet implemented" page naming its phase. No control exists
-  that does nothing.
+  (`GET /api/v1/system/features`). Since Phase 13 every section has its own
+  page; the sidebar still marks a section the registry reports as planned. No
+  control exists that does nothing.
 * **Dashboard numbers are database records.** A metric whose module does not
   exist yet is shown as unavailable, not as zero.
 
@@ -498,6 +498,41 @@ capability file. Monitoring runs in the backend's worker (Phase 11), so it does 
   evidence, alerts and runs in the investigations the reader may see, by day
   and by category; a case graph's structure computed from the same graph the
   graph view draws.
+
+## 9c. Reports, audit and backups (Phase 13)
+
+```
+ API / CLI: POST /reports {case, type, format, tlp, redact, ...}
+        │  open_case(read) ─► export_case(visibility, no raw) ─► build_document
+        │                                   (E-refs, sections, notices, masking)
+        v
+   render: html | pdf (in-house) | json | csv (neutralised) | stix 2.1 bundle
+        │
+   report store (AES-256-GCM, by SHA-256) + reports row + audit "report.generated"
+        │
+   download ─► audit "report.downloaded" + X-Content-SHA256 ; delete ─► audit
+
+ backup create [--encrypt] ─► zip (dump, settings, objects/, reports/, manifest)
+        └─ with a passphrase: zip in a private temp folder ─► verify ─► seal
+           (scrypt key, 1 MiB AES-GCM chunks, header as associated data) ─► .zip.enc
+ housekeeping ─► reports past reports.retention_days ; audit past audit.retention_days
+```
+
+* **One document, five renderings** (ADR-063). A report type selects sections
+  of a case export the reader is allowed to see; the document gives each
+  evidence record a reference and each finding the references it cites. HTML,
+  PDF, JSON, CSV and STIX are renderings of that document, so they cannot
+  disagree. The HTML is self-contained with a policy that forbids scripts; the
+  PDF is written by a small in-house writer (ADR-064); STIX describes
+  observations and findings, never indicators (ADR-065).
+* **Reports are stored like raw responses**: encrypted, content-addressed, in
+  their own object store (`storage/reports`), with a row per report recording
+  its parameters, counts and hash. Access follows the case.
+* **The audit trail** gains filters by actor, target and investigation and a
+  CSV export that is itself audited.
+* **Backups** include the reports and can be sealed with a passphrase
+  (ADR-066). Retention of reports and audit events is configurable, off by
+  default, and every purge is audited (ADR-067).
 
 ## 10. Security architecture
 
@@ -819,7 +854,7 @@ header and recorded in the audit event. Raw responses are left out unless asked
 for, and then included only masked.
 *Alternatives.* Report formats (PDF, HTML) now.
 *Reason.* A machine-readable, verifiable export is useful immediately and is
-the input the Phase 13 report builder needs; masking by default follows the
+the input the Phase 13 reports are built from; masking by default follows the
 rule that sensitive information is redacted unless a permitted user asks.
 
 ### ADR-026 Profiles are computed from evidence on request
@@ -1331,6 +1366,80 @@ planned in Phase 0.
 *Reason.* A pipeline that runs in order is a column, not a free-form graph, and
 the analytics need two chart forms. Two libraries and their dependencies would
 add more to audit than the code they replace.
+
+### ADR-063 Report types are code; one document, five renderings
+*Decision.* Five report types (case summary, findings, evidence register,
+entities, collection log) are defined in code. Each builds one document from
+the case export the reader may see: sections of paragraphs, notices, facts,
+tables and evidence references, plus the evidence register and findings with
+their references. HTML, PDF, JSON, CSV and STIX are written from that
+document. Values that look like credentials are masked by default; raw
+provider responses are never included, only their hashes; supported findings
+are kept apart from candidates and rejected findings are left out unless
+asked for.
+*Alternatives.* User-editable templates (Jinja2 or similar); one renderer per
+format working from the database.
+*Reason.* "Reports include evidence references": building the references once
+means every format cites the same evidence the same way. Templates written by
+users would be code running over case data and could drop the references or
+the simulated labels; they can come later if needed.
+
+### ADR-064 An in-house PDF writer with the standard fonts
+*Decision.* PDFs are written by `reporting/pdf_writer.py`: PDF 1.4, A4,
+Helvetica, Helvetica-Bold and Courier with WinAnsi encoding and their AFM
+widths, wrapped text, tables with repeated headers, the TLP label at the top
+and bottom of every page and "page N of M". Characters outside Windows-1252
+are drawn as ? and the first page says so.
+*Alternatives.* ReportLab, WeasyPrint (needs Pango and Cairo on Windows),
+headless Chromium printing.
+*Reason.* The layout is simple and fixed, and about 400 lines avoid a large
+dependency, native libraries on Windows or a browser process. The cost is
+scripts beyond Western European; the HTML and JSON forms keep every character.
+
+### ADR-065 STIX output describes observations and findings, never indicators
+*Decision.* The STIX 2.1 bundle has a producer identity, the TLP marking
+definition, cyber observables with deterministic identifiers (UUIDv5 in the
+STIX namespace) for domains, addresses, e-mail addresses, URLs, autonomous
+systems, single-hash files and user accounts, an observed-data object per
+evidence record (with its source, times, hash and a simulated flag), a
+vulnerability object per CVE, a note per finding citing its observed data, and
+a grouping (context "unspecified") holding everything.
+*Alternatives.* Indicator objects with patterns; reports with
+`report_types`.
+*Reason.* An indicator says "this is malicious"; OmniOSINT's evidence says
+"this was observed". Mapping findings to notes keeps their status and wording
+without turning a candidate into a detection rule. The bundle was checked
+against the stix2 library (identifiers, markings, required properties).
+
+### ADR-066 Backups sealed with a passphrase
+*Decision.* `backup create --encrypt` writes the archive to a private
+temporary folder, verifies it, and seals it: a key from the passphrase with
+scrypt (N=2^17, r=8, p=1, random salt), the archive in 1 MiB chunks each
+encrypted with AES-256-GCM under a nonce of a random prefix, the chunk number
+and a last-chunk flag, with the JSON header (parameters and a non-secret
+summary) as associated data. Verify and restore decrypt to a private temporary
+folder that is removed afterwards. The passphrase comes from a prompt or
+`OMNIOSINT_BACKUP_PASSPHRASE` and is never stored. Reports are included in
+backups and re-encrypted under the restoring installation's key, like raw
+responses.
+*Alternatives.* A key from the secret store (lost with the machine); zip
+encryption (ZipCrypto is broken, AES zip needs a non-standard library); age or
+GPG (an external tool to install).
+*Reason.* A backup is most needed when the machine is gone, so its key cannot
+live on the machine. Chunking keeps memory flat for large dumps; numbering and
+flagging the last chunk detects reordering and truncation, which a single GCM
+stream per chunk would not.
+
+### ADR-067 Retention is off by default; purges are audited
+*Decision.* `reports.retention_days` and `audit.retention_days` (at least 30)
+are unset by default, so nothing is deleted. When set, housekeeping deletes
+older reports (and their files at once) and older audit events, inside a
+transaction that opts in to the audit table's delete guard, and records the
+purge as a new audit event. Files no report refers to are removed after an
+hour.
+*Alternatives.* A default retention period.
+*Reason.* Deleting records is a data-handling decision for the owner, and the
+audit trail is evidence of what happened; the purge itself must stay visible.
 
 ## 16. Runtime dependencies
 

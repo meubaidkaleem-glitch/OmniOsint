@@ -220,13 +220,6 @@ describe("investigation workspace", () => {
     expect(screen.getByRole("button", { name: "Reopen" })).toBeInTheDocument();
   });
 
-  it("marks the reports tab as planned", async () => {
-    mockApi({ ...shellHandlers(), ...CASE_HANDLERS });
-    renderApp(`/investigations/${CASE_ID}/reports`);
-    expect(await screen.findByText(/Reports: Planned/)).toBeInTheDocument();
-    expect(screen.getByText(/Delivered in Phase 13/)).toBeInTheDocument();
-  });
-
   it("lists results and filters them", async () => {
     const { calls } = mockApi({
       ...shellHandlers(),

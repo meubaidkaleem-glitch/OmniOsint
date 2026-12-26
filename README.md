@@ -84,6 +84,12 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 * **Analytics**: counts over what you may see (lookups and failures per day
   and provider, evidence, alerts, runs), entities in more than one
   investigation, and a case graph's structure and centrality.
+* **Reports**: a case summary, the findings, the evidence register, the
+  entities or the collection log, in HTML, PDF, JSON, CSV or STIX 2.1, each
+  statement citing its evidence by reference and hash, supported findings kept
+  apart from candidates, simulated evidence labelled, credentials masked by
+  default and a TLP marking on every page; stored encrypted, and every
+  generation and download audited.
 * **AI Investigation Center**: a language model reads an investigation,
   proposes a plan that runs only once you approve it, works with OmniOSINT's
   own permission-checked tools (collection waits for your decision), and
@@ -152,9 +158,10 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   anywhere. A catalogue of 92 data sources and tools with their access terms
   and planned phase.
 * **Operations**: `omniosint` command line (including `classify`,
-  `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases`, `sbom import`, `graph`, `topology`, `ai`, `monitoring`, `history`, `workflow` and `analytics`), health checks and `doctor`
-  diagnostics, backup and atomic restore including raw responses, protected
-  secret storage (DPAPI on Windows).
+  `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases`, `sbom import`, `graph`, `topology`, `ai`, `monitoring`, `history`, `workflow`, `analytics` and `report`), health checks and `doctor`
+  diagnostics, backup and atomic restore including raw responses and reports,
+  optionally sealed with a passphrase, an audit log with filters and CSV
+  export, configurable retention, protected secret storage (DPAPI on Windows).
 * **Interface**: twenty-two-section navigation, Ctrl+K command palette (type an
   indicator to search for it), dark and light themes.
 * **Desktop shell** (Tauri) that starts, watches and stops the service.

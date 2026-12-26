@@ -38,7 +38,7 @@ the OmniOSINT user's own operating-system session.
 | A user reads an investigation they are not part of | A role in each case (owner, editor, viewer) on top of the global permissions. A case the caller cannot read answers "not found". Requests, jobs, evidence and entities that belong to a case are hidden from non-members on every global endpoint (collection history, jobs, evidence, entities, dashboard figures), and a cached result is never reused across cases, so a "cached" step cannot reveal another case's lookups | Implemented |
 | Collection history or verification rewritten afterwards | Evidence collected for a case cannot be detached; analyst reviews are append-only (database trigger), each with its reviewer and rationale; completed and archived cases are read-only | Implemented |
 | A case export leaks credentials, or a CSV export runs formulas | Exports leave raw responses out unless asked, and then include them only masked; every export is audited with the SHA-256 of the exact bytes sent. CSV cells that a spreadsheet would read as a formula are prefixed so they stay text | Implemented |
-| Tampering with the audit trail | A database trigger blocks updates and unplanned deletes | Implemented |
+| Tampering with the audit trail | A database trigger blocks updates and unplanned deletes; only the retention job, off by default, may delete old events, and it records each purge as a new event | Implemented |
 | Secrets read from disk | AES-256-GCM with a master key protected by Windows DPAPI (user scope) | Implemented |
 | Script injection in the interface | React escaping; strict Content Security Policy with no inline scripts and no third-party origins; `nosniff`; framing denied | Implemented |
 | Information leakage in errors and logs | Generic error messages with a request id; stack traces stay in logs; log redaction for credentials | Implemented |
@@ -77,7 +77,10 @@ the OmniOSINT user's own operating-system session.
 | Hostile feeds | Fetched through the guarded client (public addresses only, size cap); parsed with `defusedxml` with DTDs forbidden, so entity expansion and external entities are refused; linked pages never fetched | Implemented |
 | Workflows acting beyond a user's rights | Five fixed stage types and no scripts; a run acts as the user who started it, with `collection:run` and edit rights on the case checked when it starts and by each stage (collection, watches and notes use the same services as the API); collection is passive with approval-needing steps left out; saving needs `workflows:manage`; runs are visible only to readers of the case | Implemented |
 | Repeated side effects on retry | Each stage records submitted requests, created watches and the written note before awaiting them, and a new attempt continues from that record; runs are leased so two workers never advance one run | Implemented |
-| Encrypted backups | Passphrase encryption | Planned, Phase 13 |
+| A backup read by whoever finds the file | `backup create --encrypt`: a key derived from the passphrase with scrypt (N=2^17), the archive in 1 MiB AES-256-GCM chunks numbered and bound to an authenticated header, so a wrong passphrase, altered bytes, reordered chunks and truncation are all detected before anything is restored; the plain archive exists only in a private temporary folder; the passphrase is never stored (ADR-066) | Implemented (opt-in) |
+| A report leaking what its reader may not see, or credentials | A report is built from the case export the reader may see; outsiders get "not found"; credential-like values are masked unless masking is turned off (recorded in the report's parameters and the audit log); raw responses are never included; reports are stored encrypted and every generation, download and deletion is audited with the SHA-256 (ADR-063) | Implemented |
+| A report that runs code when opened | HTML reports are self-contained, every value escaped, with a policy forbidding scripts and remote content (`default-src 'none'`) in the file and, on download, in the response (with `sandbox` and `nosniff`); CSV cells a spreadsheet would read as formulas are prefixed; the PDF contains text and lines only, no scripts, forms or links | Implemented |
+| A candidate or simulated finding exported as fact | Reports keep supported findings apart from candidates and leave rejected ones out unless asked; simulated evidence is counted and labelled on the first page and against each record; STIX output contains no indicator objects (ADR-065) | Implemented |
 
 ## Authentication and sessions
 
@@ -196,10 +199,16 @@ platforms are queried only through their official APIs (ADR-049).
   project. A model can still write a misleading summary from evidence it was
   shown; the verification checks citations, not meaning.
 
-* Backups are not encrypted (Phase 13), and they contain the raw provider
-  responses in readable form (the key that protects them on disk cannot leave
-  the secret store). Keep backups on an encrypted volume, or leave the raw
-  responses out with `omniosint backup create --no-raw-responses`.
+* Backups are encrypted only with `--encrypt`. Without it they contain
+  password hashes, case data, reports and the raw provider responses in
+  readable form (the key that protects these on disk cannot leave the secret
+  store). A forgotten passphrase cannot be recovered. The passphrase's
+  strength is the backup's strength: OmniOSINT asks for at least 12
+  characters and does not judge it further. `update.bat`'s pre-update backup
+  is sealed only when `OMNIOSINT_BACKUP_PASSPHRASE` is set.
+* Masking in reports, like masking of raw responses, is by field name and by a
+  few recognisable patterns (`token=`, `password=` and similar). A credential
+  in free text in an unexpected form is not recognised.
 * A restore removes stored raw responses that the restored database does not
   refer to, so none escapes its retention period. The automatic pre-restore
   backup keeps them.

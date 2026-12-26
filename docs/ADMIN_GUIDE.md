@@ -22,8 +22,9 @@ endpoint.
 Both processes write a heartbeat to the database; the system status page shows
 whether the worker is alive. The worker runs collection jobs, and its
 housekeeping removes expired sessions (kept for
-`worker.session_retention_days` after they end, 7 by default) and raw provider
-responses past their retention period.
+`worker.session_retention_days` after they end, 7 by default), raw provider
+responses past their retention period, and, when a retention period is set,
+old reports and audit events (see Reports and the audit trail).
 
 **Collection needs the worker.** The API only plans and queues; if the worker
 is not running, jobs stay queued. A job whose worker disappears (crash, power
@@ -293,6 +294,23 @@ runs once by hand; `omniosint workflow save FILE --as USER` saves a definition
 from a JSON file (`{"name", "description", "definition": {"stages": [...]}}`,
 the same shape as `GET /api/v1/workflows/stages` shows in its example).
 
+## Reports
+
+Reports are generated on request by the API process and stored encrypted in
+`storage/reports` of the data folder, under the same protected key as raw
+responses. Settings are under `reports` in `config/settings.yaml`:
+
+* `organisation` (unset): a name printed on every report.
+* `retention_days` (unset: kept until deleted): reports generated longer ago
+  are deleted by the worker's housekeeping, with their files; the deletion is
+  audited as `report.purged`.
+
+Generating needs `cases:read` and read access to the case; a report shows only
+what its generator may see. Deleting needs edit rights on the case or having
+generated it. Generation, every download and every deletion are audited with
+the file's SHA-256. `omniosint report generate --case CASE --as USER --type T
+--format F` generates one from the command line as that user.
+
 ## Investigations
 
 * **Who sees what.** Users see the investigations they are members of. Members
@@ -342,6 +360,18 @@ tokens or secrets.
 A restore replaces the audit trail with the one in the backup (see
 [INSTALLATION.md](INSTALLATION.md#backup-and-restore)).
 
+Since Phase 13 the audit log page filters by actor, target and investigation,
+and **Export CSV** downloads every matching entry (at most 50,000), with cells a
+spreadsheet would run as formulas prefixed by an apostrophe; the export is
+itself audited with its SHA-256 and filters
+(`GET /api/v1/admin/audit-events/export`).
+
+**Retention.** `audit.retention_days` is unset by default, so the trail is kept
+in full. Set it (at least 30) and the worker's housekeeping deletes older
+events, the only code allowed past the append-only guard, and records the
+purge as an `audit.purged` event. Updates stay impossible. Deleting audit
+history is a decision for whoever answers for the installation's records.
+
 ## Configuration reference
 
 All settings with their defaults are in `config/settings.yaml` and
@@ -377,6 +407,8 @@ secrets masked. Notable ones:
 | `monitoring.webhook.url` / `monitoring.email.smtp_host` | unset | Notification channels; secrets `monitoring.webhook_secret` and `monitoring.smtp_password` |
 | `workflows.tick_seconds` / `workflows.max_concurrent_runs` | 5 / 4 | How often the worker advances workflow runs, and how many per pass |
 | `workflows.max_attempts` / `workflows.retry_base_seconds` | 3 / 30 | Attempts per stage for errors that may pass, and the first wait (doubling) |
+| `reports.organisation` / `reports.retention_days` | unset / unset (kept) | Name printed on reports; days after which reports are deleted (1 to 36500) |
+| `audit.retention_days` | unset (kept) | Days after which audit events are deleted (30 to 36500); the purge is audited |
 | `geo.nominatim_url` / `geo.reverse_zoom` | public Nominatim / 14 | Place names; point it at your own Nominatim instance for more than occasional use |
 
 ### Exposing the interface to other machines
@@ -393,8 +425,10 @@ this configuration.
   applies migrations and refreshes built-in roles and permissions. Run it after
   every update (`update.bat` does).
 * Regular backups: schedule `backup.bat` (Windows Task Scheduler) or
-  `omniosint backup create` (cron). Archives are not encrypted, and they
-  include the raw provider responses in readable form; add
+  `omniosint backup create` (cron). Add `--encrypt` and set
+  `OMNIOSINT_BACKUP_PASSPHRASE` for the scheduled task to seal them with a
+  passphrase (kept by you, never by OmniOSINT); unencrypted archives include
+  password hashes and the raw provider responses in readable form. Add
   `--no-raw-responses` to leave those out. A restore writes the raw responses
   back encrypted under the local key and removes stored ones the restored
   database does not refer to.

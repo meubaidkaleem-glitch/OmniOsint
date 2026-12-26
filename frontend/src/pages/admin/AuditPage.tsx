@@ -1,10 +1,12 @@
+import { Download } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 
 import { useCan } from "@/app/context";
+import { downloadFile } from "@/api/client";
 import { useAuditEvents } from "@/api/queries";
 import type { AuditEventOut } from "@/api/types";
 import { Button } from "@/components/ui/button";
-import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { EmptyState, ErrorState, FormError } from "@/components/ui/feedback";
 import { Input, Select } from "@/components/ui/form";
 import { Dialog } from "@/components/ui/overlay";
 import { Badge, DefinitionList, Panel, Skeleton } from "@/components/ui/surface";
@@ -13,6 +15,7 @@ import { formatDateTime } from "@/lib/format";
 import { NoAccessPage } from "@/pages/MiscPages";
 
 const CATEGORIES = ["auth", "authz", "user", "backup", "system"];
+const TARGETS = ["investigation", "evidence", "finding", "report", "user", "workflow_run", "watch", "backup"];
 
 function OutcomeBadge({ outcome }: { outcome: string }) {
   return (
@@ -25,9 +28,15 @@ export function AuditPage() {
   const [category, setCategory] = useState("");
   const [outcome, setOutcome] = useState("");
   const [action, setAction] = useState("");
+  const [actor, setActor] = useState("");
+  const [targetType, setTargetType] = useState("");
   const deferredAction = useDeferredValue(action.trim());
-  const events = useAuditEvents({ category, outcome, action: deferredAction });
+  const deferredActor = useDeferredValue(actor.trim());
+  const filters = { category, outcome, action: deferredAction, actor: deferredActor, target_type: targetType };
+  const events = useAuditEvents(filters);
   const [selected, setSelected] = useState<AuditEventOut | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<unknown>(null);
 
   if (!can("audit:read")) return <NoAccessPage permission="audit:read" />;
   const rows = events.data?.pages.flatMap((page) => page.items) ?? [];
@@ -36,34 +45,68 @@ export function AuditPage() {
     <>
       <Panel
         title="Audit log"
-        description="Security-relevant actions, newest first. Entries cannot be changed or removed."
+        description="Security-relevant actions, newest first. Entries cannot be changed; only the retention period, if one is configured, removes them."
         bodyClassName="p-0"
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Select aria-label="Category" className="h-8 w-44" value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">All categories</option>
-              {CATEGORIES.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </Select>
-            <Select aria-label="Outcome" className="h-8 w-40" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
-              <option value="">Any outcome</option>
-              <option value="success">Success</option>
-              <option value="failure">Failure</option>
-              <option value="denied">Denied</option>
-            </Select>
-            <Input
-              aria-label="Exact action"
-              placeholder="Exact action, e.g. auth.login.failure"
-              className="h-8 w-64 font-mono text-xs"
-              value={action}
-              onChange={(e) => setAction(e.target.value)}
-            />
-          </div>
-        }
       >
+        <div className="flex flex-wrap items-center gap-2 border-b border-line p-3" role="search" aria-label="Audit filters">
+          <Select aria-label="Category" className="h-8 w-44" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">All categories</option>
+            {CATEGORIES.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </Select>
+          <Select aria-label="Outcome" className="h-8 w-40" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
+            <option value="">Any outcome</option>
+            <option value="success">Success</option>
+            <option value="failure">Failure</option>
+            <option value="denied">Denied</option>
+          </Select>
+          <Select aria-label="Target" className="h-8 w-40" value={targetType} onChange={(e) => setTargetType(e.target.value)}>
+            <option value="">Any target</option>
+            {TARGETS.map((item) => (
+              <option key={item} value={item}>
+                {item.replace("_", " ")}
+              </option>
+            ))}
+          </Select>
+          <Input
+            aria-label="Actor"
+            placeholder="Actor name contains"
+            className="h-8 w-44"
+            value={actor}
+            onChange={(e) => setActor(e.target.value)}
+          />
+          <Input
+            aria-label="Exact action"
+            placeholder="Exact action, e.g. auth.login.failure"
+            className="h-8 w-64 font-mono text-xs"
+            value={action}
+            onChange={(e) => setAction(e.target.value)}
+          />
+          <Button
+            size="sm"
+            className="ml-auto"
+            icon={<Download className="size-4" aria-hidden />}
+            loading={exporting}
+            title="Every matching entry, at most 50,000, as CSV. The export is itself audited."
+            onClick={() => {
+              setExporting(true);
+              setExportError(null);
+              downloadFile("/admin/audit-events/export", filters, "omniosint-audit.csv")
+                .catch(setExportError)
+                .finally(() => setExporting(false));
+            }}
+          >
+            Export CSV
+          </Button>
+        </div>
+        {exportError ? (
+          <div className="p-4">
+            <FormError error={exportError} />
+          </div>
+        ) : null}
         {events.isPending ? (
           <div className="space-y-2 p-4">
             {Array.from({ length: 6 }, (_, index) => (
@@ -98,7 +141,7 @@ export function AuditPage() {
                   </TD>
                   <TD className="text-fg-muted">{event.actor_label}</TD>
                   <TD className="text-xs text-fg-subtle">
-                    {event.target_type ? `${event.target_type}` : "—"}
+                    {event.target_type ? event.target_type.replace("_", " ") : "—"}
                   </TD>
                   <TD className="font-mono text-xs text-fg-subtle">{event.ip_address ?? "—"}</TD>
                 </TR>

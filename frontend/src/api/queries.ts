@@ -298,6 +298,9 @@ export interface AuditFilters {
   category?: string;
   outcome?: string;
   action?: string;
+  actor?: string;
+  target_type?: string;
+  investigation_id?: string;
 }
 
 export function useAuditEvents(filters: AuditFilters) {

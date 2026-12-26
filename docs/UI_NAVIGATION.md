@@ -188,6 +188,18 @@ while the scheduler works.
 A run can start only from a saved version: with unsaved changes the start form
 says so. The run page refreshes itself while the worker is busy.
 
+### Reports and the audit log (Phase 13)
+
+| Page | Route | Permission |
+|---|---|---|
+| Generate a report (investigation, type, format, TLP marking, masking, evidence details, rejected findings, notes) and the reports you may see, with their markings, counts and hashes; download, delete | `/reports` | `cases:read` and read access to the case; deleting needs edit rights on the case or having generated the report |
+| The same for one investigation | `/investigations/:id/reports` | As above |
+| Audit log with filters by category, outcome, target, actor and action, and a CSV export of the matching entries | `/admin/audit` | `audit:read` |
+
+Turning masking off shows a warning before the report is generated, and the
+report's row says "Not masked". Reports citing simulated evidence are marked in
+the list and on every page of the report.
+
 ## States every page handles
 
 | State | Behaviour |
@@ -196,18 +208,13 @@ says so. The run page refreshes itself while the worker is busy.
 | Empty | States plainly that there are no records, with the action that creates one |
 | Error | Message from the API error envelope, the request id, and a retry action |
 | No permission | Explains which permission is missing |
-| Planned | "Planned — not yet implemented", the phase, and the planned capabilities |
 | Backend unreachable | Banner across the shell; retries automatically |
 
-## Planned pages
+## Planned sections
 
-A section whose backend does not exist yet renders one shared page that shows:
-
-* the status line **Planned — not yet implemented**,
-* the phase that delivers it,
-* the capabilities planned for it, taken from the feature registry.
-
-It contains no forms, charts or sample data.
+Since Phase 13 every section has its own page, and the planned-section page
+was removed. The sidebar still marks a section the feature registry reports as
+planned, with the phase that delivers it.
 
 ## Keyboard
 
@@ -238,7 +245,7 @@ case shows a read-only notice and no editing controls.
 | Evidence | `evidence` | Attached evidence and why it is there; each opens with provenance, integrity, raw response, verification, citing findings and notes |
 | Notes | `notes` | Notes about the case and about its indicators, evidence, findings and entities |
 | Tasks | `tasks` | Collection runs for the case with every job, its status and its failure reason |
-| Reports | `reports` | Planned — Phase 13 (the case can already be exported as JSON) |
+| Reports | `reports` | Generate, list, download and delete the case's reports (Phase 13) |
 | Activity | `activity` | The case's audit trail, newest first |
 
 ## Result views

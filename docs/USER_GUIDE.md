@@ -404,7 +404,7 @@ to it.
 | Evidence | The attached evidence and how each piece got there |
 | Notes | Notes about the case and about its evidence, findings, indicators and entities |
 | Tasks | Each collection run with its jobs, their status and any failure reason |
-| Reports | Planned (Phase 13); use **Export** meanwhile |
+| Reports | Generate, download and delete the case's reports (see Reports) |
 | Activity | Everything done in the case, from the audit trail |
 
 ![The Results tab: every observation, with filters and views](images/investigation-results.png)
@@ -569,7 +569,7 @@ scope is ever merged with a public address.
   * **SNMP (read-only)**: a walk of a device's system, interface, address,
     route and LLDP neighbour tables with SNMPv2c. Store the read-only
     community under Integrations; it is sent only to the device and never kept
-    with the results. SNMPv3 arrives in Phase 12.
+    with the results. SNMPv3 is not built yet.
 
   Each job waits for an approval and runs only on the addresses and ports the
   scope covers. Offline mode turns both off.
@@ -870,6 +870,47 @@ you may see. Nothing is estimated or forecast.
   entity with many connections is well documented, not necessarily important.
 * **Entities in more than one investigation**, with links to each.
 
+## Reports
+
+**Reports and Evidence** (`/reports`) and an investigation's **Reports** tab
+turn what an investigation holds into a document you can hand on.
+
+![Reports](images/reports.png)
+
+1. Choose the investigation (in the tab it is the open one), the report and
+   the format:
+
+   | Report | What it holds | Formats |
+   |---|---|---|
+   | Case summary | The investigation, its scope and indicators, supported findings, open candidates, the evidence they cite, method and limitations | HTML, PDF, JSON, CSV, STIX 2.1 |
+   | Findings | Each finding with its status, severity and the evidence it cites | HTML, PDF, JSON, CSV, STIX 2.1 |
+   | Evidence register | Every evidence record: source, times, what it says, hashes, reviews | HTML, PDF, JSON, CSV, STIX 2.1 |
+   | Entities | The entities the evidence is about, with counts and sources | HTML, PDF, JSON, CSV, STIX 2.1 |
+   | Collection log | Every lookup that ran, its provider and outcome | HTML, PDF, JSON, CSV |
+
+2. Choose a **marking** (TLP:CLEAR, GREEN, AMBER or RED), printed at the top
+   and bottom of every page. Leave **Mask credentials** on unless the reader
+   needs the values: keys, tokens and passwords found in evidence then appear
+   as `***`. Turning it off shows a warning and is recorded.
+3. **Generate**. The report is stored encrypted; the page shows its file name
+   and SHA-256, and the list below shows every report you may see.
+
+Every evidence record in a report has a reference (E1, E2, …) with its
+identifier and content hash, and every finding lists the references it cites.
+Supported findings are kept apart from candidates; rejected ones appear only if
+you tick **List rejected findings**. Evidence from the simulated provider is
+counted and labelled: such a report says on its first page that it contains
+test data, not real findings. Raw provider responses are never included, only
+their hashes.
+
+A report shows only what its reader may see. Downloads are checked against the
+stored hash and recorded in the audit log, as are generation and deletion. You
+can delete a report you generated, or any report of a case you can change. The
+PDF uses the standard PDF fonts, so characters outside Western European
+scripts appear as `?` (the PDF says so); the HTML and JSON forms keep them.
+STIX bundles describe what was observed and the findings as notes; they never
+contain indicators of compromise.
+
 ## Integrations
 
 The catalogue of data sources and tools OmniOSINT is designed to use (Shodan,
@@ -903,7 +944,7 @@ What you see depends on your role.
 | Users | `users:read`; changes need `users:manage` | Create, edit, deactivate, delete, reset passwords, clear lockouts |
 | Roles | `roles:read` | The built-in roles and their permissions |
 | Scopes | `scopes:read`; changes need `scopes:manage` | Record, check and revoke scopes for active work |
-| Audit log | `audit:read` | Every security-relevant action; filter and open an entry for its details |
+| Audit log | `audit:read` | Every security-relevant action; filter by category, outcome, target, actor and action, open an entry for its details, and **Export CSV** for every matching entry (the export is itself recorded) |
 | System status | `system:read` | Component checks, version, runtime and data folder |
 
 Built-in roles:
@@ -959,7 +1000,10 @@ omniosint db check | upgrade | current | bootstrap
 omniosint admin create-user | list-users | reset-password | setup-token
 omniosint secrets set | list | delete
 omniosint config show | paths | validate | set | unset
-omniosint backup create [--no-raw-responses] | list | verify | restore
+omniosint report types | generate --case CASE --as USER --type T --format F [--tlp L]
+                 [--no-redact] [--notes] [--rejected] [-o FILE] | list [--case CASE]
+                 | download ID --as USER -o FILE | delete ID --as USER
+omniosint backup create [--no-raw-responses] [--encrypt] | list | verify | restore
 omniosint providers list | test
 omniosint openapi
 ```
@@ -987,5 +1031,9 @@ omniosint openapi
 Commands run as the local operator (recorded in the audit trail as `cli`),
 except `ai start`, whose session runs as the user named with `--as`, with
 that user's permissions.
-Commands for features that are not built (`report`, `reports`,
-`monitoring`) say so and exit with status 2.
+`report generate` also runs as the user named with `--as`, and the report
+shows only what that user may see.
+* `backup create --encrypt` asks for a passphrase twice (or reads
+  `OMNIOSINT_BACKUP_PASSPHRASE`) and writes only the sealed `.zip.enc` file;
+  `verify` and `restore` ask for it when the archive is encrypted. The
+  passphrase is not stored anywhere: without it the backup cannot be opened.

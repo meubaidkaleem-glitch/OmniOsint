@@ -100,6 +100,11 @@ Only what an investigation requires, and only to the provider that serves it:
   entities its extract stages take from the evidence, to the providers its
   collect stages use, exactly as searches would; nothing else leaves the
   computer. Analytics are computed locally from records the reader may see.
+* **Since Phase 13**, reports are generated locally and sent nowhere; a report
+  leaves the computer only when someone downloads it and passes it on. It
+  holds only what its generator may see, masks credentials by default, never
+  includes raw responses and carries the TLP marking chosen. Every generation,
+  download and deletion is recorded with the file's hash.
 * **Cloud AI models** receive case content only when an administrator has turned
   local-only mode off and stored a key, and the case's owner has consented for
   that case after reading the provider's data note (stored with the consent).
@@ -174,11 +179,12 @@ Only what an investigation requires, and only to the provider that serves it:
 | Data | Default |
 |---|---|
 | Expired sessions | Removed 7 days after expiry |
-| Audit trail | Kept; retention configurable from Phase 13 |
+| Audit trail | Kept; `audit.retention_days` (at least 30) deletes older entries, and each purge is recorded |
+| Generated reports | Kept until deleted; `reports.retention_days` deletes older ones and their files |
 | Search history | The newest 200 searches per user; users can clear their own |
 | Raw provider responses | 90 days (`collection.raw_retention_days`), then deleted; the evidence keeps their hash. Kept for as long as a finding cites evidence derived from them |
 | Investigations | Until deleted. A deleted investigation can be restored for 30 days (`cases.deleted_retention_days`); then its members, indicators, attachments, findings, notes, graph snapshots and relationship assertions are purged |
-| Evidence and entities | Kept: evidence is append-only, and the same observation may support several investigations. Erasure by subject arrives in Phase 13 |
+| Evidence and entities | Kept: evidence is append-only, and the same observation may support several investigations. Erasure by subject is not built yet |
 
 Deleting a user deactivates the account and keeps the username reserved, so
 earlier audit entries remain attributable.
@@ -189,7 +195,11 @@ the raw responses behind it (those follow their own retention), collection
 requests (they are kept, unlinked from the case) or audit entries. Erasing
 everything known about one person or identifier, across investigations and
 including evidence, needs an audited purge that the append-only stores allow
-only to the retention job; it arrives with retention policies in Phase 13.
+only to the retention job. It is **not built**: Phase 13 added retention for
+audit entries and reports, not erasure of evidence by subject. Until it is, a
+request to erase one person's data has to be handled by deleting the
+investigations concerned and, for evidence, by an administrator working in the
+database, which the append-only triggers make deliberate.
 
 ## Account data
 
@@ -201,7 +211,8 @@ who did what and when.
 ## Backups
 
 Backups contain the whole database, including password hashes and case data,
-and, unless created with `--no-raw-responses`, the raw provider responses in
-readable form. They are **not encrypted** in this phase. Store them on an
-encrypted volume and control who can read them. Encrypted backups are planned
-for Phase 13.
+the generated reports and, unless created with `--no-raw-responses`, the raw
+provider responses. Created with `--encrypt`, a backup is sealed with a
+passphrase you choose (scrypt and AES-256-GCM) and unreadable without it;
+OmniOSINT does not keep the passphrase. Without `--encrypt` everything in it is
+readable: store it on an encrypted volume and control who can read it.

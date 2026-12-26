@@ -26,7 +26,7 @@ disagree.
 
 ---
 
-## Part A — Implemented (Phases 1 to 12)
+## Part A — Implemented (Phases 1 to 13)
 
 ```
  users ──< user_roles >── roles ──< role_permissions >── permissions
@@ -74,6 +74,10 @@ disagree.
  workflows ──< workflow_versions
      └──< workflow_runs >── investigations
               └──< workflow_run_steps   (one row per stage attempt)
+
+ Phase 13: reports
+
+ investigations ──< reports ──(sha256)── report store (encrypted files)
 ```
 
 ### users
@@ -658,7 +662,25 @@ One attempt of one stage: `run_id`, `seq`, `stage_key`, `stage_type`,
 submitted request ids, created watches and the written note), `error`,
 `retryable`, `next_attempt_at`, `started_at`, `finished_at`, `updated_at`.
 
-## Part B — Target model (Phase 13)
+### Phase 13 table (migration `0010_reports`)
+
+#### reports
+
+One generated report: `investigation_id` (cascade: a purged case's reports go
+with it, their files at the next housekeeping), `report_type` (`summary`,
+`findings`, `evidence`, `entities`, `collection`; checked), `format` (`html`,
+`pdf`, `json`, `csv`, `stix`; checked), `title`, `parameters` (jsonb: TLP,
+masking and the other choices), `sha256` (the file in the encrypted report
+store), `size`, `media_type`, `file_name`, `evidence_count`, `finding_count`,
+`includes_simulated`, `generated_by` (`SET NULL`) and `generated_by_label`,
+`generated_at`. Indexed by case with time and by time. The file itself is not
+in the database: it is stored like a raw response, encrypted and addressed by
+its hash, and included in backups.
+
+No other table: the audit trail's new filters and export read `audit_events`,
+and retention settings live in the configuration.
+
+## Part B — Target model (after the first release)
 
 ### Providers (Phases 4 to 6)
 
@@ -680,8 +702,8 @@ were built in Phase 7 (Part A).
 
 The planned `uploaded_files` and `file_metadata` tables were not needed:
 submitted files are stored as encrypted uploads with evidence about the file's
-entity (Part A, Phase 9). A scope's authorisation document remains a planned
-upload (Phase 13).
+entity (Part A, Phase 9). Uploading a scope's authorisation document is not built (after the first
+release).
 
 ### Monitoring (Phase 11, built)
 
@@ -692,12 +714,11 @@ Built as `watches`, `watch_runs` and `alerts` (Part A, Phase 11).
 Built as `workflows`, `workflow_versions`, `workflow_runs` and
 `workflow_run_steps` (Part A, Phase 12).
 
-### Reporting (Phase 13)
+### Reporting (Phase 13, built differently)
 
-| Table | Key columns |
-|---|---|
-| report_templates | id, name, type, version, body, is_system |
-| reports | id, investigation_id, template_id, type, format, status, parameters (jsonb), object_key, content_hash, generated_by, generated_at |
+Built as `reports` (Part A, Phase 13). Report types are defined in code
+(ADR-063), so the planned `report_templates` table was not needed; reports are
+generated at once, so there is no `status`.
 
 ---
 
@@ -706,7 +727,8 @@ Built as `workflows`, `workflow_versions`, `workflow_runs` and
 | Data | Default | Mechanism |
 |---|---|---|
 | Expired and revoked sessions | 7 days after expiry | Worker housekeeping (implemented) |
-| Audit events | Kept; configurable from Phase 13 | Retention job with the purge flag |
+| Audit events | Kept; `audit.retention_days` (at least 30) deletes older events, and the purge is itself audited | Worker housekeeping with the purge flag (implemented) |
+| Generated reports | Kept until deleted; `reports.retention_days` deletes older reports and their files | Worker housekeeping (implemented) |
 | Raw provider responses | 90 days (`collection.raw_retention_days`); kept while a live finding cites evidence derived from them | `raw_objects.retain_until`, purged by worker housekeeping (implemented) |
 | Investigations | Until deleted; a deleted one can be restored for 30 days (`cases.deleted_retention_days`), then it is purged with its members, scopes links, indicators, attachments, findings and notes. Its collection requests and jobs (unlinked), evidence, reviews and audit events stay | `investigations.purge_after`, purged by worker housekeeping (implemented) |
 | AI sessions, their conversations, tool calls and consents | With their investigation: purged with it | Foreign keys cascade from `investigations` (implemented) |

@@ -244,3 +244,82 @@ def test_workflow_and_analytics_commands(tmp_path: Path, clean_database: str):
     assert overview.returncode == 0, overview.stdout + overview.stderr
     body = json.loads(overview.stdout)
     assert body["providers"] == [] and body["workflow_runs"] == 1
+
+
+def test_report_commands(tmp_path: Path, clean_database: str):
+    env = cli_env(tmp_path, clean_database)
+    assert run_cli("db", "check", env=env).returncode == 0
+    created = run_cli(
+        "admin", "create-user", "rep-admin", "--password-stdin", env=env, stdin=USER_PASSWORD
+    )
+    assert created.returncode == 0, created.stdout + created.stderr
+    case = run_cli(
+        "cases", "create", "--title", "Report case", "--owner", "rep-admin", "--json", env=env
+    )
+    assert case.returncode == 0, case.stdout + case.stderr
+    case_id = json.loads(case.stdout)["investigation"]["id"]
+
+    types = json.loads(run_cli("report", "types", "--json", env=env).stdout)
+    assert {"summary", "collection"} <= {row["key"] for row in types}
+
+    copy = tmp_path / "summary.html"
+    generated = run_cli(
+        "report",
+        "generate",
+        "--case",
+        case_id,
+        "--as",
+        "rep-admin",
+        "--type",
+        "summary",
+        "--format",
+        "html",
+        "--tlp",
+        "amber",
+        "-o",
+        str(copy),
+        "--json",
+        env=env,
+    )
+    assert generated.returncode == 0, generated.stdout + generated.stderr
+    report = json.loads(generated.stdout)["report"]
+    assert report["parameters"]["tlp"] == "amber" and report["parameters"]["redact"] is True
+    assert "TLP:AMBER" in copy.read_text(encoding="utf-8")
+
+    # A format the type does not offer is refused with the reason.
+    refused = run_cli(
+        "report",
+        "generate",
+        "--case",
+        case_id,
+        "--as",
+        "rep-admin",
+        "--type",
+        "collection",
+        "--format",
+        "stix",
+        env=env,
+    )
+    assert refused.returncode != 0
+
+    listed = json.loads(run_cli("report", "list", "--case", case_id, "--json", env=env).stdout)
+    assert [row["id"] for row in listed] == [report["id"]]
+
+    target = tmp_path / "again.html"
+    downloaded = run_cli(
+        "report",
+        "download",
+        report["id"],
+        "--as",
+        "rep-admin",
+        "-o",
+        str(target),
+        "--json",
+        env=env,
+    )
+    assert downloaded.returncode == 0, downloaded.stdout + downloaded.stderr
+    assert json.loads(downloaded.stdout)["sha256"] == report["sha256"]
+    assert target.read_bytes() == copy.read_bytes()
+
+    assert run_cli("report", "delete", report["id"], "--as", "rep-admin", env=env).returncode == 0
+    assert json.loads(run_cli("report", "list", "--json", env=env).stdout) == []

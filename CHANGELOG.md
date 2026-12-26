@@ -3,6 +3,54 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
+## [0.13.0] - Unreleased - Phase 13: reporting and enterprise capabilities
+
+### Added
+
+* **Reports** (`reporting/`, ADR-063): five types (case summary, findings,
+  evidence register, entities, collection log) in HTML, PDF, JSON, CSV and
+  STIX 2.1, built from one document in which every evidence record has a
+  reference (E1, E2, …) with its identifier and content hash and every finding
+  lists the references it cites. Supported findings are kept apart from
+  candidates and rejected ones left out unless asked; simulated evidence is
+  counted and labelled; credentials are masked by default; a TLP marking is
+  printed on every page; raw responses are never included.
+* An in-house PDF writer (ADR-064) with the standard fonts, wrapping, tables
+  with repeated headers, page numbers and the marking on every page; STIX
+  bundles with deterministic observable identifiers, observed-data, notes for
+  findings and no indicators (ADR-065), checked against the stix2 library.
+* Reports stored encrypted (`storage/reports`), with migration 0010 and the
+  `reports` table; access follows the case; generation, download and deletion
+  audited with the SHA-256, which downloads also carry. API (`/reports`),
+  command line (`omniosint report types | generate | list | download |
+  delete`), the Reports and Evidence section and the investigation's Reports
+  tab.
+* **Encrypted backups** (ADR-066): `backup create --encrypt` seals the archive
+  with a passphrase (scrypt, AES-256-GCM in numbered 1 MiB chunks bound to an
+  authenticated header); `verify` and `restore` decrypt into a private
+  temporary folder. Backups now include reports (format 3); earlier formats
+  still restore. `update.bat` seals its pre-update backup when
+  `OMNIOSINT_BACKUP_PASSPHRASE` is set.
+* **Audit trail**: filters by actor, target and investigation, and a CSV
+  export (`/admin/audit-events/export`, formula cells neutralised, itself
+  audited) on the audit log page.
+* **Retention** (ADR-067): `reports.retention_days` and
+  `audit.retention_days`, unset by default; purges are audited.
+* Browser journey of a report generated, downloaded, checked against its hash
+  and found in the audit log; ADR-063 to ADR-067; docs/images/reports.png and
+  audit.png.
+
+### Changed
+
+* Every navigation section now has its own page; the planned-section page and
+  the planned `report` command placeholder were removed. The feature registry
+  reports Phase 13 with Reports and Evidence partly available.
+* Items earlier phases moved to Phase 13 and not built are listed for after the
+  first release: custom roles, MISP and OpenCTI, uploading a scope's
+  authorisation document, MITRE ATT&CK mapping and erasure of evidence by
+  subject.
+* Version 0.13.0 across the Python package, web interface and desktop shell.
+
 ## [0.12.0] - Unreleased - Phase 12: advanced analytics and workflow builder
 
 ### Added

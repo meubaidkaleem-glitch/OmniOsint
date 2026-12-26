@@ -170,6 +170,7 @@ update stays as collection made outside any investigation, visible as before.
 
 ```bash
 omniosint backup create            # or backup.bat
+omniosint backup create --encrypt  # sealed with a passphrase
 omniosint backup list
 omniosint backup verify FILE
 omniosint stop
@@ -177,7 +178,8 @@ omniosint backup restore FILE      # or restore.bat FILE
 ```
 
 A backup is a zip archive with a PostgreSQL dump, your user settings file, the
-stored raw provider responses and checksums for all of them. It needs the
+stored raw provider responses, the generated reports and checksums for all of
+them. It needs the
 PostgreSQL command line tools (`pg_dump`, `pg_restore`, `psql`); set
 `database.pg_bin_dir` if they are not on PATH.
 
@@ -190,10 +192,19 @@ PostgreSQL command line tools (`pg_dump`, `pg_restore`, `psql`); set
   --no-raw-responses` leaves them out of the archive.
 * The audit trail is part of the data and is restored too; entries made after
   the backup was taken remain in that automatic pre-restore backup.
-* **Backups are not encrypted** in this version, and include the raw responses
-  in readable form. Keep them on an encrypted volume. Secrets are not included;
-  re-enter them after restoring on another computer.
-* Backups made by the Phase 1 version (no raw responses) can still be restored.
+* **Encrypt backups that leave this computer.** `--encrypt` asks for a
+  passphrase (at least 12 characters) twice, or reads
+  `OMNIOSINT_BACKUP_PASSPHRASE`, and writes only the sealed
+  `omniosint-backup-....zip.enc`: a key derived with scrypt and AES-256-GCM in
+  authenticated chunks, so a wrong passphrase or any change to the file is
+  detected before anything is restored. `verify` and `restore` ask for the
+  passphrase; the automatic pre-restore backup is sealed with the same one.
+  **The passphrase is not stored anywhere: without it the backup cannot be
+  opened.** Without `--encrypt` the archive holds password hashes, case data
+  and raw responses in readable form; keep it on an encrypted volume.
+* Secrets are not included; re-enter them after restoring on another computer.
+* Backups made by earlier versions (Phase 1 without raw responses, Phases 2 to
+  12 without reports) can still be restored.
 
 ## Uninstalling
 

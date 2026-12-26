@@ -20,7 +20,6 @@ from omniosint.core.errors import (
     OmniError,
     ServiceUnavailable,
 )
-from omniosint.core.features import PHASES
 from omniosint.core.logging import configure_logging
 from omniosint.core.paths import AppPaths
 from omniosint.database.engine import Database
@@ -104,17 +103,6 @@ def fail(message: str, *, hint: str | None = None, code: int = EXIT_FAILURE) -> 
     if hint:
         error_console.print(f"[dim]{escape(hint)}[/dim]")
     raise typer.Exit(code)
-
-
-def planned(feature: str, phase: int) -> NoReturn:
-    """Exit with the standard message for a command whose feature is not built."""
-    error = NotImplementedYet(feature, phase=phase)
-    if state.json_output:
-        emit_json({"ok": False, "error": error.to_dict(), "phase": phase})
-    else:
-        console.print(f"[yellow]{escape(error.message)}[/yellow]")
-        console.print(f"[dim]Phase {phase}: {PHASES[phase]}. See docs/ROADMAP.md.[/dim]")
-    raise typer.Exit(EXIT_USAGE)
 
 
 def run_async[T](coroutine: Coroutine[Any, Any, T]) -> T:

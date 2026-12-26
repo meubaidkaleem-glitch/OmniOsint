@@ -58,6 +58,7 @@ def _json(view: service.ReportView) -> dict[str, Any]:
         "evidence": report.evidence_count,
         "findings": report.finding_count,
         "includes_simulated": report.includes_simulated,
+        "parameters": report.parameters,
         "generated_by": report.generated_by_label,
         "generated_at": report.generated_at.isoformat(),
     }

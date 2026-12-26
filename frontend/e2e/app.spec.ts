@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * One continuous journey through the interface against the real backend.
  *
- * Phase 1: first-run setup, dashboard, planned sections, administration, audit
+ * Phase 1: first-run setup, dashboard, navigation, administration, audit
  * trail, a second user with a forced password change, and sign-out.
  * Phase 2: universal search, collection plans, jobs run by the real worker,
  * evidence with its integrity check, a visible provider failure, and an active
@@ -41,6 +42,9 @@ import { expect, test, type Page } from "@playwright/test";
  *
  * Phase 12: workflows and analytics. A workflow is built from the example,
  * saved, and run by the worker in an investigation; analytics count it.
+ * Phase 13: reports and audit. An evidence register is generated from that
+ * investigation, downloaded and checked against its hash; the audit log shows
+ * the generation and download and exports them as CSV.
  */
 
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
@@ -97,15 +101,13 @@ test.describe.serial("Phase 1 interface", () => {
     await expect(page.getByText("53 integrations available.")).toBeVisible();
   });
 
-  test("navigation has twenty sections and planned ones say so", async ({ page }) => {
+  test("navigation has twenty-two sections, none of them planned", async ({ page }) => {
     await signIn(page, ADMIN.username, ADMIN.password);
     const nav = page.getByRole("navigation", { name: "Main navigation" });
     await expect(nav.getByRole("link")).toHaveCount(22);
+    await expect(nav.locator('[data-feature-status="planned"]')).toHaveCount(0);
     await nav.getByRole("link", { name: /Reports and Evidence/ }).click();
-    await expect(page.getByRole("heading", { name: "Reports and Evidence" })).toBeVisible();
-    await expect(page.getByRole("main").getByText("Planned — not yet implemented").first()).toBeVisible();
-    await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
-    await capture(page, "03-planned-section");
+    await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
 
     await nav.getByRole("link", { name: "Integrations" }).click();
     await expect(page.getByRole("heading", { name: /catalogued sources/ })).toBeVisible();
@@ -827,5 +829,50 @@ test.describe.serial("Phase 12 workflows and analytics", () => {
     const runs = page.getByText("Workflow runs", { exact: true }).locator("..");
     await expect(runs).not.toContainText(/^Workflow runs0$/);
     await capture(page, "45-analytics");
+  });
+});
+
+test.describe.serial("Phase 13 reports and audit", () => {
+  test("a report cites its evidence, matches its hash, and the audit log records it", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.goto("/investigations");
+    // The investigation the workflow journey collected into (simulated evidence).
+    await page.getByRole("link", { name: /Workflow journey/ }).first().click();
+    const tabs = page.getByRole("navigation", { name: "Investigation" });
+    await tabs.getByRole("link", { name: "Reports" }).click();
+
+    await page.getByLabel("Report", { exact: true }).selectOption("evidence");
+    await page.getByLabel("Format", { exact: true }).selectOption("html");
+    await page.getByLabel("Marking", { exact: true }).selectOption("amber");
+    await page.getByRole("button", { name: "Generate" }).click();
+    await expect(page.getByText(/^Generated: /)).toBeVisible();
+    const row = page.getByRole("row", { name: /Evidence register/ }).first();
+    await expect(row).toContainText("Simulated data");
+    await expect(row).toContainText("TLP:AMBER");
+    await capture(page, "46-reports");
+
+    const download = page.waitForEvent("download");
+    await row.getByRole("button", { name: /^Download / }).click();
+    const file = await download;
+    const path = await file.path();
+    const content = readFileSync(path);
+    const digest = createHash("sha256").update(content).digest("hex");
+    await expect(row.getByTitle(digest)).toBeVisible();
+    const html = content.toString("utf-8");
+    expect(html).toContain("TLP:AMBER");
+    expect(html).toContain("simulated test data");
+    expect(html).toContain('id="E1"');
+    expect(html).not.toContain("<script");
+
+    await page.goto("/admin/audit");
+    await page.getByLabel("Target", { exact: true }).selectOption("report");
+    await expect(page.getByRole("row", { name: /report\.downloaded/ })).toBeVisible();
+    await expect(page.getByRole("row", { name: /report\.generated/ })).toBeVisible();
+    await capture(page, "47-audit-filters");
+    const exported = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export CSV" }).click();
+    const csv = readFileSync(await (await exported).path()).toString("utf-8");
+    expect(csv).toContain("report.downloaded");
+    expect(csv.split("\r\n")[0]).toContain("occurred_at,category,action,outcome");
   });
 });

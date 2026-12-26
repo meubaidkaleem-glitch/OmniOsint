@@ -189,7 +189,7 @@ export function providerList(): ProviderList {
 export function shellHandlers(state: AuthState = authState()) {
   return {
     "GET /auth/me": { body: state },
-    "GET /system/info": { body: { service: "omniosint", version: "0.12.0", api_version: "v1", setup_required: false } },
+    "GET /system/info": { body: { service: "omniosint", version: "0.13.0", api_version: "v1", setup_required: false } },
     "GET /system/features": { body: featureList() },
     "GET /system/health/live": { body: { status: "ok" } },
     "GET /system/health/ready": { body: readiness() },

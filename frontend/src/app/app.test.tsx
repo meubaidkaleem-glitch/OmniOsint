@@ -66,21 +66,10 @@ describe("dashboard", () => {
   });
 });
 
-describe("planned sections", () => {
-  it("state the plan and offer no controls", async () => {
+describe("feature status in the sidebar", () => {
+  it("marks sections the feature registry reports as planned", async () => {
     mockApi(shellHandlers());
-    renderApp("/reports");
-    expect(await screen.findByRole("heading", { name: "Reports and Evidence" })).toBeInTheDocument();
-    const main = screen.getByRole("main");
-    expect(within(main).getAllByText("Planned — not yet implemented").length).toBeGreaterThan(0);
-    expect(within(main).getByText("Reports and Evidence capability one")).toBeInTheDocument();
-    expect(within(main).queryAllByRole("button")).toHaveLength(0);
-    expect(within(main).queryAllByRole("textbox")).toHaveLength(0);
-  });
-
-  it("marks planned sections in the sidebar", async () => {
-    mockApi(shellHandlers());
-    renderApp("/reports");
+    renderApp("/");
     const nav = await screen.findByRole("navigation", { name: "Main navigation" });
     await waitFor(() =>
       expect(within(nav).getByRole("link", { name: /Reports/ })).toHaveAttribute(

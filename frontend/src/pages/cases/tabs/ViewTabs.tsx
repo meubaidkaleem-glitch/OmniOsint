@@ -1,6 +1,5 @@
 /** The read-only tabs of an investigation: entities, timeline, tasks, activity,
  * and the tabs whose engines arrive in later phases. */
-import { CircleDashed } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -11,7 +10,6 @@ import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Badge, Panel, Skeleton } from "@/components/ui/surface";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { JOB_STATUS, REQUEST_STATUS, statusOf, useTypeLabel } from "@/lib/collection";
-import { PLANNED_LABEL } from "@/lib/status";
 import { cn, formatDateTime, humanizeAction } from "@/lib/format";
 import { profilePath } from "@/lib/intelligence";
 import { useCaseContext } from "@/pages/cases/CaseLayout";
@@ -270,24 +268,6 @@ export function ActivityTab() {
         >
           Older
         </Button>
-      </div>
-    </Panel>
-  );
-}
-
-export function PlannedTab({ title, phase, text }: { title: string; phase: number; text: string }) {
-  return (
-    <Panel>
-      <div className="flex items-start gap-3">
-        <CircleDashed className="mt-0.5 size-5 text-fg-subtle" aria-hidden />
-        <div>
-          <p className="text-sm font-medium text-fg">
-            {title}: {PLANNED_LABEL}
-          </p>
-          <p className="mt-1 text-sm text-fg-muted">
-            Delivered in Phase {phase}. {text}
-          </p>
-        </div>
       </div>
     </Panel>
   );
