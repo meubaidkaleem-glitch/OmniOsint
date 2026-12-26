@@ -129,8 +129,10 @@ Then:
 
 The desktop shell starts and stops OmniOSINT for you and shows the interface in
 its own window. Install OmniOSINT itself first (`install.bat`), then either run
-the installer `OmniOSINT_1.0.0_x64-setup.exe` built by the CI desktop job (its
-SHA-256 is in the `.sha256` file beside it; the installer is not code-signed,
+the installer `OmniOSINT_1.0.0_x64-setup.exe` from the v1.0.0 release on the
+project's GitHub Releases page, built by the CI desktop job (compare its
+SHA-256 with the `.sha256` file beside it: `certutil -hashfile
+OmniOSINT_1.0.0_x64-setup.exe SHA256`; the installer is not code-signed,
 so Windows SmartScreen warns before it runs), or build it yourself with
 `npm run build` in `desktop\` (needs Rust); see
 [desktop/README.md](../desktop/README.md). The installer adds the Microsoft

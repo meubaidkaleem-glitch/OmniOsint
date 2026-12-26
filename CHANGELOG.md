@@ -3,7 +3,7 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
-## [1.0.0] - Unreleased - Phase 14: hardening and release
+## [1.0.0] - 2026-12-26 - Phase 14: hardening and release
 
 ### Added
 

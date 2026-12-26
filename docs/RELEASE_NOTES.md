@@ -56,9 +56,10 @@ See [INSTALLATION.md](INSTALLATION.md).
 ### Installing and upgrading
 
 * New installation: `install.bat` (Windows) or the steps in INSTALLATION.md.
-  The desktop installer (`OmniOSINT_1.0.0_x64-setup.exe`) is built by the
-  continuous integration desktop job and needs the program folder installed
-  as above; it does not contain the service itself.
+  The desktop installer (`OmniOSINT_1.0.0_x64-setup.exe`) is attached to the
+  v1.0.0 release on GitHub with its `.sha256` file; it is built by the
+  continuous integration desktop job from the tagged commit. It needs the
+  program folder installed as above; it does not contain the service itself.
 * From an earlier 0.x version: `update.bat`. It backs up first (sealed when
   `OMNIOSINT_BACKUP_PASSPHRASE` is set), then applies the database migrations.
   Every migration has been tested up, down and up again one step at a time, and
