@@ -241,6 +241,16 @@ workflows:
   max_attempts: 3
   retry_base_seconds: 30
 
+reports:
+  # Generated reports are kept until deleted, unless a number of days is set.
+  retention_days: null
+  # Printed in the header of every report, for example your organisation's name.
+  organisation: null
+
+audit:
+  # Audit events are kept indefinitely unless a number of days (30 or more) is set.
+  retention_days: null
+
 cases:
   # A deleted investigation can be restored for this many days. Then the
   # housekeeping job purges it: its notes, findings, indicators, members and

@@ -220,7 +220,7 @@ Responses: `200` `RoleList`, `401` `ErrorResponse`, `403` `ErrorResponse`
 
 **Read the audit trail**
 
-Newest first.
+Newest first. Filters combine: category, action, outcome, the actor (by id, or by a part of their label), the target, an investigation and a time range.
 
 Requires permission: `audit:read`
 
@@ -232,10 +232,37 @@ Requires permission: `audit:read`
 | `action` | query | no |  |
 | `outcome` | query | no |  |
 | `actor_user_id` | query | no |  |
+| `actor` | query | no | Part of the label. |
+| `target_type` | query | no |  |
+| `target_id` | query | no |  |
+| `investigation_id` | query | no |  |
 | `since` | query | no | Inclusive lower bound. |
 | `until` | query | no | Exclusive upper bound. |
 
 Responses: `200` `AuditEventList`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/admin/audit-events/export`
+
+**Export the audit trail as CSV**
+
+The events matching the same filters as the listing, newest first, at most 50,000. Cells a spreadsheet would run as a formula are prefixed with an apostrophe. The export itself is audited with the file's SHA-256, which `X-Content-SHA256` also carries.
+
+Requires permission: `audit:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `category` | query | no |  |
+| `action` | query | no |  |
+| `outcome` | query | no |  |
+| `actor_user_id` | query | no |  |
+| `actor` | query | no |  |
+| `target_type` | query | no |  |
+| `target_id` | query | no |  |
+| `investigation_id` | query | no |  |
+| `since` | query | no |  |
+| `until` | query | no |  |
+
+Responses: `200`, `401` `ErrorResponse`, `403` `ErrorResponse`
 
 ## system
 
@@ -1300,6 +1327,88 @@ Requires permission: `evidence:read`
 | `depth` | query | no |  |
 
 Responses: `200` `GraphMeasuresOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+## reports
+
+Reports rendered from a case as HTML, PDF, JSON, CSV or STIX 2.1, citing their evidence; stored encrypted, every generation and download audited with its hash.
+
+### `GET /api/v1/reports/types`
+
+**Report types and formats**
+
+The report types, what each shows, and the formats each can be written in.
+
+Requires permission: `cases:read`
+
+Responses: `200` `ReportTypeList`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/reports`
+
+**List reports**
+
+Newest first; only reports of cases the caller may read.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `investigation` | query | no |  |
+| `limit` | query | no |  |
+| `cursor` | query | no |  |
+
+Responses: `200` `ReportList`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/reports`
+
+**Generate a report**
+
+Renders the report from the case as it is now and stores it encrypted. Raw provider responses are never included. Credential-like values are masked unless `redact` is false. Audited with the file's SHA-256.
+
+Requires permission: `cases:read`
+
+Request body: `ReportIn`
+
+Responses: `201` `ReportOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/reports/{report_id}`
+
+**A report's record**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `report_id` | path | yes |  |
+
+Responses: `200` `ReportOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `DELETE /api/v1/reports/{report_id}`
+
+**Delete a report**
+
+Needs the right to change the case, or having generated the report. Audited.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `report_id` | path | yes |  |
+
+Responses: `204`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `GET /api/v1/reports/{report_id}/download`
+
+**Download a report**
+
+The file as generated. `X-Content-SHA256` carries its hash, which matches the record and the audit trail. Audited.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `report_id` | path | yes |  |
+
+Responses: `200`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
 
 ## workflows
 

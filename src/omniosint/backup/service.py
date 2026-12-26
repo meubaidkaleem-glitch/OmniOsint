@@ -17,20 +17,26 @@ failed restore leaves the database exactly as it was. The raw responses are
 written once the database has been restored, and the object store is then
 reduced to what the restored database refers to.
 
-Limitation (documented in SECURITY.md): archives are not encrypted in this
-phase. Passphrase encryption arrives in Phase 13.
+Since Phase 13 a backup also holds the generated reports (exported decrypted
+and encrypted again on restore, like raw responses), and can be sealed with a
+passphrase (``backup/encryption.py``, ADR-063): the archive is then written to
+a private temporary folder, checked, and only its encrypted form is written to
+the backup folder. An encrypted backup is opened the same way, into a private
+temporary folder that is removed afterwards. Unencrypted archives remain
+possible and say so.
 """
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import json
 import os
 import re
 import tempfile
 import zipfile
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -41,7 +47,7 @@ from sqlalchemy import text
 
 from omniosint import __version__
 from omniosint.audit.service import CLI_ACTOR, Actor, record
-from omniosint.backup import pgtools
+from omniosint.backup import encryption, pgtools
 from omniosint.core.config import Settings
 from omniosint.core.errors import Conflict, OmniError, ValidationFailed
 from omniosint.core.logging import get_logger
@@ -60,14 +66,17 @@ from omniosint.evidence.objectstore import (
 
 log = get_logger(__name__)
 
-FORMAT_VERSION = 2
-# Format 1 archives (Phase 1) hold no raw responses; they can still be restored.
-_READABLE_FORMATS = frozenset({1, 2})
+FORMAT_VERSION = 3
+# Format 1 archives (Phase 1) hold no raw responses and format 2 (Phases 2 to 12)
+# no reports; both can still be restored.
+_READABLE_FORMATS = frozenset({1, 2, 3})
 MANIFEST_NAME = "manifest.json"
 DUMP_NAME = "database.dump"
 SETTINGS_NAME = "config/settings.yaml"
 OBJECTS_PREFIX = "objects/"
 _OBJECT_MEMBER = re.compile(r"^objects/([0-9a-f]{64})$")
+REPORTS_PREFIX = "reports/"
+_REPORT_MEMBER = re.compile(r"^reports/([0-9a-f]{64})$")
 _ARCHIVE_PREFIX = "omniosint-backup-"
 _LABEL_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 _CHUNK = 1024 * 1024
@@ -113,6 +122,11 @@ class BackupInvalid(ValidationFailed):
     default_message = "The backup archive is not valid."
 
 
+class PassphraseRequired(ValidationFailed):
+    code = "backup_passphrase_required"
+    default_message = "This backup is encrypted; its passphrase is needed."
+
+
 @dataclass(frozen=True, slots=True)
 class BackupInfo:
     path: Path
@@ -127,6 +141,9 @@ class BackupInfo:
     raw_responses: int = 0
     raw_responses_included: bool = False
     raw_responses_not_exported: int = 0
+    reports: int = 0
+    encrypted: bool = False
+    verified: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -144,6 +161,9 @@ class BackupInfo:
                 "count": self.raw_responses,
                 "not_exported": self.raw_responses_not_exported,
             },
+            "reports": self.reports,
+            "encrypted": self.encrypted,
+            "verified": self.verified,
         }
 
 
@@ -171,6 +191,7 @@ class RestoreResult:
     safety_backup: BackupInfo | None
     schema_revision: str | None
     raw: RawRestore = field(default_factory=RawRestore)
+    reports: RawRestore = field(default_factory=RawRestore)
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,9 +253,27 @@ async def _raw_object_hashes(settings: Settings, paths: AppPaths) -> list[str]:
         await db.dispose()
 
 
-def _open_store(paths: AppPaths, *, hint: str) -> ObjectStore:
+async def _report_hashes(settings: Settings, paths: AppPaths) -> list[str]:
+    """Hashes of the generated reports the database refers to (Phase 13)."""
+    db = Database.from_settings(settings, paths, application_name="omniosint-backup")
     try:
-        return ObjectStore.open(paths.objects_dir, SecretStore(paths))
+        async with db.engine.connect() as connection:
+            present = await connection.scalar(
+                text("SELECT to_regclass('public.reports') IS NOT NULL")
+            )
+            if not present:
+                return []
+            result = await connection.execute(
+                text("SELECT DISTINCT sha256 FROM reports ORDER BY 1")
+            )
+            return [str(row[0]) for row in result]
+    finally:
+        await db.dispose()
+
+
+def _open_store(paths: AppPaths, *, hint: str, root: Path | None = None) -> ObjectStore:
+    try:
+        return ObjectStore.open(root or paths.objects_dir, SecretStore(paths))
     except (SecretStoreError, OSError) as error:
         raise OmniError(
             f"The stored raw responses cannot be read or written: their key is in the secret "
@@ -267,7 +306,10 @@ def _create_private_file(path: Path) -> None:
 
 
 def _export_objects(
-    archive: zipfile.ZipFile, store: ObjectStore | None, hashes: Iterable[str]
+    archive: zipfile.ZipFile,
+    store: ObjectStore | None,
+    hashes: Iterable[str],
+    prefix: str = OBJECTS_PREFIX,
 ) -> _Export:
     exported: list[str] = []
     failed: list[str] = []
@@ -281,7 +323,7 @@ def _export_objects(
             log.warning("backup.raw_unreadable", sha256=sha256, error=type(error).__name__)
             failed.append(sha256)
             continue
-        archive.writestr(OBJECTS_PREFIX + sha256, content)
+        archive.writestr(prefix + sha256, content)
         exported.append(sha256)
         size += len(content)
     return _Export(exported, size, failed)
@@ -294,13 +336,17 @@ def create_backup(
     output_dir: Path | None = None,
     label: str | None = None,
     include_raw: bool = True,
+    passphrase: str | None = None,
     actor: Actor = CLI_ACTOR,
 ) -> BackupInfo:
     """Create a backup archive and return its description.
 
     Raw responses the store cannot read (missing or damaged) are left out and
-    counted in the manifest; the rest of the backup is still made.
+    counted in the manifest; the rest of the backup is still made. With a
+    passphrase, only the encrypted archive is written to the backup folder.
     """
+    if passphrase is not None:
+        encryption.check_passphrase(passphrase)
     if label is not None and not _LABEL_PATTERN.fullmatch(label):
         raise ValidationFailed(
             "A backup label may contain letters, digits, hyphens and underscores (max 32)."
@@ -319,7 +365,8 @@ def create_backup(
     destination_dir.mkdir(parents=True, exist_ok=True)
     now = utcnow()
     stamp = now.strftime("%Y%m%d-%H%M%SZ")
-    name = f"{_ARCHIVE_PREFIX}{stamp}{'-' + label if label else ''}.zip"
+    suffix = encryption.SUFFIX if passphrase is not None else ".zip"
+    name = f"{_ARCHIVE_PREFIX}{stamp}{'-' + label if label else ''}{suffix}"
     archive_path = destination_dir / name
     if archive_path.exists():
         raise Conflict(f"A backup named {name} already exists.")
@@ -354,13 +401,29 @@ def create_backup(
             else None
         )
 
-        partial = archive_path.with_suffix(".zip.partial")
+        report_hashes = asyncio.run(_report_hashes(settings, paths))
+        report_store = (
+            _open_store(
+                paths,
+                hint="Repair the secret store (see `omniosint doctor`).",
+                root=paths.reports_dir,
+            )
+            if report_hashes
+            else None
+        )
+        # An encrypted backup's plain archive exists only in the private work folder.
+        partial = (
+            workdir / "archive.zip"
+            if passphrase is not None
+            else archive_path.with_name(archive_path.name + ".partial")
+        )
         try:
             _create_private_file(partial)
             with zipfile.ZipFile(partial, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                 for member, source in members:
                     archive.write(source, arcname=member)
                 export = _export_objects(archive, store, hashes)
+                reports = _export_objects(archive, report_store, report_hashes, REPORTS_PREFIX)
                 manifest = {
                     "format": FORMAT_VERSION,
                     "created_at": isoformat(now),
@@ -369,7 +432,7 @@ def create_backup(
                     "server_version": server_label,
                     "pg_dump_version": tool_version_text,
                     "label": label,
-                    "encrypted": False,
+                    "encrypted": passphrase is not None,
                     "files": [
                         {"name": member, "size": source.stat().st_size, "sha256": _sha256(source)}
                         for member, source in members
@@ -382,15 +445,37 @@ def create_backup(
                         "not_exported": len(export.failed),
                         "not_exported_sample": export.failed[:_SAMPLE_LIMIT],
                     },
+                    "reports": {
+                        "count": len(reports.hashes),
+                        "size": reports.size,
+                        "index_sha256": _index_digest(reports.hashes),
+                        "not_exported": len(reports.failed),
+                    },
                 }
                 archive.writestr(MANIFEST_NAME, json.dumps(manifest, indent=2))
-            partial.replace(archive_path)
+            if passphrase is not None:
+                verify_backup(partial)
+                encryption.encrypt_file(
+                    partial,
+                    archive_path,
+                    passphrase,
+                    {
+                        "created_at": manifest["created_at"],
+                        "app_version": __version__,
+                        "schema_revision": revision,
+                        "label": label,
+                    },
+                )
+            else:
+                partial.replace(archive_path)
         except BaseException:
             partial.unlink(missing_ok=True)
+            if passphrase is not None:
+                archive_path.unlink(missing_ok=True)
             raise
     restrict_to_owner(archive_path)
 
-    info = verify_backup(archive_path)
+    info = verify_backup(archive_path, passphrase=passphrase, workdir=paths.run_dir)
     asyncio.run(
         _record_event(
             settings,
@@ -404,6 +489,8 @@ def create_backup(
                 "raw_responses": info.raw_responses,
                 "raw_responses_included": include_raw,
                 "raw_responses_not_exported": info.raw_responses_not_exported,
+                "reports": info.reports,
+                "encrypted": passphrase is not None,
             },
         )
     )
@@ -439,6 +526,14 @@ def _read_manifest(archive: zipfile.ZipFile, path: Path) -> dict[str, Any]:
             and isinstance(raw.get("index_sha256"), str)
         ):
             raise BackupInvalid(f"{path.name} has an incomplete manifest.")
+    if version >= 3:
+        reports = manifest.get("reports")
+        if not (
+            isinstance(reports, dict)
+            and _is_count(reports.get("count"))
+            and isinstance(reports.get("index_sha256"), str)
+        ):
+            raise BackupInvalid(f"{path.name} has an incomplete manifest.")
     return manifest
 
 
@@ -447,8 +542,14 @@ def _raw_summary(manifest: dict[str, Any]) -> dict[str, Any] | None:
     return raw if isinstance(raw, dict) else None
 
 
-def _info_from(path: Path, manifest: dict[str, Any]) -> BackupInfo:
+def _report_summary(manifest: dict[str, Any]) -> dict[str, Any] | None:
+    reports = manifest.get("reports") if manifest["format"] >= 3 else None
+    return reports if isinstance(reports, dict) else None
+
+
+def _info_from(path: Path, manifest: dict[str, Any], *, encrypted: bool = False) -> BackupInfo:
     raw = _raw_summary(manifest)
+    reports = _report_summary(manifest)
     return BackupInfo(
         path=path,
         created_at=str(manifest.get("created_at", "")),
@@ -462,57 +563,110 @@ def _info_from(path: Path, manifest: dict[str, Any]) -> BackupInfo:
         raw_responses=int(raw["count"]) if raw else 0,
         raw_responses_included=bool(raw["included"]) if raw else False,
         raw_responses_not_exported=int(raw["not_exported"]) if raw else 0,
+        reports=int(reports["count"]) if reports else 0,
+        encrypted=encrypted,
     )
 
 
-def verify_backup(path: Path) -> BackupInfo:
-    """Check an archive's structure and checksums, raw responses included."""
+@contextlib.contextmanager
+def _plain_archive(path: Path, passphrase: str | None, workdir: Path | None) -> Iterator[Path]:
+    """The archive itself, or for an encrypted one its decrypted form in a
+    private temporary folder that is removed afterwards."""
+    if not encryption.is_encrypted(path):
+        yield path
+        return
+    if passphrase is None:
+        raise PassphraseRequired(f"{path.name} is encrypted; give its passphrase.")
+    if workdir is not None:
+        workdir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=workdir, prefix="backup-open-") as tmp:
+        restrict_to_owner(Path(tmp))
+        plain = Path(tmp) / "archive.zip"
+        encryption.decrypt_file(path, plain, passphrase)
+        yield plain
+
+
+def verify_backup(
+    path: Path, *, passphrase: str | None = None, workdir: Path | None = None
+) -> BackupInfo:
+    """Check an archive's structure and checksums, raw responses and reports
+    included. An encrypted archive needs its passphrase and is opened in
+    ``workdir`` (a private temporary folder there)."""
     if not path.is_file():
         raise BackupInvalid(f"{path} does not exist.")
+    with _plain_archive(path, passphrase, workdir) as plain:
+        manifest = _verify_plain(plain, path.name)
+    return _info_from(path, manifest, encrypted=plain != path)
+
+
+def _check_members(
+    archive: zipfile.ZipFile,
+    name: str,
+    prefix: str,
+    pattern: re.Pattern[str],
+    summary: dict[str, Any] | None,
+    what: str,
+) -> None:
+    found: list[str] = []
+    for member in archive.namelist():
+        if not member.startswith(prefix):
+            continue
+        match = pattern.fullmatch(member)
+        if match is None or summary is None:
+            raise BackupInvalid(f"{name} contains an unexpected file: {member!r}.")
+        if _member_sha256(archive, member) != match.group(1):
+            raise BackupInvalid(
+                f"{name} failed its integrity check ({what} {match.group(1)} was modified)."
+            )
+        found.append(match.group(1))
+    if summary is not None and (
+        len(found) != summary["count"] or _index_digest(found) != summary["index_sha256"]
+    ):
+        raise BackupInvalid(
+            f"{name} failed its integrity check ({what}s are missing or were replaced)."
+        )
+
+
+def _verify_plain(path: Path, name: str) -> dict[str, Any]:
     try:
         with zipfile.ZipFile(path) as archive:
-            manifest = _read_manifest(archive, path)
+            manifest = _read_manifest(archive, Path(name))
             for entry in manifest["files"]:
                 member = str(entry.get("name", ""))
                 # Only names this module writes are ever read from an archive.
                 if member not in (DUMP_NAME, SETTINGS_NAME):
-                    raise BackupInvalid(f"{path.name} lists an unexpected file: {member!r}.")
+                    raise BackupInvalid(f"{name} lists an unexpected file: {member!r}.")
                 try:
                     digest = _member_sha256(archive, member)
                 except KeyError as exc:
-                    raise BackupInvalid(f"{path.name} is missing {member}.") from exc
+                    raise BackupInvalid(f"{name} is missing {member}.") from exc
                 if digest != entry.get("sha256"):
                     raise BackupInvalid(
-                        f"{path.name} failed its integrity check ({member} was modified)."
+                        f"{name} failed its integrity check ({member} was modified)."
                     )
-            raw = _raw_summary(manifest)
-            found: list[str] = []
-            for member in archive.namelist():
-                if not member.startswith(OBJECTS_PREFIX):
-                    continue
-                match = _OBJECT_MEMBER.fullmatch(member)
-                if match is None or raw is None:
-                    raise BackupInvalid(f"{path.name} contains an unexpected file: {member!r}.")
-                if _member_sha256(archive, member) != match.group(1):
-                    raise BackupInvalid(
-                        f"{path.name} failed its integrity check "
-                        f"(raw response {match.group(1)} was modified)."
-                    )
-                found.append(match.group(1))
-            if raw is not None and (
-                len(found) != raw["count"] or _index_digest(found) != raw["index_sha256"]
-            ):
-                raise BackupInvalid(
-                    f"{path.name} failed its integrity check "
-                    "(raw responses are missing or were replaced)."
-                )
+            _check_members(
+                archive,
+                name,
+                OBJECTS_PREFIX,
+                _OBJECT_MEMBER,
+                _raw_summary(manifest),
+                "raw response",
+            )
+            _check_members(
+                archive, name, REPORTS_PREFIX, _REPORT_MEMBER, _report_summary(manifest), "report"
+            )
     except zipfile.BadZipFile as exc:
-        raise BackupInvalid(f"{path.name} is not a readable backup archive.") from exc
-    return _info_from(path, manifest)
+        raise BackupInvalid(f"{name} is not a readable backup archive.") from exc
+    return manifest
 
 
 def list_backups(paths: AppPaths, directory: Path | None = None) -> list[BackupInfo]:
-    """Backups in the backup directory, newest first. Unreadable archives are skipped."""
+    """Backups in the backup directory, newest first. Unreadable archives are skipped.
+
+    An encrypted archive is listed from the summary in its header, which is
+    authenticated only when it is opened with its passphrase (``verified`` is
+    then false here).
+    """
     folder = directory or paths.backups_dir
     if not folder.is_dir():
         return []
@@ -523,11 +677,35 @@ def list_backups(paths: AppPaths, directory: Path | None = None) -> list[BackupI
                 found.append(_info_from(candidate, _read_manifest(archive, candidate)))
         except (BackupInvalid, zipfile.BadZipFile, OSError):
             continue
+    for candidate in folder.glob(f"{_ARCHIVE_PREFIX}*{encryption.SUFFIX}"):
+        try:
+            summary = encryption.read_summary(candidate)
+        except (encryption.BackupDecryptionFailed, OSError):
+            continue
+        found.append(
+            BackupInfo(
+                path=candidate,
+                created_at=str(summary.get("created_at", "")),
+                app_version=str(summary.get("app_version", "")),
+                schema_revision=summary.get("schema_revision"),
+                server_version="",
+                size_bytes=candidate.stat().st_size,
+                label=summary.get("label"),
+                files=[],
+                format=0,
+                encrypted=True,
+                verified=False,
+            )
+        )
     return sorted(found, key=lambda item: item.created_at, reverse=True)
 
 
 def _restore_objects(
-    archive_path: Path, info: BackupInfo, store: ObjectStore | None, referenced: list[str]
+    archive_path: Path,
+    present_in_archive: bool,
+    store: ObjectStore | None,
+    referenced: list[str],
+    prefix: str = OBJECTS_PREFIX,
 ) -> tuple[RawRestore, str | None]:
     """Write the raw responses the restored database refers to, then remove the
     ones it does not. Returns the counts and, if writing failed, why."""
@@ -536,13 +714,13 @@ def _restore_objects(
     restored = present = missing = 0
     try:
         with zipfile.ZipFile(archive_path) as archive:
-            names = set(archive.namelist()) if info.raw_responses else set()
+            names = set(archive.namelist()) if present_in_archive else set()
             for sha256 in referenced:
-                member = OBJECTS_PREFIX + sha256
+                member = prefix + sha256
                 if member in names:
                     content = archive.read(member)
                     if sha256_hex(content) != sha256:
-                        raise BackupInvalid(f"Raw response {sha256} changed after verification.")
+                        raise BackupInvalid(f"Stored file {sha256} changed after verification.")
                     store.put(content, overwrite=True)  # under this installation's key
                     restored += 1
                 elif store.exists(sha256):
@@ -562,14 +740,43 @@ def restore_backup(
     *,
     safety_backup: bool = True,
     restore_settings: bool = False,
+    passphrase: str | None = None,
     actor: Actor = CLI_ACTOR,
 ) -> RestoreResult:
-    """Replace the database content and the stored raw responses with a backup.
+    """Replace the database content, the stored raw responses and the reports
+    with a backup.
 
     The caller is responsible for confirming with the user and for making sure
-    OmniOSINT is stopped; ``omniosint backup restore`` does both.
+    OmniOSINT is stopped; ``omniosint backup restore`` does both. An encrypted
+    archive needs its passphrase; the safety backup is then encrypted with it.
     """
-    info = verify_backup(archive_path)
+    with _plain_archive(archive_path, passphrase, paths.run_dir) as plain:
+        return _restore_plain(
+            settings,
+            paths,
+            archive_path,
+            plain,
+            safety_backup=safety_backup,
+            restore_settings=restore_settings,
+            passphrase=passphrase,
+            actor=actor,
+        )
+
+
+def _restore_plain(
+    settings: Settings,
+    paths: AppPaths,
+    archive_path: Path,
+    plain: Path,
+    *,
+    safety_backup: bool,
+    restore_settings: bool,
+    passphrase: str | None,
+    actor: Actor,
+) -> RestoreResult:
+    info = _info_from(
+        archive_path, _verify_plain(plain, archive_path.name), encrypted=plain != archive_path
+    )
     if info.schema_revision is not None and info.schema_revision not in _known_revisions():
         raise Conflict(
             f"This backup was made by a newer version of OmniOSINT (schema revision "
@@ -590,7 +797,9 @@ def restore_backup(
 
     safety: BackupInfo | None = None
     if safety_backup:
-        safety = create_backup(settings, paths, label="pre-restore", actor=actor)
+        safety = create_backup(
+            settings, paths, label="pre-restore", passphrase=passphrase, actor=actor
+        )
 
     url = build_database_url(settings, paths)
     environment = pgtools.connection_environment(url, ssl_mode_for(settings.database))
@@ -599,7 +808,7 @@ def restore_backup(
         workdir = Path(tmp)
         dump_path = workdir / DUMP_NAME
         with (
-            zipfile.ZipFile(archive_path) as archive,
+            zipfile.ZipFile(plain) as archive,
             archive.open(DUMP_NAME) as source,
             dump_path.open("wb") as target,
         ):
@@ -633,7 +842,7 @@ def restore_backup(
         )
 
         if restore_settings:
-            with zipfile.ZipFile(archive_path) as archive:
+            with zipfile.ZipFile(plain) as archive:
                 if SETTINGS_NAME in archive.namelist():
                     paths.config_dir.mkdir(parents=True, exist_ok=True)
                     paths.user_settings_file.write_bytes(archive.read(SETTINGS_NAME))
@@ -642,7 +851,17 @@ def restore_backup(
     migrate.upgrade(url)
 
     referenced = asyncio.run(_raw_object_hashes(settings, paths))
-    raw, raw_error = _restore_objects(archive_path, info, store, referenced)
+    raw, raw_error = _restore_objects(plain, bool(info.raw_responses), store, referenced)
+    report_refs = asyncio.run(_report_hashes(settings, paths))
+    report_store: ObjectStore | None = None
+    if info.reports or report_refs or next(object_files(paths.reports_dir), None) is not None:
+        report_store = _open_store(
+            paths, hint="Repair the secret store (see `omniosint doctor`).", root=paths.reports_dir
+        )
+    reports, report_error = _restore_objects(
+        plain, bool(info.reports), report_store, report_refs, REPORTS_PREFIX
+    )
+    raw_error = raw_error or report_error
 
     async def finish() -> str | None:
         db = Database.from_settings(settings, paths, application_name="omniosint-backup")
@@ -659,6 +878,8 @@ def restore_backup(
                         "backup_created_at": info.created_at,
                         "safety_backup": safety.path.name if safety else None,
                         "raw_responses": raw.to_dict(),
+                        "reports": reports.to_dict(),
+                        "encrypted": info.encrypted,
                         "raw_responses_error": raw_error,
                     },
                 )
@@ -670,13 +891,18 @@ def restore_backup(
     revision = asyncio.run(finish())
     if raw_error is not None:
         raise OmniError(
-            f"The database was restored, but the raw responses could not all be written "
+            f"The database was restored, but the raw responses and reports could not all be "
+            f"written "
             f"({raw_error}).",
             hint="Free disk space and restore the same archive again."
             + (f" The previous data is in {safety.path.name}." if safety else ""),
         )
     return RestoreResult(
-        restored_from=info, safety_backup=safety, schema_revision=revision, raw=raw
+        restored_from=info,
+        safety_backup=safety,
+        schema_revision=revision,
+        raw=raw,
+        reports=reports,
     )
 
 

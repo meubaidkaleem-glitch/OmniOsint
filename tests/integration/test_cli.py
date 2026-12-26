@@ -60,19 +60,6 @@ def test_version_and_help(tmp_path: Path):
         assert command in help_text.stdout
 
 
-@pytest.mark.parametrize(
-    "arguments",
-    [
-        ("reports", "list"),
-        ("report", "generate", "--case", "C-1", "--format", "pdf"),
-    ],
-)
-def test_planned_commands_say_so_and_fail(tmp_path: Path, arguments: tuple[str, ...]):
-    result = run_cli(*arguments, env=cli_env(tmp_path))
-    assert result.returncode == 2
-    assert PLANNED in result.stdout
-
-
 def test_provider_commands_never_pretend(tmp_path: Path):
     env = cli_env(tmp_path)
     listing = run_cli("providers", "list", "--json", env=env)

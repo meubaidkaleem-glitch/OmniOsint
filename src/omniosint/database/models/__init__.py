@@ -39,6 +39,7 @@ from omniosint.database.models.identity import (
 )
 from omniosint.database.models.intel import Entity, Evidence, EvidenceSource, RawObject
 from omniosint.database.models.monitoring import Alert, Watch, WatchRun
+from omniosint.database.models.reporting import Report
 from omniosint.database.models.scope import Scope, ScopeRule
 from omniosint.database.models.search import SavedSearch, SearchHistoryEntry
 from omniosint.database.models.system import ServiceInstance, SystemSetting
@@ -83,6 +84,7 @@ __all__ = [
     "Relationship",
     "RelationshipEvidence",
     "RelationshipReview",
+    "Report",
     "Role",
     "SavedSearch",
     "Scope",

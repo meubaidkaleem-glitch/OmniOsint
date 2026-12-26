@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import csv
+import hashlib
+import io
+import json
 import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from omniosint.api.deps import ContextDep, RequestInfoDep, SessionDep, permission_doc, require
 from omniosint.api.schemas.admin import (
@@ -26,6 +30,7 @@ from omniosint.audit import service as audit
 from omniosint.auth.permissions import Permission
 from omniosint.auth.service import Principal
 from omniosint.core.pagination import DEFAULT_LIMIT, MAX_LIMIT
+from omniosint.reporting.csv_writer import neutralise
 from omniosint.users.service import UNSET
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -259,11 +264,18 @@ async def list_roles(
 
 
 # --------------------------------------------------------------------------- audit
+_AuditOutcome = Annotated[Literal["success", "failure", "denied"] | None, Query()]
+_EXPORT_LIMIT = 50_000
+
+
 @router.get(
     "/audit-events",
     response_model=AuditEventList,
     summary="Read the audit trail",
-    description="Newest first.",
+    description=(
+        "Newest first. Filters combine: category, action, outcome, the actor (by id, or by a "
+        "part of their label), the target, an investigation and a time range."
+    ),
     openapi_extra=permission_doc(Permission.AUDIT_READ),
     responses=_AUTH_ERRORS,
 )
@@ -274,8 +286,12 @@ async def list_audit_events(
     cursor: CursorQuery = None,
     category: Annotated[str | None, Query(max_length=32)] = None,
     action: Annotated[str | None, Query(max_length=96)] = None,
-    outcome: Annotated[Literal["success", "failure", "denied"] | None, Query()] = None,
+    outcome: _AuditOutcome = None,
     actor_user_id: Annotated[uuid.UUID | None, Query()] = None,
+    actor: Annotated[str | None, Query(max_length=128, description="Part of the label.")] = None,
+    target_type: Annotated[str | None, Query(max_length=64)] = None,
+    target_id: Annotated[str | None, Query(max_length=128)] = None,
+    investigation_id: Annotated[uuid.UUID | None, Query()] = None,
     since: Annotated[datetime | None, Query(description="Inclusive lower bound.")] = None,
     until: Annotated[datetime | None, Query(description="Exclusive upper bound.")] = None,
 ) -> AuditEventList:
@@ -287,10 +303,116 @@ async def list_audit_events(
         action=action,
         outcome=outcome,
         actor_user_id=actor_user_id,
+        actor=actor,
+        target_type=target_type,
+        target_id=target_id,
+        investigation_id=investigation_id,
         since=since,
         until=until,
     )
     return AuditEventList(
         items=[AuditEventOut.from_event(event) for event in page.items],
         next_cursor=page.next_cursor,
+    )
+
+
+@router.get(
+    "/audit-events/export",
+    summary="Export the audit trail as CSV",
+    description=(
+        "The events matching the same filters as the listing, newest first, at most 50,000. "
+        "Cells a spreadsheet would run as a formula are prefixed with an apostrophe. The export "
+        "itself is audited with the file's SHA-256, which `X-Content-SHA256` also carries."
+    ),
+    openapi_extra=permission_doc(Permission.AUDIT_READ),
+    responses={**_AUTH_ERRORS, 200: {"description": "CSV", "content": {"text/csv": {}}}},
+)
+async def export_audit_events(
+    principal: CanReadAudit,
+    session: SessionDep,
+    info: RequestInfoDep,
+    category: Annotated[str | None, Query(max_length=32)] = None,
+    action: Annotated[str | None, Query(max_length=96)] = None,
+    outcome: _AuditOutcome = None,
+    actor_user_id: Annotated[uuid.UUID | None, Query()] = None,
+    actor: Annotated[str | None, Query(max_length=128)] = None,
+    target_type: Annotated[str | None, Query(max_length=64)] = None,
+    target_id: Annotated[str | None, Query(max_length=128)] = None,
+    investigation_id: Annotated[uuid.UUID | None, Query()] = None,
+    since: Annotated[datetime | None, Query()] = None,
+    until: Annotated[datetime | None, Query()] = None,
+) -> Response:
+    filters = {
+        "category": category,
+        "action": action,
+        "outcome": outcome,
+        "actor_user_id": actor_user_id,
+        "actor": actor,
+        "target_type": target_type,
+        "target_id": target_id,
+        "investigation_id": investigation_id,
+        "since": since,
+        "until": until,
+    }
+    page = await audit.list_events(session, max_limit=_EXPORT_LIMIT, **filters)  # type: ignore[arg-type]
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\r\n")
+    writer.writerow(
+        [
+            "occurred_at",
+            "category",
+            "action",
+            "outcome",
+            "actor",
+            "actor_user_id",
+            "target_type",
+            "target_id",
+            "investigation_id",
+            "ip_address",
+            "request_id",
+            "details",
+        ]
+    )
+    for event in page.items:
+        writer.writerow(
+            [
+                neutralise(value)
+                for value in (
+                    event.occurred_at.isoformat(),
+                    event.category,
+                    event.action,
+                    event.outcome,
+                    event.actor_label,
+                    event.actor_user_id,
+                    event.target_type,
+                    event.target_id,
+                    event.investigation_id,
+                    event.ip_address,
+                    event.request_id,
+                    json.dumps(event.details, ensure_ascii=False, sort_keys=True, default=str),
+                )
+            ]
+        )
+    body = buffer.getvalue().encode("utf-8-sig")
+    digest = hashlib.sha256(body).hexdigest()
+    audit.record(
+        session,
+        action="audit.exported",
+        actor=principal.actor,
+        request=info,
+        details={
+            "events": len(page.items),
+            "truncated": page.next_cursor is not None,
+            "sha256": digest,
+            "filters": {key: str(value) for key, value in filters.items() if value is not None},
+        },
+    )
+    await session.commit()
+    return Response(
+        content=body,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="omniosint-audit.csv"',
+            "X-Content-SHA256": digest,
+        },
     )

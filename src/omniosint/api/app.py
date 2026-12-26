@@ -34,6 +34,7 @@ from omniosint.api.routers.v1 import (
     investigations,
     monitoring,
     providers,
+    reports,
     scopes,
     search,
     software,
@@ -111,6 +112,13 @@ OPENAPI_TAGS = [
         ),
     },
     {
+        "name": "reports",
+        "description": (
+            "Reports rendered from a case as HTML, PDF, JSON, CSV or STIX 2.1, citing their "
+            "evidence; stored encrypted, every generation and download audited with its hash."
+        ),
+    },
+    {
         "name": "workflows",
         "description": (
             "Saved, versioned pipelines of fixed stage types, run in a case by the worker; "
@@ -126,8 +134,8 @@ This API is versioned under `/api/v1`. It covers the platform foundation
 (authentication, administration, health, the feature and provider registries)
 and the core intelligence pipeline: universal search, collection plans,
 requests and jobs, evidence, entities, sources and scopes. Endpoint groups for
-investigations, graphs, monitoring, analytics, AI, workflows and reports are added by the
-phase that implements them; they are not present as placeholders.
+investigations, graphs, monitoring, analytics, AI, workflows and reports were added by
+the phase that implemented them; they are not present as placeholders.
 
 Collection uses the providers integrated so far (Phase 4: DNS, RDAP,
 certificate transparency, the Wayback Machine, RIPEstat, libphonenumber and
@@ -237,6 +245,7 @@ def create_app(
     v1.include_router(monitoring.router)
     v1.include_router(workflows.router)
     v1.include_router(analytics.router)
+    v1.include_router(reports.router)
     app.include_router(v1)
 
     if resolved_settings.server.serve_frontend:

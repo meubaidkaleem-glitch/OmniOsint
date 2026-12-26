@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import csv
+import hashlib
+import io
+
 import httpx
 import pytest
 
@@ -30,6 +34,7 @@ ADMIN_ONLY = [
     ("POST", "/api/v1/admin/users"),
     ("GET", "/api/v1/admin/roles"),
     ("GET", "/api/v1/admin/audit-events"),
+    ("GET", "/api/v1/admin/audit-events/export"),
     ("GET", "/api/v1/system/status"),
 ]
 
@@ -311,6 +316,58 @@ async def test_audit_trail_pages_and_filters(client: httpx.AsyncClient, admin: A
         )
     ).json()["items"]
     assert future == []
+
+
+async def test_audit_trail_filters_by_actor_and_target_and_exports_csv(
+    client: httpx.AsyncClient, admin: ApiUser
+):
+    created = await create_user(client, admin, username="audited_one", roles=["viewer"])
+    target = str(created["id"])
+    await client.post("/api/v1/auth/login", json={"username": "=cmd|calc", "password": "x" * 12})
+
+    by_actor = (
+        await client.get(
+            "/api/v1/admin/audit-events", headers=admin.headers, params={"actor": "ADM"}
+        )
+    ).json()["items"]
+    assert by_actor and all(item["actor_label"] == "admin" for item in by_actor)
+    literal = (
+        await client.get("/api/v1/admin/audit-events", headers=admin.headers, params={"actor": "%"})
+    ).json()["items"]
+    assert literal == [], "the actor filter matches text literally"
+    by_target = (
+        await client.get(
+            "/api/v1/admin/audit-events",
+            headers=admin.headers,
+            params={"target_type": "user", "target_id": target},
+        )
+    ).json()["items"]
+    assert by_target and {item["target_id"] for item in by_target} == {target}
+
+    export = await client.get(
+        "/api/v1/admin/audit-events/export",
+        headers=admin.headers,
+        params={"outcome": "failure"},
+    )
+    assert export.status_code == 200
+    assert export.headers["content-type"].startswith("text/csv")
+    body = export.content
+    assert body.startswith(b"\xef\xbb\xbf")
+    assert hashlib.sha256(body).hexdigest() == export.headers["x-content-sha256"]
+    rows = list(csv.reader(io.StringIO(body.decode("utf-8-sig"))))
+    assert rows[0][:4] == ["occurred_at", "category", "action", "outcome"]
+    assert {row[3] for row in rows[1:]} == {"failure"}
+    assert any("=cmd|calc" in row[11] for row in rows[1:]), "the submitted name, in details"
+
+    exported = (
+        await client.get(
+            "/api/v1/admin/audit-events",
+            headers=admin.headers,
+            params={"action": "audit.exported"},
+        )
+    ).json()["items"]
+    assert exported[0]["details"]["sha256"] == export.headers["x-content-sha256"]
+    assert exported[0]["details"]["filters"] == {"outcome": "failure"}
 
 
 async def test_roles_listing(client: httpx.AsyncClient, admin: ApiUser):

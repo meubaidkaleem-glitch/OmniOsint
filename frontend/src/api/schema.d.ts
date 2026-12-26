@@ -13,9 +13,29 @@ export interface paths {
         };
         /**
          * Read the audit trail
-         * @description Newest first.
+         * @description Newest first. Filters combine: category, action, outcome, the actor (by id, or by a part of their label), the target, an investigation and a time range.
          */
         get: operations["list_audit_events_api_v1_admin_audit_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit-events/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export the audit trail as CSV
+         * @description The events matching the same filters as the listing, newest first, at most 50,000. Cells a spreadsheet would run as a formula are prefixed with an apostrophe. The export itself is audited with the file's SHA-256, which `X-Content-SHA256` also carries.
+         */
+        get: operations["export_audit_events_api_v1_admin_audit_events_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2202,6 +2222,91 @@ export interface paths {
          * @description Only adapters can be checked; catalogue entries report their planned status.
          */
         post: operations["health_check_api_v1_providers__provider_id__health_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List reports
+         * @description Newest first; only reports of cases the caller may read.
+         */
+        get: operations["list_reports_api_v1_reports_get"];
+        put?: never;
+        /**
+         * Generate a report
+         * @description Renders the report from the case as it is now and stores it encrypted. Raw provider responses are never included. Credential-like values are masked unless `redact` is false. Audited with the file's SHA-256.
+         */
+        post: operations["generate_report_api_v1_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report types and formats
+         * @description The report types, what each shows, and the formats each can be written in.
+         */
+        get: operations["report_types_api_v1_reports_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A report's record */
+        get: operations["get_report_api_v1_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a report
+         * @description Needs the right to change the case, or having generated the report. Audited.
+         */
+        delete: operations["delete_report_api_v1_reports__report_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{report_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a report
+         * @description The file as generated. `X-Content-SHA256` carries its hash, which matches the record and the audit trail. Audited.
+         */
+        get: operations["download_report_api_v1_reports__report_id__download_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4809,6 +4914,16 @@ export interface components {
             /** Vulnerability */
             vulnerability?: string | null;
         };
+        /** FormatOut */
+        FormatOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "html" | "pdf" | "json" | "csv" | "stix";
+            /** Label */
+            label: string;
+        };
         /** GeoSettingsOut */
         GeoSettingsOut: {
             /** Layers */
@@ -6376,6 +6491,137 @@ export interface components {
              * @enum {string}
              */
             reliability: "unassessed" | "high" | "medium" | "low";
+        };
+        /** ReportIn */
+        ReportIn: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "html" | "pdf" | "json" | "csv" | "stix";
+            /**
+             * Include Details
+             * @description Show what each evidence record says, not only its source.
+             * @default true
+             */
+            include_details: boolean;
+            /**
+             * Include Notes
+             * @description Add analyst notes (summary only).
+             * @default false
+             */
+            include_notes: boolean;
+            /**
+             * Include Rejected
+             * @description List rejected findings too.
+             * @default false
+             */
+            include_rejected: boolean;
+            /**
+             * Investigation
+             * @description The case's identifier or reference.
+             */
+            investigation: string;
+            /**
+             * Redact
+             * @description Mask values that look like credentials (on by default).
+             * @default true
+             */
+            redact: boolean;
+            /**
+             * Report Type
+             * @enum {string}
+             */
+            report_type: "summary" | "findings" | "evidence" | "entities" | "collection";
+            /**
+             * Tlp
+             * @description Traffic Light Protocol label printed on every page.
+             */
+            tlp?: ("clear" | "green" | "amber" | "red") | null;
+        };
+        /** ReportList */
+        ReportList: {
+            /** Items */
+            items: components["schemas"]["ReportOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ReportOut */
+        ReportOut: {
+            /** Case Ref */
+            case_ref: string;
+            /** Case Title */
+            case_title: string;
+            /** Evidence Count */
+            evidence_count: number;
+            /** File Name */
+            file_name: string;
+            /** Finding Count */
+            finding_count: number;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "html" | "pdf" | "json" | "csv" | "stix";
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generated By */
+            generated_by: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Includes Simulated */
+            includes_simulated: boolean;
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /** Media Type */
+            media_type: string;
+            /** Parameters */
+            parameters: {
+                [key: string]: unknown;
+            };
+            /**
+             * Report Type
+             * @enum {string}
+             */
+            report_type: "summary" | "findings" | "evidence" | "entities" | "collection";
+            /** Sha256 */
+            sha256: string;
+            /** Size */
+            size: number;
+            /** Title */
+            title: string;
+        };
+        /** ReportTypeList */
+        ReportTypeList: {
+            /** Items */
+            items: components["schemas"]["ReportTypeOut"][];
+            /** Tlp Levels */
+            tlp_levels: ("clear" | "green" | "amber" | "red")[];
+        };
+        /** ReportTypeOut */
+        ReportTypeOut: {
+            /** Csv Table */
+            csv_table: string;
+            /** Description */
+            description: string;
+            /** Formats */
+            formats: components["schemas"]["FormatOut"][];
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "summary" | "findings" | "evidence" | "entities" | "collection";
+            /** Title */
+            title: string;
         };
         /** RequestDetailOut */
         RequestDetailOut: {
@@ -7987,6 +8233,11 @@ export interface operations {
                 action?: string | null;
                 outcome?: ("success" | "failure" | "denied") | null;
                 actor_user_id?: string | null;
+                /** @description Part of the label. */
+                actor?: string | null;
+                target_type?: string | null;
+                target_id?: string | null;
+                investigation_id?: string | null;
                 /** @description Inclusive lower bound. */
                 since?: string | null;
                 /** @description Exclusive upper bound. */
@@ -8005,6 +8256,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditEventList"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_audit_events_api_v1_admin_audit_events_export_get: {
+        parameters: {
+            query?: {
+                category?: string | null;
+                action?: string | null;
+                outcome?: ("success" | "failure" | "denied") | null;
+                actor_user_id?: string | null;
+                actor?: string | null;
+                target_type?: string | null;
+                target_id?: string | null;
+                investigation_id?: string | null;
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/csv": unknown;
                 };
             };
             /** @description Not signed in, or the session has ended. */
@@ -16299,6 +16609,340 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_reports_api_v1_reports_get: {
+        parameters: {
+            query?: {
+                investigation?: string | null;
+                limit?: number | null;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportList"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_report_api_v1_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request contains invalid values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    report_types_api_v1_reports_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportTypeList"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_report_api_v1_reports__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_report_api_v1_reports__report_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "application/pdf": unknown;
+                    "application/stix+json": unknown;
+                    "text/csv": unknown;
+                    "text/html": unknown;
+                };
+            };
+            /** @description Not signed in, or the session has ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

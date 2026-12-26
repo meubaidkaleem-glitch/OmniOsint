@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import os
+import sys
 from pathlib import Path
 from typing import Annotated
 
 import typer
 from rich.table import Table
 
+from omniosint.backup import encryption
 from omniosint.backup import service as backup
 from omniosint.cli.common import (
     EXIT_FAILURE,
@@ -24,6 +27,30 @@ from omniosint.runtime import supervisor
 app = typer.Typer(
     help="Back up and restore the database and the stored raw responses.", no_args_is_help=True
 )
+
+
+PASSPHRASE_ENV = "OMNIOSINT_BACKUP_PASSPHRASE"  # noqa: S105 - a variable name
+
+
+def _passphrase(*, confirm: bool) -> str:
+    """The backup passphrase from OMNIOSINT_BACKUP_PASSPHRASE, else asked for
+    without echo. It is never written anywhere."""
+    value = os.environ.get(PASSPHRASE_ENV)
+    if value:
+        return value
+    if not sys.stdin.isatty():
+        fail(
+            "This needs a backup passphrase.",
+            hint=f"Run it in a terminal to be asked, or set {PASSPHRASE_ENV}.",
+        )
+    entered = str(typer.prompt("Backup passphrase", hide_input=True))
+    if confirm and str(typer.prompt("Repeat the passphrase", hide_input=True)) != entered:
+        fail("The two passphrases differ.")
+    return entered
+
+
+def _passphrase_for(archive: Path) -> str | None:
+    return _passphrase(confirm=False) if encryption.is_encrypted(archive) else None
 
 
 def _size(size_bytes: int) -> str:
@@ -46,20 +73,33 @@ def create(
             help="Include the stored raw provider responses (the default).",
         ),
     ] = True,
+    encrypt: Annotated[
+        bool,
+        typer.Option(
+            "--encrypt",
+            help=f"Seal the archive with a passphrase (asked for, or {PASSPHRASE_ENV}).",
+        ),
+    ] = False,
     json_output: Annotated[bool, typer.Option("--json", help="Machine-readable output.")] = False,
 ) -> None:
-    """Create a backup archive (database dump, settings file, raw responses, checksums).
+    """Create a backup archive (database dump, settings file, raw responses,
+    reports, checksums).
 
-    Archives are not encrypted: keep them somewhere only you can read.
+    With --encrypt the archive is sealed with a passphrase (scrypt, AES-256-GCM);
+    without it, it is readable by anyone who can read the file.
     """
     use_json(json_output)
     runtime = load_runtime()
+    passphrase = _passphrase(confirm=True) if encrypt else None
+    if passphrase is not None:
+        encryption.check_passphrase(passphrase)
     info = backup.create_backup(
         runtime.settings,
         runtime.paths,
         output_dir=output,
         label=label,
         include_raw=raw_responses,
+        passphrase=passphrase,
     )
     if json_output:
         emit_json({"ok": True, **info.to_dict()})
@@ -78,11 +118,19 @@ def create(
             f"[yellow]{info.raw_responses_not_exported} stored raw responses could not be read "
             "(missing or damaged) and are not in this backup.[/yellow]"
         )
-    console.print(
-        "[yellow]This archive is not encrypted.[/yellow] It contains password hashes, all "
-        "stored data and the raw provider responses in readable form; keep it on an "
-        "encrypted volume."
-    )
+    if info.reports:
+        console.print(f"  {info.reports} generated reports included")
+    if info.encrypted:
+        console.print(
+            "[green]Encrypted with your passphrase.[/green] It is not stored anywhere: without "
+            "it this backup cannot be opened."
+        )
+    else:
+        console.print(
+            "[yellow]This archive is not encrypted.[/yellow] It contains password hashes, all "
+            "stored data and the raw provider responses in readable form; keep it on an "
+            "encrypted volume, or use --encrypt."
+        )
 
 
 @app.command("list")
@@ -105,7 +153,7 @@ def list_backups(
     if not items:
         console.print(f"No backups in {escape(str(runtime.paths.backups_dir))}.")
         return
-    table = Table("File", "Created (UTC)", "Size", "Version", "Schema")
+    table = Table("File", "Created (UTC)", "Size", "Version", "Schema", "Encrypted")
     for item in items:
         table.add_row(
             escape(item.path.name),
@@ -113,6 +161,7 @@ def list_backups(
             _size(item.size_bytes),
             escape(item.app_version),
             str(item.schema_revision),
+            "yes" if item.encrypted else "no",
         )
     console.print(table)
     console.print(f"[dim]{escape(str(runtime.paths.backups_dir))}[/dim]")
@@ -122,8 +171,12 @@ def list_backups(
 def verify(
     archive: Annotated[Path, typer.Argument(help="Backup archive to check.")],
 ) -> None:
-    """Check that an archive is complete and unmodified."""
-    info = backup.verify_backup(archive)
+    """Check that an archive is complete and unmodified (asks for the
+    passphrase of an encrypted one)."""
+    runtime = load_runtime()
+    info = backup.verify_backup(
+        archive, passphrase=_passphrase_for(archive), workdir=runtime.paths.run_dir
+    )
     console.print(
         f"[green]Valid backup[/green] created {info.created_at} by version "
         f"{escape(info.app_version)} (schema revision {info.schema_revision})."
@@ -134,6 +187,10 @@ def verify(
         console.print("  Raw responses were left out of this backup.")
     else:
         console.print("  This backup predates stored raw responses.")
+    if info.reports:
+        console.print(f"  {info.reports} reports, all matching their hashes")
+    if info.encrypted:
+        console.print("  Encrypted; the passphrase opened it and every part authenticated.")
 
 
 @app.command("restore")
@@ -156,7 +213,8 @@ def restore(
     fully or changes nothing.
     """
     runtime = load_runtime()
-    info = backup.verify_backup(archive)
+    passphrase = _passphrase_for(archive)
+    info = backup.verify_backup(archive, passphrase=passphrase, workdir=runtime.paths.run_dir)
 
     state = supervisor.read_state(runtime.paths)
     if state is not None and any(supervisor.is_alive(item) for item in state.processes):
@@ -171,8 +229,8 @@ def restore(
         f"(created {info.created_at}, version {escape(info.app_version)})."
     )
     console.print(
-        "[yellow]All current data in the database, and the stored raw responses, will be "
-        "replaced.[/yellow]"
+        "[yellow]All current data in the database, the stored raw responses and the "
+        "reports will be replaced.[/yellow]"
         + ("" if no_safety_backup else " A backup of the current data is made first.")
     )
     if not yes and not typer.confirm("Continue?", default=False):
@@ -185,6 +243,7 @@ def restore(
         archive,
         safety_backup=not no_safety_backup,
         restore_settings=restore_settings,
+        passphrase=passphrase,
     )
     console.print(f"[green]Restore complete.[/green] Schema revision {result.schema_revision}.")
     raw = result.raw
@@ -196,6 +255,10 @@ def restore(
         console.print(
             f"[yellow]{raw.missing} raw responses the restored data refers to are not in the "
             "backup;[/yellow] their evidence keeps its hashes but the raw content cannot be shown."
+        )
+    if result.reports.restored or result.reports.missing:
+        console.print(
+            f"Reports: {result.reports.restored} restored, {result.reports.missing} missing."
         )
     if result.safety_backup is not None:
         console.print(f"The previous data was saved to {escape(str(result.safety_backup.path))}.")

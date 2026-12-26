@@ -4,11 +4,19 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from sqlalchemy import delete, exists, or_, select
+from sqlalchemy import delete, exists, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from omniosint.audit.service import SYSTEM_ACTOR, record
 from omniosint.core.timeutil import utcnow
-from omniosint.database.models import Evidence, Finding, FindingEvidence, RawObject, UserSession
+from omniosint.database.models import (
+    AuditEvent,
+    Evidence,
+    Finding,
+    FindingEvidence,
+    RawObject,
+    UserSession,
+)
 from omniosint.evidence.objectstore import ObjectStore
 
 
@@ -64,3 +72,26 @@ async def purge_raw_objects(session: AsyncSession, store: ObjectStore, *, batch:
         await session.execute(delete(RawObject).where(RawObject.sha256.in_(expired)))
     await session.commit()
     return len(expired)
+
+
+async def purge_audit_events(session: AsyncSession, retention_days: int | None) -> int:
+    """Delete audit events older than ``audit.retention_days`` (kept when unset).
+
+    The audit table refuses deletes unless the transaction opts in; only this
+    job does. The purge itself is recorded as a new audit event.
+    """
+    if retention_days is None:
+        return 0
+    cutoff = utcnow() - timedelta(days=retention_days)
+    await session.execute(text("SET LOCAL omniosint.audit_purge = 'on'"))
+    result = await session.execute(delete(AuditEvent).where(AuditEvent.occurred_at < cutoff))
+    removed = int(getattr(result, "rowcount", 0) or 0)
+    if removed:
+        record(
+            session,
+            action="audit.purged",
+            actor=SYSTEM_ACTOR,
+            details={"removed": removed, "older_than_days": retention_days},
+        )
+    await session.commit()
+    return removed

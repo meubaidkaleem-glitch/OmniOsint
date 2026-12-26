@@ -23,6 +23,7 @@ from omniosint.core.logging import configure_logging, get_logger
 from omniosint.core.paths import AppPaths
 from omniosint.database.engine import Database
 from omniosint.monitoring.scheduler import Monitor
+from omniosint.reporting.service import purge_reports
 from omniosint.runtime.shutdown import RUN_ID_ENV, ShutdownWatcher
 from omniosint.system import registry
 from omniosint.system.registry import ServiceHeartbeat
@@ -65,6 +66,16 @@ class Worker:
                     results["raw_objects_purged"] = await housekeeping.purge_raw_objects(
                         session, self._intel.store
                     )
+                async with self._db.session() as session:
+                    results["reports_purged"] = await purge_reports(
+                        session,
+                        self._intel.report_store,
+                        self._settings.reports.retention_days,
+                    )
+            async with self._db.session() as session:
+                results["audit_events_purged"] = await housekeeping.purge_audit_events(
+                    session, self._settings.audit.retention_days
+                )
         except Exception as exc:
             log.warning("housekeeping.failed", error=type(exc).__name__)
         else:

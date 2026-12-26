@@ -1,8 +1,7 @@
 """`omniosint` command-line interface.
 
-The CLI uses the same service layer as the HTTP API. Commands for features that
-are not built yet exist only to say so: they print the planned status and exit
-with a non-zero code.
+The CLI uses the same service layer as the HTTP API. Every command group is
+built; none is a placeholder.
 """
 
 from __future__ import annotations
@@ -29,6 +28,7 @@ from omniosint.cli import (
     intel_commands,
     monitoring_commands,
     providers_commands,
+    report_commands,
     software_commands,
     topology_commands,
     workflow_commands,
@@ -48,7 +48,6 @@ from omniosint.cli.common import (
     escape,
     exit_code_for,
     load_runtime,
-    planned,
     report_error,
     run_async,
     use_json,
@@ -58,8 +57,6 @@ from omniosint.core.errors import OmniError
 from omniosint.core.paths import AppPaths
 from omniosint.runtime import supervisor
 from omniosint.system.doctor import CheckStatus, run_doctor, summarize
-
-PLANNED_PANEL = "Planned (not yet implemented)"
 
 app = typer.Typer(
     name="omniosint",
@@ -85,6 +82,8 @@ file_commands.register(app)
 ai_commands.register(app)
 monitoring_commands.register(app)
 workflow_commands.register(app)
+report_commands.register(app)
+report_commands.register(app)
 
 
 def _version_callback(value: bool) -> None:
@@ -328,28 +327,6 @@ def export_openapi(
     else:
         output.write_text(text, encoding="utf-8", newline="\n")
         console.print(f"Wrote {escape(str(output))}")
-
-
-# --------------------------------------------------------------------------- planned
-reports_app = typer.Typer(help="Reports (Phase 13).", no_args_is_help=True)
-report_app = typer.Typer(help="Report generation (Phase 13).", no_args_is_help=True)
-app.add_typer(reports_app, name="reports", rich_help_panel=PLANNED_PANEL)
-app.add_typer(report_app, name="report", rich_help_panel=PLANNED_PANEL)
-
-
-@reports_app.command("list")
-def reports_list() -> None:
-    """List generated reports (Phase 13)."""
-    planned("Reporting", 13)
-
-
-@report_app.command("generate")
-def report_generate(
-    case: Annotated[str | None, typer.Option("--case", help="Case identifier.")] = None,
-    output_format: Annotated[str, typer.Option("--format", help="pdf, html or json.")] = "pdf",
-) -> None:
-    """Generate a report for a case (Phase 13)."""
-    planned("Report generation", 13)
 
 
 # --------------------------------------------------------------------------- entry point

@@ -477,6 +477,24 @@ class WorkflowSettings(_Section):
     retry_base_seconds: int = Field(default=30, ge=0, le=3600)
 
 
+class ReportSettings(_Section):
+    """Generated reports (Phase 13)."""
+
+    # Reports older than this are deleted by the worker; null keeps them until
+    # someone deletes them or their investigation is purged.
+    retention_days: int | None = Field(default=None, ge=1, le=36500)
+    # Printed in the header of every report, for example your organisation's name.
+    organisation: str | None = Field(default=None, max_length=200)
+
+
+class AuditSettings(_Section):
+    """The audit trail (Phase 13)."""
+
+    # Audit events older than this are deleted by the worker; null keeps them
+    # indefinitely (the default). At least 30 days.
+    retention_days: int | None = Field(default=None, ge=30, le=36500)
+
+
 class _MappingSource(PydanticBaseSettingsSource):
     """Feeds an already-loaded mapping into the settings pipeline."""
 
@@ -516,6 +534,8 @@ class Settings(BaseSettings):
     monitoring: MonitoringSettings = Field(default_factory=MonitoringSettings)
     workflows: WorkflowSettings = Field(default_factory=WorkflowSettings)
     cases: CaseSettings = Field(default_factory=CaseSettings)
+    reports: ReportSettings = Field(default_factory=ReportSettings)
+    audit: AuditSettings = Field(default_factory=AuditSettings)
 
     @classmethod
     def settings_customise_sources(

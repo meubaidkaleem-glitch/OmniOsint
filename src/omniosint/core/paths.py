@@ -101,6 +101,11 @@ class AppPaths:
         return self.storage_dir / "objects"
 
     @property
+    def reports_dir(self) -> Path:
+        """Encrypted generated reports (Phase 13)."""
+        return self.storage_dir / "reports"
+
+    @property
     def logs_dir(self) -> Path:
         return self.home / "logs"
 

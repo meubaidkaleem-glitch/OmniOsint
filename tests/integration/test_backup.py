@@ -194,7 +194,7 @@ def test_raw_responses_are_backed_up_and_restored(
 ):
     first, second = store_raw(db_settings, app_paths, FIRST, SECOND)
     info = backup.create_backup(db_settings, app_paths)
-    assert (info.format, info.raw_responses, info.raw_responses_included) == (2, 2, True)
+    assert (info.format, info.raw_responses, info.raw_responses_included) == (3, 2, True)
     # Exported decrypted, so the archive can be restored under another key.
     assert raw_members(info.path) == {first: FIRST, second: SECOND}
 
@@ -317,3 +317,75 @@ def test_verify_checks_every_raw_response(
         archive.writestr("objects/../../escape.txt", b"x")
     with pytest.raises(backup.BackupInvalid, match="unexpected file"):
         backup.verify_backup(unexpected)
+
+
+PASSPHRASE = "a long backup passphrase"
+
+
+def make_report(settings: Settings, paths: AppPaths) -> tuple[str, str]:
+    """A case with one generated report; returns the report's id and hash."""
+    from omniosint.cases.access import Caller
+    from omniosint.cases.service import CaseInput, create_case
+    from omniosint.reporting import service as reports
+
+    async def work() -> tuple[str, str]:
+        db = Database.from_settings(settings, paths)
+        try:
+            async with db.session() as session:
+                caller = Caller.local_operator()
+                case = await create_case(session, CaseInput(title="Backed up"), caller=caller)
+                view = await reports.generate(
+                    session,
+                    caller,
+                    case.id,
+                    reports.ReportRequest(report_type="summary", format="html"),
+                    store=ObjectStore.open(paths.reports_dir, SecretStore(paths)),
+                    settings=settings,
+                )
+                return str(view.report.id), view.report.sha256
+        finally:
+            await db.dispose()
+
+    return run_sync(work)
+
+
+def test_encrypted_backup_round_trip_with_reports(
+    db_settings: Settings, app_paths: AppPaths, clean_database: str
+):
+    from omniosint.backup.encryption import BackupDecryptionFailed
+
+    (raw_sha,) = store_raw(db_settings, app_paths, FIRST)
+    report_id, report_sha = make_report(db_settings, app_paths)
+    info = backup.create_backup(db_settings, app_paths, label="sealed", passphrase=PASSPHRASE)
+    assert info.path.name.endswith(".zip.enc") and info.encrypted
+    assert (info.raw_responses, info.reports) == (1, 1)
+    sealed = info.path.read_bytes()
+    assert b"database.dump" not in sealed and FIRST not in sealed
+    # Only the sealed archive is left behind.
+    assert [path.name for path in app_paths.backups_dir.iterdir()] == [info.path.name]
+    assert not list(app_paths.run_dir.glob("backup-*"))
+
+    with pytest.raises(backup.PassphraseRequired):
+        backup.verify_backup(info.path)
+    with pytest.raises(BackupDecryptionFailed):
+        backup.verify_backup(info.path, passphrase="not the passphrase", workdir=app_paths.run_dir)
+    checked = backup.verify_backup(info.path, passphrase=PASSPHRASE, workdir=app_paths.run_dir)
+    assert checked.reports == 1 and checked.verified
+    listed = backup.list_backups(app_paths)
+    assert listed[0].encrypted and listed[0].label == "sealed" and not listed[0].verified
+
+    reports_store = ObjectStore.open(app_paths.reports_dir, SecretStore(app_paths))
+    reports_store.delete(report_sha)
+    run_sync(lambda: fetch_all(clean_database, "SELECT 1"))
+    add_user(db_settings, app_paths, "after_backup")
+
+    result = backup.restore_backup(db_settings, app_paths, info.path, passphrase=PASSPHRASE)
+    assert result.reports.restored == 1 and result.raw.restored == 1
+    assert "after_backup" not in usernames(clean_database)
+    assert reports_store.get(report_sha).startswith(b"<!DOCTYPE html>")
+    assert open_store(app_paths).get(raw_sha) == FIRST
+    rows = run_sync(lambda: fetch_all(clean_database, "SELECT id::text, sha256 FROM reports"))
+    assert rows == [(report_id, report_sha)]
+    # The safety backup is sealed with the same passphrase.
+    assert result.safety_backup is not None and result.safety_backup.encrypted
+    assert not list(app_paths.run_dir.glob("backup-open-*"))

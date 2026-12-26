@@ -36,7 +36,7 @@ PHASES: dict[int, str] = {
     14: "Hardening and release",
 }
 
-CURRENT_PHASE = 12
+CURRENT_PHASE = 13
 
 
 @dataclass(frozen=True, slots=True)
@@ -488,13 +488,21 @@ FEATURES: tuple[Feature, ...] = (
         title="Reports and Evidence",
         group="Operations",
         phase=13,
-        status=_P,
+        status=FeatureStatus.PARTIAL,
         summary="Evidence explorer and professional report generation.",
         capabilities=(
             "Evidence explorer with raw and normalised views (Phase 3)",
-            "Report templates and builder",
-            "PDF, HTML, JSON, CSV and STIX export",
-            "Verified findings kept separate from hypotheses",
+            "Five report types: case summary, findings, evidence register, entities, "
+            "collection log",
+            "HTML, PDF, JSON, CSV and STIX 2.1 export, every statement citing its evidence",
+            "Supported findings kept apart from candidates; simulated evidence labelled",
+            "Redaction by default, TLP marking, stored reports with their SHA-256",
+        ),
+        limitations=(
+            "Report types are fixed in code: there is no template editor. The PDF uses the "
+            "standard PDF fonts, so characters outside Western European scripts appear as ?; "
+            "the HTML and JSON forms keep them. STIX output describes observations and "
+            "findings, never indicators."
         ),
     ),
     Feature(

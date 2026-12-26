@@ -20,6 +20,7 @@ import hashlib
 import hmac
 import os
 import re
+import time
 import zlib
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
@@ -155,17 +156,21 @@ class ObjectStore:
         """Every object file in the store (not temporary files of a write in progress)."""
         return object_files(self._root)
 
-    def prune(self, keep: Iterable[str]) -> int:
+    def prune(self, keep: Iterable[str], *, older_than_seconds: float | None = None) -> int:
         """Delete every object except those whose hashes are in ``keep``.
 
         Used after a restore, so the store holds exactly what the restored
         database refers to: raw responses that nothing refers to any more
         would otherwise escape the retention period. Returns the number of
-        files removed.
+        files removed. With ``older_than_seconds``, files written more recently
+        are left alone.
         """
         wanted = {self._path(sha256).name for sha256 in keep}
+        cutoff = time.time() - older_than_seconds if older_than_seconds is not None else None
         removed = 0
         for path in list(self.files()):
+            if cutoff is not None and path.stat().st_mtime > cutoff:
+                continue  # written meanwhile; its record may not be committed yet
             if path.name not in wanted:
                 path.unlink(missing_ok=True)
                 removed += 1

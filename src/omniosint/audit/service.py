@@ -94,10 +94,23 @@ async def list_events(
     since: datetime | None = None,
     until: datetime | None = None,
     investigation_id: uuid.UUID | None = None,
+    target_type: str | None = None,
+    target_id: str | None = None,
+    actor: str | None = None,
+    max_limit: int | None = None,
 ) -> Page[AuditEvent]:
     """Newest first, keyset-paginated on ``(occurred_at, id)``."""
-    page_size = clamp_limit(limit)
+    page_size = (
+        clamp_limit(limit) if max_limit is None else max(1, min(limit or max_limit, max_limit))
+    )
     query = select(AuditEvent)
+    if target_type:
+        query = query.where(AuditEvent.target_type == target_type)
+    if target_id:
+        query = query.where(AuditEvent.target_id == target_id)
+    if actor:
+        pattern = "%" + actor.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        query = query.where(AuditEvent.actor_label.ilike(pattern, escape="\\"))
     if investigation_id is not None:
         query = query.where(AuditEvent.investigation_id == investigation_id)
     if category:

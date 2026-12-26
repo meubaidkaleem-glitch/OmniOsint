@@ -34,6 +34,7 @@ class IntelRuntime:
     secrets: SecretStore
     paths: AppPaths
     _store: ObjectStore | None = None
+    _report_store: ObjectStore | None = None
     _redis: Any = None
 
     @property
@@ -42,6 +43,13 @@ class IntelRuntime:
         if self._store is None:
             self._store = ObjectStore.open(self.paths.objects_dir, self.secrets)
         return self._store
+
+    @property
+    def report_store(self) -> ObjectStore:
+        """Generated reports, encrypted under the same key in their own directory."""
+        if self._report_store is None:
+            self._report_store = ObjectStore.open(self.paths.reports_dir, self.secrets)
+        return self._report_store
 
     @classmethod
     async def build(
