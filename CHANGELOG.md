@@ -34,6 +34,108 @@ development brief asks for (section 29).
   the first release (a portable PostgreSQL in the installer, code signing).
 * Version 1.0.0 across the Python package, web interface and desktop shell.
 
+### Phase 14 report
+
+```
+PHASE:            14 - Hardening and release
+STATUS:           Complete. Every acceptance criterion is met (docs/ROADMAP.md, Phase 14).
+                  OmniOSINT 1.0.0; all fourteen phases are complete.
+FILES CREATED:    5 files:
+                    desktop/src-tauri/src/tray.rs
+                    frontend/src/components/layout/ AlertNotifier.tsx,
+                                                    notifications.test.tsx
+                    scripts/dev/api_benchmark.py
+                    docs/RELEASE_NOTES.md
+FILES MODIFIED:   39 files (plus this changelog): CI workflow (desktop npm and Rust audits, installer
+                  checksums), desktop shell (tray wiring, close to tray, WebView2
+                  bootstrapper, Rust dependency updates) and its README; feature
+                  registry (Phase 14, browser notifications); account page, shell
+                  and preferences store; interface test set-up (3 s wait for CI);
+                  documentation generator (licence review);
+                  migration, backup, system and generated-file tests; version 1.0.0
+                  across the Python package, web interface and desktop shell
+                  (manifests, lock files, fixtures, OpenAPI); README, CHANGELOG,
+                  SECURITY (release review), PRIVACY, ARCHITECTURE (ADR-068 to
+                  ADR-070), DEPENDENCIES, DEVELOPER_GUIDE (performance), ROADMAP
+                  (Phase 14 criteria, phase table), RISK_REGISTER (S-11, T-13, T-14,
+                  L-05), FEATURE_INVENTORY, INSTALLATION, UI_NAVIGATION,
+                  API_REFERENCE and the user guide.
+FEATURES IMPLEMENTED:
+                  Regression on the release commit across Linux and Windows. A
+                  security review of the threat model against the code. Dependency
+                  audits of Python, npm and Rust, with five Rust advisories fixed
+                  (serde_json, url, cookie) and yanked crates replaced; the desktop
+                  shell's npm and Rust audits now run in CI. A licence review of
+                  everything shipped, enforced by a test. Performance measured on
+                  40,000 evidence records and 100,000 audit events. Every migration
+                  stepped down and up again; format 2 backups restore. The desktop
+                  shell in the notification area (state, Open, Quit, close to tray),
+                  an installer with the WebView2 bootstrapper and a published
+                  SHA-256. Opt-in system notifications of new alerts with counts
+                  only. Documentation reviewed: README status, roadmap table,
+                  provider counts checked against the catalogue by a test, every
+                  promise left for Phase 14 done or listed for after the first
+                  release. Version 1.0.0 and release notes.
+TESTS EXECUTED:   Backend:  ruff, ruff format, mypy --strict, pytest (unit, PostgreSQL
+                            integration, security, process lifecycle) with coverage,
+                            pip-audit (runtime and development locks)
+                  Release:  stairway migrations; format 1, 2 and 3 restores; README
+                            counts against the catalogue; licence policy;
+                            scripts/dev/api_benchmark.py
+                  Frontend: eslint, tsc, vitest, production build, npm audit (web interface
+                            and desktop shell)
+                  Browser:  Playwright, 27 journeys, offline, against a freshly started
+                            instance with its worker
+                  Desktop:  cargo audit on both lock files; cargo fmt, clippy with
+                            warnings denied and cargo test on Linux and Windows; the CI
+                            desktop job builds the 1.0.0 installer and its checksum
+                  Windows:  the CI windows job on Windows Server 2025 (install, start, health,
+                            stop, backup, restore, doctor, pytest, uninstall)
+TEST RESULTS:     Backend   881 passed, 21 skipped (live, Windows-only); 85% coverage;
+                            lint, format, types clean; 0 vulnerabilities (1 exempted)
+                  Frontend  107 passed; lint and types clean; 0 vulnerabilities
+                  Browser   27 passed
+                  Windows   877 passed, 25 skipped; doctor 14 ok; install, start, stop,
+                            backup, restore and uninstall passed
+                  Desktop   cargo audit: 0 vulnerabilities (6 warnings, Linux GTK stack
+                            only); installer OmniOSINT_1.0.0_x64-setup.exe built (3.0 MiB, SHA-256
+                            7e474200...8b3b90 in the run's artifact)
+                  CI        all five jobs passed on the code this report describes (this
+                            commit changes only the changelog)
+                            (https://github.com/meubaidkaleem-glitch/OmniOsint/actions/runs/51934679813)
+KNOWN LIMITATIONS:
+                  * Windows is verified on Windows Server 2025 in CI, not on a Windows
+                    10 or 11 desktop. The desktop window, tray and notifications have
+                    not been exercised by an automated test; browser notifications
+                    are tested with the browser API stubbed, not in a real browser or
+                    in the shell's WebView2 window.
+                  * The installer is not code-signed (SmartScreen warns), needs the
+                    program folder installed by install.bat, and does not bundle
+                    PostgreSQL; a portable PostgreSQL is left for after the first
+                    release.
+                  * The security review was done within the project, not by an
+                    independent tester. Keyed adapters built from documentation are
+                    still labelled not verified live.
+                  * Pillow CVE-2026-137940 stays exempted until Pillow publishes a fix.
+                  * Items listed for after the first release are in
+                    FEATURE_INVENTORY and ROADMAP. The project has no licence yet
+                    (owner decision).
+SECURITY CONSIDERATIONS:
+                  Every published advisory in a shipped dependency now fails CI,
+                  including the desktop shell's npm and Rust dependencies; nothing
+                  shipped is under GPL, AGPL or an unknown licence. Alert
+                  notifications are opt-in and carry counts only, because the
+                  operating system's notification centre is visible to anyone at the
+                  screen. The tray adds no IPC to the web interface. The installer's
+                  SHA-256 is published by CI; it is not signed. Details in SECURITY.md
+                  (release review), PRIVACY.md and RISK_REGISTER (S-11, T-13, T-14,
+                  L-05).
+NEXT PHASE:       None: the development plan is complete. After the first release:
+                  the items listed in FEATURE_INVENTORY and ROADMAP, a test on a
+                  Windows 10 or 11 desktop, code signing, and the owner's choice of
+                  licence.
+```
+
 ## [0.13.0] - Unreleased - Phase 13: reporting and enterprise capabilities
 
 ### Added
