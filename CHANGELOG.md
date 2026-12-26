@@ -51,6 +51,139 @@ development brief asks for (section 29).
   subject.
 * Version 0.13.0 across the Python package, web interface and desktop shell.
 
+### Phase 13 report
+
+```
+PHASE:            13 - Reporting and enterprise capabilities
+STATUS:           Complete. Every acceptance criterion is met (docs/ROADMAP.md, Phase 13).
+FILES CREATED:    22 files:
+                    src/omniosint/  reporting/ __init__.py, types.py, document.py,
+                                               html_writer.py, pdf_writer.py,
+                                               csv_writer.py, stix.py, service.py,
+                                    backup/encryption.py,
+                                    api/routers/v1/reports.py,
+                                    cli/report_commands.py,
+                                    database/models/reporting.py,
+                                    database/migrations/versions/0010_reports.py
+                    frontend/src/   api/reports.ts,
+                                    pages/reports/ ReportsPage.tsx, CaseReportsTab.tsx,
+                                    reports.test.tsx
+                    tests/          unit/ test_reporting.py, test_backup_encryption.py,
+                                    integration/test_reports_api.py
+                    docs/images/    reports.png, audit.png
+                  1 file deleted: frontend/src/pages/PlannedPage.tsx (no section is
+                  planned any more).
+FILES MODIFIED:   59 files: configuration (reports.* and audit.* settings), paths
+                  (storage/reports), runtime (report store), object store (prune
+                  by age), worker housekeeping (report and audit retention), backup
+                  service (format 3 with reports, passphrase sealing) and its
+                  commands, administration API (audit filters and CSV export),
+                  feature registry (Phase 13; Reports and Evidence partly
+                  available), command-line common helpers and main command (the
+                  planned placeholders removed), models package, backup.bat,
+                  restore.bat and update.ps1 (seals the pre-update backup when
+                  OMNIOSINT_BACKUP_PASSPHRASE is set); frontend contract, types,
+                  router, audit page, case tabs, queries and fixtures; the browser
+                  journeys; the backup, administration, command-line, registry and
+                  system tests; version 0.13.0 across the Python package, web
+                  interface and desktop shell; README, CHANGELOG, ARCHITECTURE
+                  (ADR-063 to ADR-067), DATABASE_SCHEMA, SECURITY, PRIVACY,
+                  RISK_REGISTER (S-09 mitigated, S-27, S-28, L-03), ROADMAP,
+                  FEATURE_INVENTORY, UI_NAVIGATION, INSTALLATION, API_REFERENCE and
+                  the user and administrator guides.
+FEATURES IMPLEMENTED:
+                  Reports: five types (case summary, findings, evidence register,
+                  entities, collection log) in HTML, PDF, JSON, CSV and STIX 2.1 (no
+                  STIX for the collection log), built from one document in which
+                  every evidence record has a reference with its identifier and
+                  content hash and every finding lists the references it cites.
+                  Supported findings are kept apart from candidates, rejected ones
+                  left out unless asked; simulated evidence is counted and labelled
+                  on the first page and against each record; credentials masked by
+                  default; a TLP marking on every page; raw responses never
+                  included. Self-contained HTML that forbids scripts and remote
+                  content; an in-house PDF writer; CSV with formula cells
+                  neutralised; STIX bundles of observed-data and notes with no
+                  indicators. Reports are stored encrypted, access follows the case,
+                  and every generation, download and deletion is audited with the
+                  SHA-256. API (/reports), command line (omniosint report), the
+                  Reports and Evidence section and the investigation's Reports tab.
+                  Encrypted backups: backup create --encrypt seals the archive with a
+                  passphrase (scrypt, AES-256-GCM in numbered chunks bound to an
+                  authenticated header); verify and restore decrypt into a private
+                  temporary folder; backups include reports. Audit trail: filters by
+                  actor, target and investigation and an audited CSV export.
+                  Retention for reports and audit events, off by default, each purge
+                  audited.
+TESTS EXECUTED:   Backend:  ruff, ruff format, mypy --strict, pytest (unit, PostgreSQL
+                            integration, security, process lifecycle) with coverage,
+                            pip-audit (runtime and development locks)
+                  Reports:  24 reports (every type and format) from a collected case,
+                            each file's hash checked against the stored one, references
+                            resolved in JSON, HTML anchors, the PDF read back with
+                            pypdf, STIX validated with the stix2 library; access by an
+                            outsider; masking on by default; retention
+                  Backups:  wrong passphrase, altered byte, reordered, missing and
+                            truncated chunks; an encrypted backup made, verified,
+                            listed and restored with its reports
+                  Frontend: eslint, tsc, vitest, production build, npm audit (web interface
+                            and desktop shell)
+                  Browser:  Playwright, 27 journeys (26 from Phases 1 to 12, 1 new: a report
+                            generated in an investigation, downloaded and checked
+                            against its SHA-256, then found in the audit log and its CSV
+                            export), offline, against a freshly started instance with
+                            its worker
+                  Desktop:  cargo test on Linux and Windows in CI; the CI desktop job builds
+                            the 0.13.0 installer
+                  Windows:  the CI windows job on Windows Server 2025 (install, start, health,
+                            stop, backup, restore, doctor, pytest, uninstall)
+TEST RESULTS:     Backend   877 passed, 21 skipped (19 opt-in live tests, 1 Windows-only
+                            DPAPI test, 1 Tesseract test where Tesseract is not
+                            installed), 85% coverage of lines and branches including
+                            subprocesses; lint and types clean; no known vulnerabilities
+                            apart from CVE-2026-137940 in Pillow (exempted since Phase 9)
+                  Frontend  103 passed; lint and types clean; 0 vulnerabilities
+                  Browser   27 passed
+                  Windows   873 passed, 25 skipped (opt-in live tests, Redis not
+                            configured, POSIX-only checks, Tesseract); doctor 14 ok / 0
+                            warnings / 0 failures
+                  CI        all five jobs passed on the code this report describes (this
+                            commit changes only the changelog)
+                            (https://github.com/meubaidkaleem-glitch/OmniOsint/actions/runs/51928875350)
+KNOWN LIMITATIONS:
+                  * Report types are fixed in code; there is no template editor, no
+                    scheduled or e-mailed report and no report signing. The PDF uses
+                    the standard PDF fonts, so characters outside Western European
+                    scripts appear as "?" (the PDF says so; HTML and JSON keep them).
+                  * Masking is by field name and a few patterns; a credential in free
+                    text in an unexpected form is not recognised.
+                  * Backup encryption is opt-in, and a lost passphrase cannot be
+                    recovered. Audit retention protects against the application, not
+                    against the database owner, who can disable the trigger.
+                  * Items moved to Phase 13 by earlier phases and not built are listed
+                    for after the first release (custom roles, MISP and OpenCTI,
+                    uploading a scope's authorisation document, MITRE ATT&CK mapping,
+                    erasure of evidence by subject).
+                  * Windows is verified on Windows Server 2025 in CI, not on a
+                    Windows 10 or 11 desktop. The project has no licence yet (owner
+                    decision).
+SECURITY CONSIDERATIONS:
+                  A report holds only what its generator may see; outsiders get "not
+                  found" for the case, its reports and their files. Reports are
+                  stored encrypted, mask credentials by default, never carry raw
+                  responses, and cannot run code when opened. Every generation,
+                  download, deletion, audit export and purge is audited with a hash.
+                  Encrypted backups detect a wrong passphrase and any tampering
+                  before anything is restored, and the passphrase is never stored.
+                  Retention is off by default; audit rows still cannot be updated.
+                  Details in SECURITY.md, PRIVACY.md and RISK_REGISTER (S-09, S-27,
+                  S-28).
+NEXT PHASE:       14 - Hardening and release: regression and security review,
+                  performance, dependency audit, Windows compatibility, migration,
+                  restore and installation testing, desktop notifications and tray,
+                  documentation review, release notes and a versioned installer.
+```
+
 ## [0.12.0] - Unreleased - Phase 12: advanced analytics and workflow builder
 
 ### Added
