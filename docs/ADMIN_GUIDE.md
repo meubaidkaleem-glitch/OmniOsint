@@ -360,6 +360,8 @@ tokens or secrets.
 A restore replaces the audit trail with the one in the backup (see
 [INSTALLATION.md](INSTALLATION.md#backup-and-restore)).
 
+![The audit log filtered to reports](images/audit.png)
+
 Since Phase 13 the audit log page filters by actor, target and investigation,
 and **Export CSV** downloads every matching entry (at most 50,000), with cells a
 spreadsheet would run as formulas prefixed by an apostrophe; the export is
