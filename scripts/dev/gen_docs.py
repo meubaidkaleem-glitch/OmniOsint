@@ -257,6 +257,76 @@ def _node_dependencies(project: str) -> list[tuple[str, str, str, bool]]:
     return rows
 
 
+# Licence families, from the most to the least demanding. A licence expression
+# with OR is as demanding as its least demanding choice; with AND, its most.
+STRONG_COPYLEFT = ("AGPL", "GPL")
+WEAK_COPYLEFT = ("LGPL", "MPL", "Mozilla Public", "EPL", "CDDL")
+PERMISSIVE = (
+    "MIT",
+    "BSD",
+    "Apache",
+    "ISC",
+    "Unlicense",
+    "0BSD",
+    "Zlib",
+    "CC0",
+    "PSF",
+    "Python",
+    "Unicode",
+    "HPND",
+)
+
+
+def licence_family(expression: str) -> str:
+    """permissive, weak copyleft, strong copyleft or unknown."""
+
+    def single(text: str) -> str:
+        if any(mark in text for mark in ("AGPL", "GPL")) and "LGPL" not in text:
+            return "strong copyleft"
+        if any(mark in text for mark in WEAK_COPYLEFT):
+            return "weak copyleft"
+        if any(mark in text for mark in PERMISSIVE):
+            return "permissive"
+        return "unknown"
+
+    order = ["permissive", "weak copyleft", "strong copyleft", "unknown"]
+    alternatives = [part for part in expression.replace("/", " OR ").split(" OR ") if part.strip()]
+    best = []
+    for alternative in alternatives or [expression]:
+        parts = [single(part) for part in alternative.replace(",", " AND ").split(" AND ")]
+        best.append(max(parts, key=order.index))
+    return min(best, key=order.index)
+
+
+def _node_shipped(project: str) -> list[tuple[str, str, str]]:
+    """Every package in the lock file that is not marked as development-only."""
+    lock_path = ROOT / project / "package-lock.json"
+    if not lock_path.is_file():
+        return []
+    lock = json.loads(lock_path.read_text(encoding="utf-8"))
+    rows = []
+    for key, entry in lock["packages"].items():
+        if not key or entry.get("dev"):
+            continue
+        name = key.rsplit("node_modules/", 1)[-1]
+        rows.append((name, entry.get("version", "?"), str(entry.get("license", "unknown"))))
+    return sorted(rows)
+
+
+def licence_review_rows() -> list[tuple[str, str, str, str]]:
+    """(where, package, version, licence) for everything shipped to users that is
+    not permissive."""
+    rows = []
+    for name, version, licence in _python_dependencies():
+        if licence_family(licence) != "permissive":
+            rows.append(("Backend (Python)", name, version, licence))
+    for project, title in (("frontend", "Web interface (npm)"), ("desktop", "Desktop shell (npm)")):
+        for name, version, licence in _node_shipped(project):
+            if licence_family(licence) != "permissive":
+                rows.append((title, name, version, licence))
+    return rows
+
+
 def dependencies_markdown() -> str:
     lines = [
         "# Dependency inventory",
@@ -265,8 +335,8 @@ def dependencies_markdown() -> str:
         "the frontend lock file. Do not edit by hand. Exact pinned versions, with",
         "hashes, are in `requirements.txt` and `frontend/package-lock.json`.",
         "",
-        "Licence names are taken from each package's own metadata and have not been",
-        "legally reviewed; a full licence review is a Phase 14 release task.",
+        "Licence names are taken from each package's own metadata. The licence review",
+        "below groups them; it is an engineering review, not legal advice.",
         "",
         "## Backend runtime (Python)",
         "",
@@ -288,6 +358,39 @@ def dependencies_markdown() -> str:
         for name, version, licence, runtime in rows:
             shipped = "yes" if runtime else "no (build/test)"
             lines.append(f"| {name} | {version} | {_cell(licence)} | {shipped} |")
+    python_rows = _python_dependencies()
+    shipped_npm = _node_shipped("frontend") + _node_shipped("desktop")
+    flagged = licence_review_rows()
+    lines += [
+        "",
+        "## Licence review",
+        "",
+        f"Shipped to users: {len(python_rows)} Python packages and {len(shipped_npm)} npm",
+        "packages bundled into the web interface (all transitive dependencies), and the",
+        "Rust crates compiled into the desktop shell. Development and test tools are",
+        "not shipped and are not reviewed here.",
+        "",
+        "* No dependency shipped to users is under a strong copyleft licence (GPL,",
+        "  AGPL), and none has an unknown licence; `tests/unit/test_generated_files.py`",
+        "  fails if one appears. Where a package offers a choice (for example",
+        "  `MIT OR Apache-2.0 OR LGPL-2.1-or-later`), the permissive choice applies.",
+        "* Weak copyleft (MPL-2.0) applies file by file: the files are distributed",
+        "  unmodified, and their source is available from the package registries",
+        "  named below. OmniOSINT's own code is not affected.",
+        "* Desktop shell (Rust, measured for 1.0.0 with `cargo metadata",
+        "  --filter-platform x86_64-pc-windows-msvc`): 248 third-party crates, all",
+        "  permissive except five under MPL-2.0 (cssparser, cssparser-macros,",
+        "  selectors and dtoa-short, used by Tauri; option-ext, used by dirs),",
+        "  available from crates.io.",
+        "* OmniOSINT itself has no licence yet; its owner decides.",
+        "",
+        "| Where | Package | Version | Licence |",
+        "|---|---|---|---|",
+    ]
+    for where, name, version, licence in flagged:
+        lines.append(f"| {where} | {name} | {version} | {_cell(licence)} |")
+    if not flagged:
+        lines.append("| — | none | | |")
     lines += [
         "",
         "## External programs",

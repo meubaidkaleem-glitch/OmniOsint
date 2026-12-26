@@ -49,3 +49,23 @@ def test_readme_counts_match_the_catalogue() -> None:
     assert f"A catalogue of {len(catalogue.providers)} data sources" in readme
     free = [entry for entry in collecting if entry.auth == "none"]
     assert f"**{len(collecting)} integrated providers**, {len(free)} of them" in notes
+
+
+def test_nothing_shipped_is_strong_copyleft_or_unlicensed() -> None:
+    """Licence policy for 1.0.0 (docs/DEPENDENCIES.md, Licence review)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("gen_docs", ROOT / "scripts/dev/gen_docs.py")
+    assert spec is not None and spec.loader is not None
+    gen_docs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen_docs)
+
+    family = gen_docs.licence_family
+    assert family("MIT OR Apache-2.0 OR LGPL-2.1-or-later") == "permissive"
+    assert family("GPL-3.0-only") == "strong copyleft"
+    assert family("LGPL-2.1") == "weak copyleft"
+    assert family("(MIT OR Apache-2.0) AND Unicode-3.0") == "permissive"
+    assert family("Proprietary") == "unknown"
+
+    flagged = gen_docs.licence_review_rows()
+    assert not [row for row in flagged if family(row[3]) in ("strong copyleft", "unknown")]

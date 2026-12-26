@@ -36,7 +36,7 @@ PHASES: dict[int, str] = {
     14: "Hardening and release",
 }
 
-CURRENT_PHASE = 13
+CURRENT_PHASE = 14
 
 
 @dataclass(frozen=True, slots=True)
@@ -453,11 +453,12 @@ FEATURES: tuple[Feature, ...] = (
             "Change alerts with severity, explanation and the two observations compared",
             "Acknowledgement and suppression with a note and an end date",
             "Webhook (signed) and e-mail notifications, carrying no case data by default",
+            "Opt-in system notifications from the browser when open alerts rise, with counts only",
         ),
         limitations=(
             "Severity comes from fixed rules by kind of data, not from analysis of what "
-            "changed. Desktop notifications come with the desktop app (Phase 14). A watch "
-            "notices a change only at its next run."
+            "changed. System notifications appear only while the interface is open in a "
+            "browser on that computer. A watch notices a change only at its next run."
         ),
     ),
     Feature(

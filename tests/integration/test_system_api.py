@@ -62,7 +62,7 @@ async def test_info_is_public(client: httpx.AsyncClient):
 async def test_feature_registry(client: httpx.AsyncClient, admin: ApiUser):
     assert (await client.get("/api/v1/system/features")).status_code == 401
     body = (await client.get("/api/v1/system/features", headers=admin.headers)).json()
-    assert body["current_phase"] == 13
+    assert body["current_phase"] == 14
     assert len(body["features"]) == 22
     assert body["counts"] == {"available": 1, "partial": 21, "planned": 0}
     search = next(f for f in body["features"] if f["key"] == "universal_search")

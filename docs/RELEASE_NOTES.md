@@ -31,7 +31,9 @@ shows.
   are checked against cited evidence. Local-only by default; cloud use needs an
   administrator's key and the case owner's consent.
 * **History and monitoring**: entity timelines, comparisons, watches with
-  change alerts, lookalike-domain and feed watches, signed webhooks and e-mail.
+  change alerts, lookalike-domain and feed watches, signed webhooks and e-mail,
+  and opt-in system notifications from the browser (counts only) when new
+  alerts open.
 * **Workflows and analytics**: versioned pipelines of fixed stage types run by
   the worker as the user who started them; counts over what the reader may see.
 * **Reports** in HTML, PDF, JSON, CSV and STIX 2.1 citing evidence by reference

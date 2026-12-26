@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useShell } from "@/app/context";
 import { useRevokeSession, useSessions } from "@/api/queries";
 import { Button } from "@/components/ui/button";
+import { notificationsSupported } from "@/components/layout/AlertNotifier";
 import { ErrorState, Notice } from "@/components/ui/feedback";
+import { Checkbox } from "@/components/ui/form";
 import { Badge, DefinitionList, Panel, Skeleton } from "@/components/ui/surface";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { formatDateTime, formatRelative } from "@/lib/format";
@@ -73,6 +75,46 @@ function SessionsPanel() {
   );
 }
 
+function NotificationsPanel() {
+  const { alertNotifications, setAlertNotifications } = useUiStore();
+  const supported = notificationsSupported();
+  const [blocked, setBlocked] = useState(supported && Notification.permission === "denied");
+
+  async function toggle(on: boolean) {
+    if (!on) {
+      setAlertNotifications(false);
+      return;
+    }
+    const permission =
+      Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    setBlocked(permission === "denied");
+    setAlertNotifications(permission === "granted");
+  }
+
+  return (
+    <Panel title="Notifications" description="Stored in this browser only.">
+      {supported ? (
+        <>
+          <Checkbox
+            label="Notify me of new monitoring alerts"
+            description="A system notification on this computer when the number of open alerts rises, while OmniOSINT is open here. It shows counts only, never a case, watch or indicator."
+            checked={alertNotifications}
+            onChange={(event) => void toggle(event.target.checked)}
+          />
+          {blocked ? (
+            <Notice tone="warn" className="mt-3" title="Notifications are blocked">
+              This browser blocks notifications from OmniOSINT. Allow them in its site settings, then
+              tick the box again.
+            </Notice>
+          ) : null}
+        </>
+      ) : (
+        <Notice title="Not available">This browser cannot show system notifications.</Notice>
+      )}
+    </Panel>
+  );
+}
+
 export function AccountPage() {
   const { me } = useShell();
   const { theme, setTheme } = useUiStore();
@@ -131,6 +173,8 @@ export function AccountPage() {
           ))}
         </div>
       </Panel>
+
+      <NotificationsPanel />
 
       <div className="xl:col-span-2">
         <SessionsPanel />

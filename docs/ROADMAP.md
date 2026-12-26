@@ -14,13 +14,13 @@ recorded here; the detail of what exists is in [CHANGELOG](../CHANGELOG.md).
 | 5 | Internet asset providers | Complete |
 | 6 | Threat, vulnerability and software intelligence | Complete |
 | 7 | Universal graph engine | Complete |
-| 8 | Network topology and cloud infrastructure | Not started |
-| 9 | Social, organisation, image, document, geospatial, news, research | Not started |
-| 10 | AI investigation engine | Not started |
-| 11 | Historical intelligence, monitoring, brand protection | Not started |
-| 12 | Advanced analytics and workflow builder | Not started |
-| 13 | Reporting and enterprise capabilities | Not started |
-| 14 | Hardening and release | Not started |
+| 8 | Network topology and cloud infrastructure | Complete |
+| 9 | Social, organisation, image, document, geospatial, news, research | Complete |
+| 10 | AI investigation engine | Complete |
+| 11 | Historical intelligence, monitoring, brand protection | Complete |
+| 12 | Advanced analytics and workflow builder | Complete |
+| 13 | Reporting and enterprise capabilities | Complete |
+| 14 | Hardening and release | Complete |
 
 ## Definition of done
 
@@ -323,8 +323,8 @@ show source and timestamp; scheduled jobs respect quotas and rate limits.
 **Status.** Every criterion is met. Historical DNS and WHOIS from paid sources
 (SecurityTrails, WhoisXML API), urlscan.io, Spamhaus, Have I Been Pwned and
 EmailRep stay planned: they need keys or commercial terms, and history here
-comes from OmniOSINT's own collections. Desktop notifications come with the
-desktop app work in Phase 14. Details in the Phase 11 report in
+comes from OmniOSINT's own collections. Desktop notifications came in Phase 14
+as opt-in system notifications. Details in the Phase 11 report in
 [CHANGELOG](../CHANGELOG.md).
 
 ## Phase 12 — Advanced analytics and workflow builder
@@ -382,3 +382,21 @@ compatibility, migration, restore and installation testing, documentation review
 **Produce.** Stable release, versioned installer, user, administrator and
 developer guides, API documentation, provider guide, security documentation,
 release notes.
+
+| # | Criterion | How it is verified |
+|---|---|---|
+| 1 | Regression | The whole backend suite (unit, PostgreSQL and Redis integration, security, process lifecycle) on Linux and on Windows Server 2025, the web interface tests, and the browser journeys against a freshly started instance with its worker, all in CI on the release commit |
+| 2 | Security review | The threat model in SECURITY.md re-checked against the code: loopback binding, host and origin checks, CSRF, session handling, permissions and case roles, the outbound HTTP guard, isolated file parsing, encrypted storage, the append-only stores, report and backup handling, and the desktop shell (the web interface gets no IPC; the tray changes nothing there). Archive restore reads members only by fixed names, so a crafted archive cannot write outside its folder; outside links in the interface go through one URL check. Findings fixed: five Rust advisories in the desktop shell (below) and a test that could fail by chance (`test_round_trip`) |
+| 3 | Performance | `scripts/dev/api_benchmark.py` on 20,000 entities, 40,000 evidence records (2,000 in one investigation) and 100,000 audit events: every page read measured under 70 ms (median), the 50,000-row audit export 1.5 s, an investigation's JSON export 0.33 s, and every report type and format generated in under 0.5 s. Graph queries were measured in Phase 7 (ADR-037). Figures in DEVELOPER_GUIDE.md |
+| 4 | Dependency audit | `pip-audit` on the runtime and development locks (one exempted advisory in Pillow, no fixed release, never reached); `npm audit` for the web interface and the desktop shell; `cargo audit` on both Rust lock files, now in CI, after updating serde_json, url, cookie, serde and pin-project-lite (RUSTSEC-2026-0592, -0594, -0649, -0650, -0659). Remaining Rust warnings are unmaintained or unsound crates reached only through Tauri's Linux GTK stack. A licence review of everything shipped: no GPL or AGPL, no unknown licence, MPL-2.0 file by file only (DEPENDENCIES.md; enforced by `test_nothing_shipped_is_strong_copyleft_or_unlicensed`) |
+| 5 | Windows compatibility | The CI Windows job on Windows Server 2025: install, start, health, stop, backup, restore, diagnostics, the test suite and uninstall; the desktop shell and its installer are built on Windows. Not verified on a Windows 10 or 11 desktop (stated in the release notes) |
+| 6 | Migration testing | Every migration applied, reverted and applied again one step at a time (`test_every_migration_steps_down_and_up_again`), the models compared with the migrated schema, base to head and back, and the guarded downgrades refusing while data would be lost |
+| 7 | Restore testing | Backups of formats 1, 2 and 3, encrypted and not, restore (`tests/integration/test_backup.py`); the Windows job backs up and restores an installation |
+| 8 | Installation testing | The Windows job installs from a clean checkout, starts, checks health, stops and uninstalls; the browser job sets up and starts a fresh instance on Linux |
+| 9 | Documentation review | README, guides, security, privacy and risk documents re-read for the release: stale status text and promises for Phase 14 corrected, provider counts checked against the catalogue by a test (`test_readme_counts_match_the_catalogue`), release notes written |
+| — | Produce | Version 1.0.0 in the Python package, web interface and desktop shell; the CI desktop job builds the versioned installer `OmniOSINT_1.0.0_x64-setup.exe` with the WebView2 bootstrapper; the desktop shell sits in the notification area, and the interface can raise opt-in system notifications for new alerts; RELEASE_NOTES.md |
+
+**Status.** Every criterion is met. Not done, and stated: a Windows 10 or 11
+desktop test, code signing of the installer, and a portable PostgreSQL bundled
+with the installer (after the first release). Details in the Phase 14 report
+in [CHANGELOG](../CHANGELOG.md).

@@ -803,6 +803,15 @@ An alert says a source now reports something different. It does not say who
 made the change or why; a newly registered lookalike may well belong to the
 brand itself.
 
+**System notifications.** Under **My account**, tick **Notify me of new
+monitoring alerts** to get a notification from your computer when the number
+of open alerts rises while OmniOSINT is open in your browser. The browser asks
+for permission the first time; if you refuse, allow notifications for
+OmniOSINT in its site settings and tick the box again. A notification holds
+counts only (for example "2 new alerts. 4 open, 1 high."), never a case,
+watch or indicator, because anyone at the screen can read it; click it to open
+Monitoring. The setting is stored in that browser only.
+
 ## Workflows
 
 **Workflows** (`/workflows`) saves a sequence of steps you would otherwise do

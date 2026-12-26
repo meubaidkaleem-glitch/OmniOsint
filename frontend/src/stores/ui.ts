@@ -6,6 +6,7 @@ export type Theme = "dark" | "light";
 const THEME_KEY = "omniosint.theme";
 const SIDEBAR_KEY = "omniosint.sidebar.collapsed";
 const GROUPS_KEY = "omniosint.sidebar.closedGroups";
+const ALERTS_KEY = "omniosint.notify.alerts";
 
 function read(key: string): string | null {
   try {
@@ -46,6 +47,9 @@ interface UiState {
   sidebarCollapsed: boolean;
   closedGroups: string[];
   paletteOpen: boolean;
+  /** System notifications when the number of open alerts rises (this browser only). */
+  alertNotifications: boolean;
+  setAlertNotifications: (on: boolean) => void;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
   toggleSidebar: () => void;
@@ -58,6 +62,11 @@ export const useUiStore = create<UiState>((set, get) => ({
   sidebarCollapsed: read(SIDEBAR_KEY) === "1",
   closedGroups: initialClosedGroups(),
   paletteOpen: false,
+  alertNotifications: read(ALERTS_KEY) === "1",
+  setAlertNotifications: (on) => {
+    write(ALERTS_KEY, on ? "1" : "0");
+    set({ alertNotifications: on });
+  },
   setTheme: (theme) => {
     write(THEME_KEY, theme);
     applyTheme(theme);

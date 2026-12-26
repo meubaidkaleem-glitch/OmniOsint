@@ -77,6 +77,9 @@ the OmniOSINT user's own operating-system session.
 | Hostile feeds | Fetched through the guarded client (public addresses only, size cap); parsed with `defusedxml` with DTDs forbidden, so entity expansion and external entities are refused; linked pages never fetched | Implemented |
 | Workflows acting beyond a user's rights | Five fixed stage types and no scripts; a run acts as the user who started it, with `collection:run` and edit rights on the case checked when it starts and by each stage (collection, watches and notes use the same services as the API); collection is passive with approval-needing steps left out; saving needs `workflows:manage`; runs are visible only to readers of the case | Implemented |
 | Repeated side effects on retry | Each stage records submitted requests, created watches and the written note before awaiting them, and a new attempt continues from that record; runs are leased so two workers never advance one run | Implemented |
+| Alert details shown in the operating system's notification centre | Opt-in per browser; the notification holds counts and the highest severity only, never a case, watch or indicator; alerts open at load never notify (ADR-069) | Implemented |
+| A vulnerable or incompatibly licensed dependency shipped | `pip-audit`, `npm audit` (web interface and desktop shell) and `cargo audit` (both Rust lock files) fail CI on any published advisory, exemptions only by identifier with a reason; a test fails on GPL, AGPL or unknown licences in shipped dependencies (ADR-070) | Implemented |
+| A tampered desktop installer | Built in CI from the committed source, with its SHA-256 published beside it; not code-signed (RISK_REGISTER T-14) | Partly |
 | A backup read by whoever finds the file | `backup create --encrypt`: a key derived from the passphrase with scrypt (N=2^17), the archive in 1 MiB AES-256-GCM chunks numbered and bound to an authenticated header, so a wrong passphrase, altered bytes, reordered chunks and truncation are all detected before anything is restored; the plain archive exists only in a private temporary folder; the passphrase is never stored (ADR-066) | Implemented (opt-in) |
 | A report leaking what its reader may not see, or credentials | A report is built from the case export the reader may see; outsiders get "not found"; credential-like values are masked unless masking is turned off (recorded in the report's parameters and the audit log); raw responses are never included; reports are stored encrypted and every generation, download and deletion is audited with the SHA-256 (ADR-063) | Implemented |
 | A report that runs code when opened | HTML reports are self-contained, every value escaped, with a policy forbidding scripts and remote content (`default-src 'none'`) in the file and, on download, in the response (with `sandbox` and `nosniff`); CSV cells a spreadsheet would read as formulas are prefixed; the PDF contains text and lines only, no scripts, forms or links | Implemented |
@@ -181,6 +184,20 @@ limited process and never executed (ADR-044). The organisation, research and
 news sources are keyless public APIs except Companies House (a key in the
 secret store, sent in an HTTP Basic header to its own API only); username
 platforms are queried only through their official APIs (ADR-049).
+
+## Release security review (Phase 14)
+
+Before 1.0.0 the threat model above was re-checked against the code: loopback
+binding and the host, origin and CSRF checks, sessions and throttling,
+permissions and case roles, the outbound HTTP guard, isolated file parsing,
+encryption at rest, the append-only stores, report and backup handling,
+including archive restore (members are read only by fixed names, so a crafted
+archive cannot write outside its folder), outside links in the interface (one
+URL check), and the desktop shell (the web interface gets no IPC; the tray
+adds none). Dependency audits found five advisories in the desktop shell's
+Rust dependencies, all fixed (RISK_REGISTER S-11). No other finding needed a
+code change. The review was done by the project's own developers, not by an
+independent tester.
 
 ## Development practices
 

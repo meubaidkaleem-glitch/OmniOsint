@@ -221,6 +221,34 @@ graph indexes, and not while the test suite uses the same database:
 python scripts/dev/graph_benchmark.py "$OMNIOSINT_TEST_DATABASE_URL"
 ```
 
+### API benchmark
+
+`scripts/dev/api_benchmark.py` rebuilds a **test** database (its name must
+contain `test`; its schema is dropped), fills it with synthetic evidence
+marked simulated, and times the main reads and report generation through the
+application in-process. Options set the size (`--entities`, `--case-evidence`,
+`--audit`). Re-run it after changing queries behind these pages, and not while
+the test suite uses the same database:
+
+```bash
+python scripts/dev/api_benchmark.py "$OMNIOSINT_TEST_DATABASE_URL"
+```
+
+Measured for 1.0.0 (Linux container, PostgreSQL 16, defaults: 20,000
+entities, 40,000 evidence records of which 2,000 are in one investigation,
+100,000 audit events; median of several runs, single runs for exports and
+reports):
+
+| Request | Time |
+|---|---|
+| Dashboard | 63 ms |
+| Evidence list, entities list, audit log (one page) | 7–8 ms |
+| Investigation; its evidence (50); its timeline | 24 ms; 42 ms; 31 ms |
+| Analytics overview (30 days) | 61 ms |
+| Audit export (50,000 rows, 5.3 MB) | 1.5 s |
+| Investigation export (JSON) | 0.33 s |
+| Reports: summary as HTML, PDF and STIX; evidence register as PDF and CSV | 0.34–0.48 s each |
+
 ### Recorded provider answers
 
 `scripts/dev/record_fixtures.py` runs an adapter against the live service

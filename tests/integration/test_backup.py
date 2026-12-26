@@ -285,6 +285,32 @@ def test_an_archive_from_phase_1_still_restores(
     assert open_store(app_paths).get(sha) == FIRST
 
 
+def test_an_archive_from_phases_2_to_12_still_restores(
+    db_settings: Settings, app_paths: AppPaths, clean_database: str, tmp_path: Path
+):
+    """Format 2: raw responses but no reports section."""
+    (sha,) = store_raw(db_settings, app_paths, FIRST)
+    current = backup.create_backup(db_settings, app_paths)
+    old_format = tmp_path / "omniosint-backup-phase12.zip"
+    with zipfile.ZipFile(current.path) as original, zipfile.ZipFile(old_format, "w") as copy:
+        for item in original.infolist():
+            if item.filename.startswith(backup.REPORTS_PREFIX):
+                continue
+            data = original.read(item.filename)
+            if item.filename == backup.MANIFEST_NAME:
+                manifest = json.loads(data)
+                manifest["format"] = 2
+                manifest.pop("reports", None)
+                data = json.dumps(manifest).encode()
+            copy.writestr(item, data)
+    open_store(app_paths).delete(sha)
+    info = backup.verify_backup(old_format)
+    assert (info.format, info.raw_responses, info.reports) == (2, 1, 0)
+    result = backup.restore_backup(db_settings, app_paths, old_format, safety_backup=False)
+    assert result.raw.restored == 1
+    assert open_store(app_paths).get(sha) == FIRST
+
+
 def _copy_with(source: Path, target: Path, change: Callable[[str, bytes], bytes | None]) -> None:
     """Copy an archive, passing each member through ``change`` (None drops it)."""
     with zipfile.ZipFile(source) as original, zipfile.ZipFile(target, "w") as copy:

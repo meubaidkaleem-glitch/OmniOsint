@@ -128,8 +128,19 @@ Then:
 ## Desktop application (optional)
 
 The desktop shell starts and stops OmniOSINT for you and shows the interface in
-its own window. Build it with `npm run build` in `desktop\` (needs Rust); see
-[desktop/README.md](../desktop/README.md). Install OmniOSINT itself first.
+its own window. Install OmniOSINT itself first (`install.bat`), then either run
+the installer `OmniOSINT_1.0.0_x64-setup.exe` built by the CI desktop job (its
+SHA-256 is in the `.sha256` file beside it; the installer is not code-signed,
+so Windows SmartScreen warns before it runs), or build it yourself with
+`npm run build` in `desktop\` (needs Rust); see
+[desktop/README.md](../desktop/README.md). The installer adds the Microsoft
+Edge WebView2 runtime if it is missing, which needs an Internet connection.
+
+The shell puts an OmniOSINT icon in the notification area. Its menu shows
+whether the service is running and offers **Open OmniOSINT** and **Quit
+OmniOSINT**. Closing the window only hides it, so monitoring and workflows
+keep running; **Quit** stops the service if the shell started it. If the
+service stops, the shell shows a notification and its status page.
 
 ## Configuration
 

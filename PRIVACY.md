@@ -100,6 +100,10 @@ Only what an investigation requires, and only to the provider that serves it:
   entities its extract stages take from the evidence, to the providers its
   collect stages use, exactly as searches would; nothing else leaves the
   computer. Analytics are computed locally from records the reader may see.
+* **Since 1.0.0**, a user can turn on system notifications for new alerts in
+  their browser. The notification goes to that computer's notification centre
+  only, through the browser, and holds counts only, never a case, watch or
+  indicator.
 * **Since Phase 13**, reports are generated locally and sent nowhere; a report
   leaves the computer only when someone downloads it and passes it on. It
   holds only what its generator may see, masks credentials by default, never

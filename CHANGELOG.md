@@ -3,6 +3,37 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
+## [1.0.0] - Unreleased - Phase 14: hardening and release
+
+### Added
+
+* **Desktop shell in the notification area** (ADR-068): a tray icon with the
+  service's state, Open and Quit; closing the window hides it there. The
+  installer embeds the WebView2 bootstrapper, and CI publishes the SHA-256 of
+  the executable and the installer beside them.
+* **Alert notifications** (ADR-069): opt-in, per browser, under My account; a
+  system notification with counts only when the number of open alerts rises.
+* **Dependency policy** (ADR-070): `cargo audit` on both Rust lock files and
+  `npm audit` for the desktop shell in CI; a licence review of everything
+  shipped in DEPENDENCIES.md, with a test that fails on GPL, AGPL or unknown
+  licences.
+* Tests: every migration applied, reverted and applied again one step at a
+  time; format 2 backups restore; the README's provider counts match the
+  catalogue; the `report` command line.
+* `scripts/dev/api_benchmark.py` and the 1.0.0 performance figures in
+  DEVELOPER_GUIDE.md; RELEASE_NOTES.md; ADR-068 to ADR-070.
+
+### Changed
+
+* Rust dependencies updated for RUSTSEC-2026-0592, -0594, -0649, -0650 and
+  -0659 (serde_json 1.0.157, url 2.5.9, cookie 0.18.4) and off yanked serde and
+  pin-project-lite releases.
+* Documentation reviewed for the release: the README status, the roadmap
+  table, provider counts (51 integrated, 93 catalogued; earlier text said 49
+  and 92), and every promise left for Phase 14, now done or listed for after
+  the first release (a portable PostgreSQL in the installer, code signing).
+* Version 1.0.0 across the Python package, web interface and desktop shell.
+
 ## [0.13.0] - Unreleased - Phase 13: reporting and enterprise capabilities
 
 ### Added

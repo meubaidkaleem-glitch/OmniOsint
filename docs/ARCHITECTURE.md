@@ -351,7 +351,14 @@ data folder, or the folders above its executable.
 
 The remote page gets no access to Tauri commands: the two commands are declared
 in an app manifest and granted only to the bundled status page by the
-capability file. Monitoring runs in the backend's worker (Phase 11), so it does not need the window open; tray operation and desktop notifications are planned for Phase 14.
+capability file. Monitoring runs in the backend's worker (Phase 11), so it does not need the window open.
+
+Since 1.0.0 the shell has a notification-area icon (ADR-068): its menu shows
+the service's state and offers Open and Quit; closing the window hides it there,
+and quitting stops the service only if the shell started it. Notifications of
+new monitoring alerts are raised by the web interface itself (ADR-069) through
+the browser's Notification API, which needs no IPC; whether the shell's WebView2
+window shows them has not been verified.
 
 ## 9. AI investigation system
 
@@ -648,8 +655,8 @@ same separation with unambiguous imports and one version number.
 *Reason.* The design relies on JSONB, triggers and `SKIP LOCKED`. Supporting two
 dialects would double migration and test effort and hide PostgreSQL-only bugs.
 *Consequence.* PostgreSQL must be installed (native installer, `winget`, or
-Docker). A managed portable PostgreSQL for the packaged installer is a Phase 14
-item.
+Docker). A managed portable PostgreSQL for the packaged installer was not
+built for 1.0.0 and is left for after the first release.
 
 ### ADR-003 asyncpg as the database driver
 *Decision.* SQLAlchemy async engine on asyncpg, including for migrations.
@@ -1440,6 +1447,51 @@ hour.
 *Alternatives.* A default retention period.
 *Reason.* Deleting records is a data-handling decision for the owner, and the
 audit trail is evidence of what happened; the purge itself must stay visible.
+
+### ADR-068 The desktop shell lives in the notification area
+*Decision.* The shell builds a tray icon whose menu shows the service's state
+(starting, running at its address, could not start, stopped), Open and Quit.
+Closing the window hides it; the first time, a notification says OmniOSINT is
+still running. Where no tray is available (some Linux desktops), closing quits
+as before.
+*Alternatives.* Closing quits (the earlier behaviour); a tray with service
+controls such as restart.
+*Reason.* Monitoring and workflows run in the background; a closed window
+should not stop the service the shell started, and the shell must still be
+visibly running. Restart and stop stay in the status page and the command line,
+where their effect is explained.
+*Consequence.* Quit is the only way to stop a service the shell started without
+the command line.
+
+### ADR-069 Alert notifications come from the web interface, with counts only
+*Decision.* The interface raises a system notification through the browser's
+Notification API when the number of open alerts it polls (every minute)
+rises. It is off until the user turns it on under My account, which also asks
+the browser for permission; the choice is stored in that browser only. The
+text holds counts and the highest severity, nothing about a case, a watch or an
+indicator. Alerts open at load are the baseline and never notify.
+*Alternatives.* The desktop shell polling the API (it has no session and
+should not get one); a push channel from the server.
+*Reason.* The operating system's notification centre is visible to anyone at
+the screen and may be synced elsewhere, so it gets the same minimal content as
+default webhook notifications. Using the interface's own session keeps
+permissions exactly as they are.
+*Consequence.* Notifications appear only while the interface is open in a
+browser on that computer. The interface tests stub the browser API; neither a
+real browser's nor the desktop shell's WebView2 display has been tested. An alert that opens while another closes between two
+polls is not announced.
+
+### ADR-070 Release dependency policy
+*Decision.* Every published vulnerability in a shipped dependency fails CI:
+`pip-audit` (runtime lock), `npm audit` (web interface and desktop shell) and
+`cargo audit` (both Rust lock files). An advisory with no fixed release may be
+exempted only by its identifier, with the reason in the workflow and in
+RISK_REGISTER S-11. Nothing shipped may be under a strong copyleft licence or an
+unknown licence; a unit test classifies the licences of the Python runtime and
+the bundled npm packages.
+*Alternatives.* Periodic manual audits.
+*Reason.* The audits found real advisories in Phase 3 and Phase 14 that the
+other checks did not.
 
 ## 16. Runtime dependencies
 

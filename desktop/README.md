@@ -10,8 +10,11 @@ A small Tauri 2 application that runs OmniOSINT like a desktop program:
 3. It checks the service every few seconds. If the service stops, it raises a
    system notification and returns to the status page, which offers to start
    it again.
-4. When you close the window it stops the service, but only if it was the one
-   that started it.
+4. It puts an icon in the notification area whose menu shows the service's
+   state and offers Open and Quit. Closing the window hides it there (the first
+   time, a notification says so); where no tray is available, closing quits.
+5. When you quit, it stops the service, but only if it was the one that
+   started it.
 
 It contains no lifecycle logic of its own: it calls the same command line as
 `start.bat` and `stop.bat`.
@@ -21,7 +24,7 @@ It contains no lifecycle logic of its own: it calls the same command line as
 | Path | Purpose |
 |---|---|
 | `backend-control/` | Plain Rust library: finds the installation, runs `omniosint start/stop`, probes health. No Tauri dependency, tested on every platform |
-| `src-tauri/` | The Tauri application: window, notifications, the two commands the status page uses |
+| `src-tauri/` | The Tauri application: window, tray icon (`src/tray.rs`), notifications, the two commands the status page uses |
 | `ui/` | The bundled status page (static HTML, no framework) |
 | `app-icon.png` | Source for `npm run icons` |
 

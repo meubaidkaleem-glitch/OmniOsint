@@ -5,6 +5,7 @@ import { Outlet } from "react-router";
 import { useFeatures, useLiveness } from "@/api/queries";
 import type { AuthState, FeatureOut } from "@/api/types";
 
+import { AlertNotifier } from "./AlertNotifier";
 import { CommandPalette } from "./CommandPalette";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
@@ -46,6 +47,7 @@ export function AppShell({ me }: { me: AuthState }) {
         </main>
       </div>
       <CommandPalette features={features} permissions={me.permissions} />
+      <AlertNotifier />
     </div>
   );
 }

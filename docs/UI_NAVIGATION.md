@@ -105,7 +105,7 @@ they are about.
 
 | Page | Route | Permission |
 |---|---|---|
-| My account (profile, password, sessions, theme) | `/admin/account` | any signed-in user |
+| My account (profile, password, sessions, theme, alert notifications) | `/admin/account` | any signed-in user |
 | Users | `/admin/users` | `users:read` (changes need `users:manage`) |
 | Roles | `/admin/roles` | `roles:read` |
 | Scopes | `/admin/scopes` | `scopes:read` (changes need `scopes:manage`) |
