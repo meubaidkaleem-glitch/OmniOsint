@@ -96,6 +96,10 @@ Only what an investigation requires, and only to the provider that serves it:
   use; a feed watch fetches only the feed address. Notifications go to the
   webhook or mailbox an administrator configured and, by default, carry no
   case data: the severity, the watch's name, identifiers and a link.
+* **Since Phase 12**, a workflow run sends its indicators, and the related
+  entities its extract stages take from the evidence, to the providers its
+  collect stages use, exactly as searches would; nothing else leaves the
+  computer. Analytics are computed locally from records the reader may see.
 * **Cloud AI models** receive case content only when an administrator has turned
   local-only mode off and stored a key, and the case's owner has consented for
   that case after reading the provider's data note (stored with the consent).

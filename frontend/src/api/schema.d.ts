@@ -5893,7 +5893,7 @@ export interface components {
             /** Observation Kinds */
             observation_kinds: components["schemas"]["Count"][];
             /** Providers */
-            providers: components["schemas"]["omniosint__api__routers__v1__analytics__ProviderOut"][];
+            providers: components["schemas"]["ProviderActivityOut"][];
             /** Simulated Evidence */
             simulated_evidence: number;
             /**
@@ -6166,6 +6166,25 @@ export interface components {
             /** Rationale */
             rationale: string;
         };
+        /** ProviderActivityOut */
+        ProviderActivityOut: {
+            /** Completed */
+            completed: number;
+            /** Evidence */
+            evidence: number;
+            /** Failed */
+            failed: number;
+            /** Failure Rate */
+            failure_rate: number | null;
+            /** Lookups */
+            lookups: number;
+            /** Median Seconds */
+            median_seconds: number | null;
+            /** Other */
+            other: number;
+            /** Provider Id */
+            provider_id: string;
+        };
         /** ProviderCounts */
         ProviderCounts: {
             /** Available */
@@ -6183,7 +6202,39 @@ export interface components {
             categories: components["schemas"]["CategoryOut"][];
             counts: components["schemas"]["ProviderCounts"];
             /** Items */
-            items: components["schemas"]["omniosint__api__schemas__system__ProviderOut"][];
+            items: components["schemas"]["ProviderOut"][];
+        };
+        /** ProviderOut */
+        ProviderOut: {
+            /** Access */
+            access: string;
+            /** Access Label */
+            access_label: string;
+            /** Auth */
+            auth: string;
+            /** Category */
+            category: string;
+            /** Category Label */
+            category_label: string;
+            /** Docs Url */
+            docs_url: string;
+            /** Id */
+            id: string;
+            /** Modules */
+            modules: string[];
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string;
+            /** Phase */
+            phase: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "available" | "excluded";
+            /** Status Message */
+            status_message: string;
         };
         /**
          * ProviderQuotaOut
@@ -7915,57 +7966,6 @@ export interface components {
             label: string;
             /** Nodes */
             nodes: number;
-        };
-        /** ProviderOut */
-        omniosint__api__routers__v1__analytics__ProviderOut: {
-            /** Completed */
-            completed: number;
-            /** Evidence */
-            evidence: number;
-            /** Failed */
-            failed: number;
-            /** Failure Rate */
-            failure_rate: number | null;
-            /** Lookups */
-            lookups: number;
-            /** Median Seconds */
-            median_seconds: number | null;
-            /** Other */
-            other: number;
-            /** Provider Id */
-            provider_id: string;
-        };
-        /** ProviderOut */
-        omniosint__api__schemas__system__ProviderOut: {
-            /** Access */
-            access: string;
-            /** Access Label */
-            access_label: string;
-            /** Auth */
-            auth: string;
-            /** Category */
-            category: string;
-            /** Category Label */
-            category_label: string;
-            /** Docs Url */
-            docs_url: string;
-            /** Id */
-            id: string;
-            /** Modules */
-            modules: string[];
-            /** Name */
-            name: string;
-            /** Notes */
-            notes: string;
-            /** Phase */
-            phase: number;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "planned" | "available" | "excluded";
-            /** Status Message */
-            status_message: string;
         };
     };
     responses: never;
@@ -16091,7 +16091,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["omniosint__api__schemas__system__ProviderOut"];
+                    "application/json": components["schemas"]["ProviderOut"];
                 };
             };
             /** @description Not signed in, or the session has ended. */

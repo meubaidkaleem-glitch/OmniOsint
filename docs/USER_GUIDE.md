@@ -29,7 +29,7 @@ Sessions end after 2 hours without activity, or 12 hours after sign-in.
 
 ## The interface
 
-* **Sidebar.** The twenty sections of OmniOSINT, grouped into Intelligence,
+* **Sidebar.** The twenty-two sections of OmniOSINT, grouped into Intelligence,
   Analysis, Operations and Platform. Sections not built yet are dimmed and show
   their phase (for example `P5`). Groups can be collapsed; the sidebar becomes
   an icon rail on narrow windows.
@@ -803,6 +803,73 @@ An alert says a source now reports something different. It does not say who
 made the change or why; a newly registered lookalike may well belong to the
 brand itself.
 
+## Workflows
+
+**Workflows** (`/workflows`) saves a sequence of steps you would otherwise do
+by hand, and runs it in an investigation.
+
+![Building a workflow](images/workflows.png)
+
+* **Stages.** A workflow is a list of stages, each of one of five types:
+  * **Collect**: a passive collection for each indicator it reads, with the
+    plan's free sources or the providers you name, at most 25 indicators;
+  * **Extract related**: takes entities of the types you choose (domains,
+    addresses, networks, e-mail addresses and more) from what a collect stage
+    found, as new indicators; each remembers the evidence it came from;
+  * **Filter**: keeps indicators of some types, or containing or ending with
+    a text, and drops exact values you list;
+  * **Watch**: sets up a monitoring watch for each indicator (at most 10);
+  * **Write a note**: adds a note to the investigation listing what each stage
+    did. It draws no conclusions, and says so when evidence is simulated.
+  Each stage reads the run's input or an earlier stage; an extract stage reads
+  a collect stage.
+* **Building.** **New workflow** opens with an example: collect, take the
+  related domains and addresses, collect on those, write a note. Select a stage
+  in the diagram to change it, move it or remove it; add stages under the
+  diagram. Saving needs the `workflows:manage` permission (analysts have it).
+  Each save of a changed definition is a new version, with an optional note;
+  older versions can be opened in the builder and saved again.
+* **Running.** Choose an investigation you can change (draft, planned or
+  running) and type up to ten indicators, then **Run version N**. The worker
+  carries the run out as you: every collection is passive, inside the
+  investigation, within the providers' quotas, and steps that need approval
+  are left out.
+* **Inspecting.** The run page draws the pipeline with each stage's status and
+  lists every attempt of every stage with its message; **Details** shows the
+  indicators it produced, links to the evidence it collected, and its input,
+  output and error.
+* **When a stage fails.** Errors that may pass (an unexpected error, or every
+  lookup of a collect stage failing) are tried again after a growing wait, up
+  to three attempts; a new attempt continues from where the previous one got,
+  so nothing is collected, watched or written twice. A run that still fails
+  can be retried by hand (**Retry the failed stage**), and a running one can be
+  cancelled before its next stage.
+
+![A run with each stage's attempts](images/workflow-run.png)
+
+## Analytics
+
+**Analytics** (`/analytics`) counts what was collected in the investigations
+you may see. Nothing is estimated or forecast.
+
+![Analytics](images/analytics.png)
+
+* **The period** (7, 30 or 90 days): lookups finished and the share that
+  failed, evidence collected (simulated evidence counted apart), alerts raised
+  and workflow runs started.
+* **Lookups per day**, succeeded and failed; hover a day for its figures or
+  use **Show as table**.
+* **Providers**: each source's lookups, failures, failure rate, median duration
+  and evidence.
+* **Evidence** by entity type and kind of observation; investigations, alerts
+  and workflow runs by status.
+* **Case graph**: for an investigation you choose, how many entities and
+  relationships its graph has, how many separate groups, how dense it is, and
+  which entities have the most connections or lie most often on the shortest
+  path between others (betweenness). These describe the collected data: an
+  entity with many connections is well documented, not necessarily important.
+* **Entities in more than one investigation**, with links to each.
+
 ## Integrations
 
 The catalogue of data sources and tools OmniOSINT is designed to use (Shodan,
@@ -880,6 +947,8 @@ omniosint ai plan ID --approve | --reject [--step N ...] [--note TEXT]
 omniosint ai decide ID CALL_ID --approve | --deny [--note TEXT]
 omniosint monitoring watches | alerts [--case ID] [--status S ...] | run-due [--json]
 omniosint history ENTITY_ID [--json]
+omniosint workflow list [--archived] | save FILE --as USER [--id WORKFLOW] | run WORKFLOW --case ID --as USER --input VALUE ... | runs [--case ID] | show RUN | retry RUN --as USER | cancel RUN | run-pending [--json]
+omniosint analytics overview [--days N] [--json]
 omniosint scopes list | create | revoke
 omniosint cases list | show | create | status | archive | reopen | duplicate
                 add-indicator | note | attach | member | remove-member | scope

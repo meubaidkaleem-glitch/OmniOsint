@@ -10,6 +10,7 @@ import {
   BellRing,
   Boxes,
   BrainCircuit,
+  ChartColumn,
   Bug,
   FileSearch,
   FolderKanban,
@@ -26,6 +27,7 @@ import {
   ShieldAlert,
   UserSearch,
   Users,
+  Workflow,
 } from "lucide-react";
 
 export type NavGroup = "Intelligence" | "Analysis" | "Operations" | "Platform";
@@ -148,6 +150,14 @@ export const NAV_SECTIONS: NavSection[] = [
     permission: "evidence:read",
   },
   {
+    key: "analytics",
+    title: "Analytics",
+    path: "/analytics",
+    icon: ChartColumn,
+    group: "Analysis",
+    permission: "evidence:read",
+  },
+  {
     key: "historical",
     title: "Historical Intelligence",
     path: "/historical",
@@ -166,6 +176,13 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "Monitoring and Alerts",
     path: "/monitoring",
     icon: BellRing,
+    group: "Operations",
+  },
+  {
+    key: "workflows",
+    title: "Workflows",
+    path: "/workflows",
+    icon: Workflow,
     group: "Operations",
   },
   {

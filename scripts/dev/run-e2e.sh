@@ -35,6 +35,8 @@ export OMNIOSINT_COLLECTION__OFFLINE_MODE="${OMNIOSINT_COLLECTION__OFFLINE_MODE:
 export OMNIOSINT_AI__SIMULATED="${OMNIOSINT_AI__SIMULATED:-true}"
 # The Phase 11 journey waits for the worker's monitoring scheduler: tick fast.
 export OMNIOSINT_MONITORING__TICK_SECONDS="${OMNIOSINT_MONITORING__TICK_SECONDS:-2}"
+# The Phase 12 journey waits for the worker's workflow runner: tick fast too.
+export OMNIOSINT_WORKFLOWS__TICK_SECONDS="${OMNIOSINT_WORKFLOWS__TICK_SECONDS:-1}"
 
 cleanup() {
   "$PYTHON" -m omniosint stop >/dev/null 2>&1 || true

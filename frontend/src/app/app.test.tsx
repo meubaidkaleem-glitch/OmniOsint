@@ -88,7 +88,7 @@ describe("planned sections", () => {
         "planned",
       ),
     );
-    expect(within(nav).getAllByRole("link")).toHaveLength(20);
+    expect(within(nav).getAllByRole("link")).toHaveLength(22);
   });
 });
 

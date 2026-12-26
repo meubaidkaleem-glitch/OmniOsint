@@ -195,20 +195,19 @@ async def run_collect(ctx: Context, params: CollectParams) -> Outcome:
         if any(job.status not in FINISHED_JOB_STATUSES for job in jobs):
             done = sum(1 for job in jobs if job.status in FINISHED_JOB_STATUSES)
             return Outcome("waiting", message=f"Collecting: {done} of {len(jobs)} lookups done.")
-        evidence_ids = (
-            [
-                str(value)
-                for value in (
-                    await session.execute(
-                        select(Evidence.id)
-                        .where(Evidence.job_id.in_([job.id for job in jobs]))
-                        .order_by(Evidence.collected_at, Evidence.id)
-                    )
-                ).scalars()
-            ]
+        rows = (
+            (
+                await session.execute(
+                    select(Evidence.id, Evidence.is_simulated)
+                    .where(Evidence.job_id.in_([job.id for job in jobs]))
+                    .order_by(Evidence.collected_at, Evidence.id)
+                )
+            ).all()
             if jobs
             else []
         )
+        evidence_ids = [str(row.id) for row in rows]
+        simulated = sum(1 for row in rows if row.is_simulated)
     failed = [job for job in jobs if job.status == "failed"]
     failed_lookups = [
         {
@@ -234,7 +233,12 @@ async def run_collect(ctx: Context, params: CollectParams) -> Outcome:
             f"All {len(jobs)} lookups failed: {failed_lookups[0]['message']}", retryable=True
         )
     collected = [item for item in chosen if indicator_key(item) in requests]
-    parts = [f"{len(collected)} indicators collected", f"{len(evidence_ids)} evidence records"]
+    parts = [
+        f"{_count(len(collected), 'indicator')} collected",
+        _count(len(evidence_ids), "evidence record"),
+    ]
+    if simulated:
+        parts.append(f"{simulated} of them simulated test data, not real findings")
     if failed:
         parts.append(f"{len(failed)} of {len(jobs)} lookups failed")
     if skipped:
@@ -246,6 +250,7 @@ async def run_collect(ctx: Context, params: CollectParams) -> Outcome:
         output={
             "indicators": collected,
             "evidence_ids": evidence_ids,
+            "simulated_evidence": simulated,
             "requests": sorted(set(requests.values())),
             "lookups": len(jobs),
             "failed_lookups": failed_lookups[:20],
@@ -423,6 +428,12 @@ async def run_note(
         except KeyError:
             label = step.stage_key
         lines.append(f"- {label} ({step.stage_key}): {step.message or step.status}")
+    if any((step.output or {}).get("simulated_evidence") for step in done):
+        lines.append("")
+        lines.append(
+            "Some of this run's evidence is simulated test data from the simulated provider; "
+            "it is not a real finding."
+        )
     lines.append("")
     lines.append("Written by the workflow from its steps' records; it draws no conclusions.")
     try:
@@ -443,6 +454,10 @@ async def run_note(
         output={"indicators": _items(ctx.step), "note_id": str(note.id)},
         message="Note written.",
     )
+
+
+def _count(number: int, noun: str) -> str:
+    return f"{number} {noun}" if number == 1 else f"{number} {noun}s"
 
 
 # ---------------------------------------------------------------------- runner

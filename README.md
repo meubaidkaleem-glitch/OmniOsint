@@ -76,6 +76,14 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   both observations when a source reports something different. Alerts can be
   acknowledged or suppressed, and sent to a signed webhook or by e-mail
   without case data by default.
+* **Workflows**: saved, versioned pipelines (collect, take related entities,
+  filter, set up watches, write a note) built in a diagram and run in an
+  investigation by the worker as the user who starts them; every stage attempt
+  is recorded with its input and output, and failures that may pass are tried
+  again without repeating work.
+* **Analytics**: counts over what you may see (lookups and failures per day
+  and provider, evidence, alerts, runs), entities in more than one
+  investigation, and a case graph's structure and centrality.
 * **AI Investigation Center**: a language model reads an investigation,
   proposes a plan that runs only once you approve it, works with OmniOSINT's
   own permission-checked tools (collection waits for your decision), and
@@ -144,10 +152,10 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   anywhere. A catalogue of 92 data sources and tools with their access terms
   and planned phase.
 * **Operations**: `omniosint` command line (including `classify`,
-  `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases`, `sbom import`, `graph`, `topology`, `ai`, `monitoring` and `history`), health checks and `doctor`
+  `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases`, `sbom import`, `graph`, `topology`, `ai`, `monitoring`, `history`, `workflow` and `analytics`), health checks and `doctor`
   diagnostics, backup and atomic restore including raw responses, protected
   secret storage (DPAPI on Windows).
-* **Interface**: twenty-section navigation, Ctrl+K command palette (type an
+* **Interface**: twenty-two-section navigation, Ctrl+K command palette (type an
   indicator to search for it), dark and light themes.
 * **Desktop shell** (Tauri) that starts, watches and stops the service.
 

@@ -50,6 +50,7 @@ export const ADMIN_PERMISSIONS = [
   "system:read",
   "users:manage",
   "users:read",
+  "workflows:manage",
 ];
 
 export function authState(
@@ -95,7 +96,7 @@ export function featureList(): FeatureList {
       { number: 4, title: "First intelligence modules" },
       { number: 5, title: "Internet asset providers" },
     ],
-    counts: { available: 1, partial: 7, planned: 12 },
+    counts: { available: 1, partial: 7, planned: 14 },
     features,
   };
 }
@@ -188,7 +189,7 @@ export function providerList(): ProviderList {
 export function shellHandlers(state: AuthState = authState()) {
   return {
     "GET /auth/me": { body: state },
-    "GET /system/info": { body: { service: "omniosint", version: "0.11.0", api_version: "v1", setup_required: false } },
+    "GET /system/info": { body: { service: "omniosint", version: "0.12.0", api_version: "v1", setup_required: false } },
     "GET /system/features": { body: featureList() },
     "GET /system/health/live": { body: { status: "ok" } },
     "GET /system/health/ready": { body: readiness() },

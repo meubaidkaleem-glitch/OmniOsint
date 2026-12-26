@@ -75,6 +75,8 @@ the OmniOSINT user's own operating-system session.
 | Notifications leaking case data | Minimal payload by default (severity, watch name, identifiers, link); full text only with `monitoring.notification_detail: full`; webhooks signed with HMAC-SHA256 and sent through the guarded HTTP client to the configured address only, redirects refused; e-mail requires STARTTLS except on loopback; nothing sent in offline mode | Implemented |
 | A watch acting beyond its owner's rights | Each run is a passive collection as the owner, permissions and case role checked at every run; approval-needing steps are left out; lost access pauses the watch | Implemented |
 | Hostile feeds | Fetched through the guarded client (public addresses only, size cap); parsed with `defusedxml` with DTDs forbidden, so entity expansion and external entities are refused; linked pages never fetched | Implemented |
+| Workflows acting beyond a user's rights | Five fixed stage types and no scripts; a run acts as the user who started it, with `collection:run` and edit rights on the case checked when it starts and by each stage (collection, watches and notes use the same services as the API); collection is passive with approval-needing steps left out; saving needs `workflows:manage`; runs are visible only to readers of the case | Implemented |
+| Repeated side effects on retry | Each stage records submitted requests, created watches and the written note before awaiting them, and a new attempt continues from that record; runs are leased so two workers never advance one run | Implemented |
 | Encrypted backups | Passphrase encryption | Planned, Phase 13 |
 
 ## Authentication and sessions

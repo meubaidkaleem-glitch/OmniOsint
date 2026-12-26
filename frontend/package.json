@@ -1,7 +1,7 @@
 {
   "name": "omniosint-web",
   "private": true,
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "OmniOSINT local web interface",
   "type": "module",
   "engines": {

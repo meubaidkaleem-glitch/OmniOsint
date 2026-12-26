@@ -1,6 +1,7 @@
 # Interface navigation specification
 
-The navigation structure is fixed by the brief (section 13.2). It is defined
+The navigation structure is fixed by the brief (section 13.2), with two
+sections added in Phase 12 (Analytics and Workflows, ADR-062). It is defined
 once in `frontend/src/lib/navigation.ts`; availability comes from the backend
 feature registry, so the sidebar can never claim more than the backend offers.
 
@@ -48,12 +49,14 @@ feature registry, so the sidebar can never claim more than the backend offers.
 | 12 | Software and Supply Chain | Intelligence | `/software-supply-chain` | `software_supply_chain` | 6 |
 | 13 | Vulnerability Intelligence | Intelligence | `/vulnerability` | `vulnerability` | 6 |
 | 14 | Relationship Graph | Analysis | `/graph` | `relationship_graph` | 7 |
-| 15 | Historical Intelligence | Analysis | `/historical` | `historical` | 11 |
-| 16 | AI Investigation Center | Analysis | `/ai` | `ai_investigation` | 10 |
-| 17 | Monitoring and Alerts | Operations | `/monitoring` | `monitoring` | 11 |
-| 18 | Reports and Evidence | Operations | `/reports` | `reports_evidence` | 13 |
-| 19 | Integrations | Platform | `/integrations` | `integrations` | 5 (catalogue: 1; adapters and health checks: 2; the first real adapters: 4; keys and quotas: 5) |
-| 20 | Administration and Settings | Platform | `/admin` | `administration` | 1 |
+| 15 | Analytics | Analysis | `/analytics` | `analytics` | 12 |
+| 16 | Historical Intelligence | Analysis | `/historical` | `historical` | 11 |
+| 17 | AI Investigation Center | Analysis | `/ai` | `ai_investigation` | 10 |
+| 18 | Monitoring and Alerts | Operations | `/monitoring` | `monitoring` | 11 |
+| 19 | Workflows | Operations | `/workflows` | `workflows` | 12 |
+| 20 | Reports and Evidence | Operations | `/reports` | `reports_evidence` | 13 |
+| 21 | Integrations | Platform | `/integrations` | `integrations` | 5 (catalogue: 1; adapters and health checks: 2; the first real adapters: 4; keys and quotas: 5) |
+| 22 | Administration and Settings | Platform | `/admin` | `administration` | 1 |
 
 ### Universal Search sub-pages (Phase 2)
 
@@ -172,6 +175,18 @@ refreshes itself while the worker is busy and stops when it settles.
 The Monitoring link in the navigation shows the number of open alerts, red when
 one is high. Entity profiles link to History. Watch pages refresh themselves
 while the scheduler works.
+
+### Workflows and Analytics (Phase 12)
+
+| Page | Route | Permission |
+|---|---|---|
+| Saved workflows (archived ones on request) and recent runs | `/workflows` | `cases:read`; runs only in cases the reader may see |
+| The builder: the pipeline as a diagram (each stage says what it reads), add, remove and reorder stages, a form per stage type, save as a new version with a note; versions (open an older one in the builder); start a run in an investigation; the workflow's runs; archive or restore | `/workflows/new`, `/workflows/:workflowId` | Saving needs `workflows:manage`; running needs `collection:run` and edit rights on the case |
+| A run: the pipeline with each stage's latest status and attempt, every attempt with its message, input, output, recorded progress and error, links to the evidence collected; cancel, retry the failed stage | `/workflows/runs/:runId` | Read access to the case; cancel and retry need edit rights |
+| Analytics: period figures, lookups per day (chart or table), providers, evidence and status breakdowns, a case graph's measures, entities in more than one investigation | `/analytics` | `evidence:read`; counts cover only what the reader may see |
+
+A run can start only from a saved version: with unsaved changes the start form
+says so. The run page refreshes itself while the worker is busy.
 
 ## States every page handles
 

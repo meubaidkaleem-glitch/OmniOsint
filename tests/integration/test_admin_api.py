@@ -333,6 +333,7 @@ async def test_roles_listing(client: httpx.AsyncClient, admin: ApiUser):
         "scopes:read",
         "cases:read",
         "cases:create",
+        "workflows:manage",
     }
     auditor = {permission["code"] for permission in roles["auditor"]["permissions"]}
     assert {"cases:read", "cases:read_all"} <= auditor

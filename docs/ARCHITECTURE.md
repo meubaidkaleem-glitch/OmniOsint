@@ -317,7 +317,8 @@ frontend/src/
 * **The API contract is generated.** `npm run gen:api` produces TypeScript
   types from the backend OpenAPI document, so a backend change that breaks the
   UI fails type-checking.
-* **Navigation is data.** The 20 sections of the brief are one specification
+* **Navigation is data.** The 20 sections of the brief, and Workflows and
+  Analytics added in Phase 12 (ADR-062), are one specification
   (`lib/navigation.ts`); availability comes from the backend feature registry
   (`GET /api/v1/system/features`). A section that is not built renders a
   "Planned — not yet implemented" page naming its phase. No control exists
@@ -326,7 +327,9 @@ frontend/src/
   exist yet is shown as unavailable, not as zero.
 
 Libraries added only when the feature that needs them lands: Cytoscape.js
-(Phase 7), Leaflet (Phase 9), React Flow (Phase 12), Recharts (Phase 12).
+(Phase 7), Leaflet (Phase 9). React Flow and Recharts, once planned for Phase
+12, were not needed: the workflow diagram and the analytics charts are a few
+hundred lines of SVG (ADR-062).
 
 ## 8. Desktop shell
 
@@ -462,6 +465,39 @@ capability file. Monitoring runs in the backend's worker (Phase 11), so it does 
 * **Lookalike domains and feeds are adapters** like any other (ADR-058),
   marked to run only when chosen by name, so an ordinary search never makes
   hundreds of DNS queries or reads an address as a feed.
+
+## 9b. Workflows and analytics (Phase 12)
+
+```
+ builder / API / CLI ─► parse_definition ─► workflow + version N (JSONB, immutable)
+                                                  │
+ start run (as the user, case editable) ─► workflow_run (queued, inputs resolved)
+                                                  │ worker: WorkflowRunner
+                                                  v
+   claim lease ─► for each stage in order: latest attempt?
+     completed ─► next stage   waiting ─► check again   failed+retryable+due ─► new attempt
+                                                  │
+     collect ─► collection.submit (passive, as the user) ─► jobs ─► evidence ids
+     extract ─► related entities of the source's evidence ─► indicators (+ "from" evidence)
+     filter  ─► indicators kept     watch ─► monitoring.create_watch     note ─► case note
+                                                  │
+   every attempt: workflow_run_step (input, state, output, error, timings)
+```
+
+* **Five fixed stage types, no scripts** (ADR-059). A definition is a list of
+  stages, each with a key, a type, the earlier stage it reads (or the run's
+  input) and typed parameters, validated when saved. Saving a changed
+  definition adds a version; a run keeps the version it started with.
+* **A run is a sequence of recorded attempts** (ADR-060). The runner holds a
+  lease on the run, advances it one stage at a time, and records each attempt
+  with its input, progress, output and error. Progress is saved before any
+  side effect is awaited, so a new attempt continues instead of repeating:
+  submitted collection requests, created watches and a written note are
+  remembered by identifier.
+* **Analytics are counts over visible records** (ADR-061): collection jobs,
+  evidence, alerts and runs in the investigations the reader may see, by day
+  and by category; a case graph's structure computed from the same graph the
+  graph view draws.
 
 ## 10. Security architecture
 
@@ -1009,7 +1045,7 @@ sysContact is never read. Offline mode disables both.
 *Reason.* The brief excludes unauthorised internal discovery and silent
 installs. A scope that names a range and ports is the only authorisation the
 platform can check, so every packet it sends must be traceable to one. ARP,
-traceroute, packet capture and SNMPv3 moved to Phase 12.
+traceroute, packet capture and SNMPv3 moved to Phase 12, and are not built (left for after the first release).
 
 ### ADR-042 Topology edges are evidence that a source reported, and nothing else
 *Decision.* The topology view is the relationship graph (ADR-038) filtered to
@@ -1036,7 +1072,7 @@ is in a listed range, with the service and region the file names. A match is
 recorded as "in a range published by <operator>": the operator, never the
 customer. No match means only that the address is not in that operator's
 published list. Private addresses are never looked up. Azure (whose list is a
-weekly download behind a confirmation page) is deferred to Phase 12.
+weekly download behind a confirmation page) was deferred to Phase 12 and is not built (left for after the first release).
 *Alternatives.* WHOIS-based guessing; commercial attribution services.
 *Reason.* "Do not fabricate relationships": a cloud range shows who runs the
 network, and anyone can rent an address in it.
@@ -1240,6 +1276,61 @@ domain or URL search.
 every search would be a surprise to the user and to the resolver. A
 registration says nothing about who registered a name or why, and the
 observation says so.
+
+### ADR-059 Workflows are fixed stage types, versioned, run as a person
+*Decision.* A workflow is a list of stages of five types: collect, extract
+related entities, filter, set up watches, write a note. Each stage reads the
+indicators of the run's input or an earlier stage; extraction reads a collect
+stage. Definitions are validated when saved and every change adds an
+immutable version. A run is started by a user with `collection:run` and edit
+rights on the case, and every stage acts with that user's current permissions
+and case rights; collection is passive with approval-needing steps left out,
+as for watches.
+*Alternatives.* User-written scripts or expressions; a general graph of
+branches and joins; system-owned runs.
+*Reason.* Scripts would run arbitrary code inside the platform, and arbitrary
+graphs make "what did this run do" hard to answer. Fixed stages cover the
+brief's pipelines (collect, pivot to related entities, narrow, watch,
+summarise) and keep every action one the user could take by hand.
+
+### ADR-060 A run records every attempt and resumes from what it recorded
+*Decision.* Each stage attempt is a row (`workflow_run_steps`) with its input,
+recorded progress (`state`), output, error, whether it may be retried, and the
+time of the next attempt. Retryable failures (unexpected errors, lookups that
+all failed) wait `retry_base_seconds × 2^(attempt−1)` and are tried again up to
+`max_attempts`; a new attempt starts from the previous attempt's input and
+progress. Progress is saved before side effects are awaited. The runner leases
+a run (`lease_owner`, `lease_expires_at`) so two workers never advance it
+together. An analyst can retry a failed run's failed stage or cancel a run
+before its next stage.
+*Alternatives.* Re-running a failed stage from scratch; a job queue per stage.
+*Reason.* "Failed stages retry safely": a retry must not submit lookups twice,
+create duplicate watches or write a second note, and an analyst inspecting a
+run must see every attempt, not only the last.
+
+### ADR-061 Analytics count records and describe structure, nothing more
+*Decision.* Analytics are counts over collection jobs, evidence, alerts,
+workflow runs and investigations visible to the reader, per day and category,
+with failure rates and median durations per provider, entities found in more
+than one visible investigation, and a case graph's components, density, degree
+and betweenness centrality (Brandes, normalised; skipped above 1,500
+entities). Simulated evidence is counted apart.
+*Alternatives.* Risk scores, forecasts or anomaly detection.
+*Reason.* "Do not fabricate statistics": every figure is a count a user can
+check against the records. Centrality says how the collected data is
+connected, not how important an entity is, and the page says so.
+
+### ADR-062 Two navigation sections, drawn without new libraries
+*Decision.* Workflows (Operations) and Analytics (Analysis) are sections of
+their own, making 22. The workflow diagram (stage cards with SVG connectors)
+and the charts (stacked daily bars with a table view, ranked bars) are drawn
+with plain SVG and HTML; their colours are tokens checked for colour-vision
+deficiency in both themes.
+*Alternatives.* React Flow for the diagram and Recharts for the charts, as
+planned in Phase 0.
+*Reason.* A pipeline that runs in order is a column, not a free-form graph, and
+the analytics need two chart forms. Two libraries and their dependencies would
+add more to audit than the code they replace.
 
 ## 16. Runtime dependencies
 

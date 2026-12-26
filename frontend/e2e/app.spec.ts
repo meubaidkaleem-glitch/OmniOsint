@@ -38,6 +38,9 @@ import { expect, test, type Page } from "@playwright/test";
  * Phase 11: monitoring. A watch on an indicator runs through the worker's
  * scheduler with the simulated provider: its first run is the baseline, and a
  * second run with the same data raises no alert.
+ *
+ * Phase 12: workflows and analytics. A workflow is built from the example,
+ * saved, and run by the worker in an investigation; analytics count it.
  */
 
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
@@ -97,7 +100,7 @@ test.describe.serial("Phase 1 interface", () => {
   test("navigation has twenty sections and planned ones say so", async ({ page }) => {
     await signIn(page, ADMIN.username, ADMIN.password);
     const nav = page.getByRole("navigation", { name: "Main navigation" });
-    await expect(nav.getByRole("link")).toHaveCount(20);
+    await expect(nav.getByRole("link")).toHaveCount(22);
     await nav.getByRole("link", { name: /Reports and Evidence/ }).click();
     await expect(page.getByRole("heading", { name: "Reports and Evidence" })).toBeVisible();
     await expect(page.getByRole("main").getByText("Planned — not yet implemented").first()).toBeVisible();
@@ -777,5 +780,52 @@ test.describe.serial("Phase 11 monitoring", () => {
     await expect(runs.getByText("Compared", { exact: true })).toHaveCount(2, { timeout: 60_000 });
     await expect(page.getByText("No alerts from this watch")).toBeVisible();
     await capture(page, "42-watch");
+  });
+});
+
+test.describe.serial("Phase 12 workflows and analytics", () => {
+  test("a workflow is built, saved and run, and analytics count the run", async ({ page }) => {
+    await signIn(page, ADMIN.username, ADMIN.password);
+    await page.goto("/investigations");
+    await page.getByRole("button", { name: /New investigation/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Title").fill("Workflow journey");
+    await dialog.getByRole("button", { name: "Create investigation" }).click();
+    await expect(page.getByRole("heading", { name: /Workflow journey/ })).toBeVisible();
+
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    await nav.getByRole("link", { name: /Workflows/ }).click();
+    await page.getByRole("button", { name: "New workflow" }).click();
+    await expect(page.getByRole("heading", { name: "New workflow" })).toBeVisible();
+    await page.getByLabel("Name").fill("Look up and note");
+    // From the example, keep the first lookup and the note.
+    await page.getByRole("button", { name: "Stage 2: servers, Extract related" }).click();
+    await page.getByRole("button", { name: "Remove" }).click();
+    await page.getByRole("button", { name: "Stage 2: servers_lookup, Collect" }).click();
+    await page.getByRole("button", { name: "Remove" }).click();
+    await expect(page.getByRole("button", { name: "Stage 2: summary, Write a note" })).toContainText("Reads lookup");
+    await capture(page, "43-workflow-builder");
+    await page.getByRole("button", { name: "Save workflow" }).click();
+    await page.waitForURL(/\/workflows\/[0-9a-f-]+$/);
+    await expect(page.getByRole("heading", { name: "Look up and note" })).toBeVisible();
+
+    const caseSelect = page.getByLabel("Investigation", { exact: true });
+    const caseValue = await caseSelect.locator("option", { hasText: "Workflow journey" }).getAttribute("value");
+    await caseSelect.selectOption(caseValue ?? "");
+    await page.getByLabel("Indicators", { exact: true }).fill("example.org");
+    await page.getByRole("button", { name: "Run version 1" }).click();
+    await page.waitForURL(/\/workflows\/runs\/[0-9a-f-]+$/);
+
+    // The worker collects (simulated provider, offline) and writes the note.
+    await expect(page.getByRole("heading", { name: /Run of version 1/ })).toContainText("Completed", { timeout: 60_000 });
+    await expect(page.getByRole("row", { name: /summary/ })).toContainText("Note written.");
+    await expect(page.getByText(/simulated test data, not real findings/)).toBeVisible();
+    await capture(page, "44-workflow-run");
+
+    await nav.getByRole("link", { name: /Analytics/ }).click();
+    await expect(page.getByRole("heading", { name: "Lookups per day" })).toBeVisible();
+    const runs = page.getByText("Workflow runs", { exact: true }).locator("..");
+    await expect(runs).not.toContainText(/^Workflow runs0$/);
+    await capture(page, "45-analytics");
   });
 });

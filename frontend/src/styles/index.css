@@ -56,6 +56,9 @@
   --c-danger-soft: rgb(236 106 98 / 0.13);
   --c-neutral-soft: rgb(154 168 182 / 0.12);
   --c-focus: #5aacde;
+  /* Chart series (validated for colour-vision deficiency on the dark surface). */
+  --c-series-1: #338ced;
+  --c-series-2: #e76624;
 }
 
 :root[data-theme="light"] {
@@ -81,6 +84,8 @@
   --c-danger-soft: rgb(190 47 41 / 0.09);
   --c-neutral-soft: rgb(74 88 103 / 0.08);
   --c-focus: #1d68ad;
+  --c-series-1: #257de0;
+  --c-series-2: #f47230;
 }
 
 @layer base {

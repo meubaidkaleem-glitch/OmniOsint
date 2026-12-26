@@ -36,7 +36,7 @@ PHASES: dict[int, str] = {
     14: "Hardening and release",
 }
 
-CURRENT_PHASE = 11
+CURRENT_PHASE = 12
 
 
 @dataclass(frozen=True, slots=True)

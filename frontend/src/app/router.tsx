@@ -58,6 +58,17 @@ const HistoryIndexPage = lazy(() =>
 );
 const HistoryPage = lazy(() => import("@/pages/history/HistoryPage").then((module) => ({ default: module.HistoryPage })));
 
+const WorkflowsPage = lazy(() =>
+  import("@/pages/workflows/WorkflowsPage").then((module) => ({ default: module.WorkflowsPage })),
+);
+const WorkflowPage = lazy(() =>
+  import("@/pages/workflows/WorkflowPage").then((module) => ({ default: module.WorkflowPage })),
+);
+const WorkflowRunPage = lazy(() => import("@/pages/workflows/RunPage").then((module) => ({ default: module.RunPage })));
+const AnalyticsPage = lazy(() =>
+  import("@/pages/analytics/AnalyticsPage").then((module) => ({ default: module.AnalyticsPage })),
+);
+
 const TopologyPage = lazy(() =>
   import("@/pages/topology/TopologyPage").then((module) => ({ default: module.TopologyPage })),
 );
@@ -82,9 +93,11 @@ const BUILT_SECTIONS = new Set([
   "geospatial",
   "social_media",
   "relationship_graph",
+  "analytics",
   "historical",
   "ai_investigation",
   "monitoring",
+  "workflows",
   "integrations",
   "administration",
 ]);
@@ -140,6 +153,38 @@ export const routes: RouteObject[] = [
         element: (
           <Lazy>
             <AlertPage />
+          </Lazy>
+        ),
+      },
+      {
+        path: "workflows",
+        element: (
+          <Lazy>
+            <WorkflowsPage />
+          </Lazy>
+        ),
+      },
+      {
+        path: "workflows/runs/:runId",
+        element: (
+          <Lazy>
+            <WorkflowRunPage />
+          </Lazy>
+        ),
+      },
+      {
+        path: "workflows/:workflowId",
+        element: (
+          <Lazy>
+            <WorkflowPage />
+          </Lazy>
+        ),
+      },
+      {
+        path: "analytics",
+        element: (
+          <Lazy>
+            <AnalyticsPage />
           </Lazy>
         ),
       },

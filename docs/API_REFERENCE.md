@@ -4,7 +4,7 @@ Generated from the OpenAPI document by `scripts/dev/gen_docs.py`. Do not edit by
 hand. The live document is served at `/api/v1/openapi.json`; interactive
 documentation is available at `/api/docs` in development mode.
 
-API version: `0.11.0`
+API version: `0.12.0`
 
 ## Conventions
 
@@ -1255,6 +1255,189 @@ Requires permission: `cases:read`
 Request body: `AlertStatusIn`
 
 Responses: `200` `AlertOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+## analytics
+
+Counts and graph measures over recorded data the caller may see; nothing is estimated or sampled.
+
+### `GET /api/v1/analytics/overview`
+
+**Collection, evidence, alerts and workflow figures**
+
+Counts per day and per provider over the last `days` days (at most 365).
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `days` | query | no |  |
+
+Responses: `200` `OverviewOut`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/analytics/shared-entities`
+
+**Entities observed in more than one investigation**
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `limit` | query | no |  |
+
+Responses: `200` `SharedEntities`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/analytics/cases/{case_id}/graph`
+
+**Structure of a case's relationship graph**
+
+Measures describe the case's graph as drawn from collected evidence: a central entity is well connected in the data, which says nothing about its importance or role.
+
+Requires permission: `evidence:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `case_id` | path | yes |  |
+| `depth` | query | no |  |
+
+Responses: `200` `GraphMeasuresOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+## workflows
+
+Saved, versioned pipelines of fixed stage types, run in a case by the worker; every stage attempt is recorded with its input, output and error.
+
+### `GET /api/v1/workflows/stages`
+
+**Stage types**
+
+The fixed stage types a workflow is built from, with their parameters.
+
+Requires permission: `cases:read`
+
+Responses: `200` `StageCatalogueOut`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/workflows`
+
+**Saved workflows**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `include_archived` | query | no |  |
+
+Responses: `200` `WorkflowList`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `POST /api/v1/workflows`
+
+**Save a workflow**
+
+Requires permission: `workflows:manage`
+
+Request body: `WorkflowIn`
+
+Responses: `201` `WorkflowDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/workflows/runs`
+
+**Workflow runs**
+
+Runs in the cases the caller can read, newest first.
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `workflow_id` | query | no |  |
+| `investigation_id` | query | no |  |
+| `status` | query | no |  |
+| `limit` | query | no |  |
+| `cursor` | query | no |  |
+
+Responses: `200` `RunList`, `401` `ErrorResponse`, `403` `ErrorResponse`
+
+### `GET /api/v1/workflows/runs/{run_id}`
+
+**A workflow run with every step attempt**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `run_id` | path | yes |  |
+
+Responses: `200` `RunDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/workflows/runs/{run_id}/cancel`
+
+**Cancel a run**
+
+The run stops before its next stage; collection already started finishes.
+
+Requires permission: `collection:run`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `run_id` | path | yes |  |
+
+Responses: `200` `RunDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `POST /api/v1/workflows/runs/{run_id}/retry`
+
+**Retry a failed run**
+
+Tries the failed stage again as a new attempt, keeping what earlier attempts started; finished stages are not run again.
+
+Requires permission: `collection:run`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `run_id` | path | yes |  |
+
+Responses: `200` `RunDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
+
+### `GET /api/v1/workflows/{workflow_id}`
+
+**A saved workflow with its versions**
+
+Requires permission: `cases:read`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `workflow_id` | path | yes |  |
+
+Responses: `200` `WorkflowDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `PATCH /api/v1/workflows/{workflow_id}`
+
+**Change a workflow**
+
+A changed definition is saved as a new version; runs keep theirs.
+
+Requires permission: `workflows:manage`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `workflow_id` | path | yes |  |
+
+Request body: `WorkflowPatch`
+
+Responses: `200` `WorkflowDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`
+
+### `POST /api/v1/workflows/{workflow_id}/runs`
+
+**Run a workflow in a case**
+
+Starts the workflow's current version for the given indicators. The worker carries it out on the caller's behalf; steps that need approval are left out.
+
+Requires permission: `collection:run`
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `workflow_id` | path | yes |  |
+
+Request body: `RunIn`
+
+Responses: `201` `RunDetailOut`, `401` `ErrorResponse`, `403` `ErrorResponse`, `404` `ErrorResponse`, `409` `ErrorResponse`
 
 ## ai
 

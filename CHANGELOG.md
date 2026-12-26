@@ -3,6 +3,53 @@
 All notable changes to OmniOSINT. Each phase ends with the report the
 development brief asks for (section 29).
 
+## [0.12.0] - Unreleased - Phase 12: advanced analytics and workflow builder
+
+### Added
+
+* **Workflows** (`workflows/`, ADR-059): saved pipelines of five fixed stage
+  types (collect, extract related entities, filter, set up watches, write a
+  note), validated when saved, each change a new immutable version. A run
+  belongs to an investigation and acts as the user who started it, who needs
+  `collection:run` and edit rights on the case; the new `workflows:manage`
+  permission (analysts, administrators) saves workflows.
+* **Workflow runner** (ADR-060): the worker leases runs and advances them
+  stage by stage, recording every attempt with its input, progress, output and
+  error. Failures that may pass are tried again after a growing wait
+  (`workflows.max_attempts`, `workflows.retry_base_seconds`), continuing from
+  the recorded progress so nothing is collected, watched or written twice;
+  retry by hand and cancellation. A collect stage counts simulated evidence and
+  a note says when evidence is simulated.
+* **Analytics** (`analytics/`, ADR-061): lookups, failures, durations and
+  evidence per day and provider; evidence by entity type and observation kind;
+  investigations, alerts and runs by status; entities in more than one
+  investigation; a case graph's components, density, degree and betweenness
+  centrality (Brandes). All counts cover only what the reader may see.
+* API (`/workflows`, `/analytics`), command line (`omniosint workflow list |
+  save | run | runs | show | retry | cancel | run-pending`, `omniosint
+  analytics overview`), and two sections (ADR-062): Workflows (list, builder
+  with a pipeline diagram, versions, run page with every attempt) and
+  Analytics (figures, a daily chart with a table view, provider table,
+  breakdowns, case graph measures, shared entities).
+* Migration 0009 with `workflows`, `workflow_versions`, `workflow_runs` and
+  `workflow_run_steps`; browser journey of a workflow built, saved and run by
+  the worker and counted by analytics; ADR-059 to ADR-062;
+  docs/images/workflows.png, workflow-run.png and analytics.png.
+
+### Changed
+
+* Navigation has 22 sections: Analytics (Analysis) and Workflows
+  (Operations). The feature registry reports Phase 12, with both partly
+  available.
+* React Flow and Recharts, planned for this phase, were not adopted: the
+  diagram and charts are drawn with SVG; chart colours are tokens checked for
+  colour-vision deficiency in both themes (ADR-062).
+* Items earlier phases moved to Phase 12 and not built are now listed for after
+  the first release: SNMPv3, ARP, traceroute, packet capture, Zeek, Azure
+  ranges, SEC EDGAR, package registry metadata, secret detection and the
+  digital intelligence twin.
+* Version 0.12.0 across the Python package, web interface and desktop shell.
+
 ## [0.11.0] - Unreleased - Phase 11: historical intelligence and monitoring
 
 ### Added

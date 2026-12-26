@@ -183,3 +183,77 @@ def test_doctor_reports_a_healthy_installation(tmp_path: Path, clean_database: s
     assert checks["Configuration"] == "ok"
     assert checks["Network exposure"] == "ok"
     assert result.returncode == (1 if body["summary"]["fail"] else 0)
+
+
+def test_workflow_and_analytics_commands(tmp_path: Path, clean_database: str):
+    env = cli_env(tmp_path, clean_database)
+    assert run_cli("db", "check", env=env).returncode == 0
+    created = run_cli(
+        "admin", "create-user", "wf-admin", "--password-stdin", env=env, stdin=USER_PASSWORD
+    )
+    assert created.returncode == 0, created.stdout + created.stderr
+    case = run_cli(
+        "cases", "create", "--title", "Workflow case", "--owner", "wf-admin", "--json", env=env
+    )
+    assert case.returncode == 0, case.stdout + case.stderr
+    case_id = json.loads(case.stdout)["investigation"]["id"]
+
+    path = tmp_path / "lookup.json"
+    path.write_text(
+        json.dumps(
+            {
+                "name": "Look up",
+                "definition": {
+                    "stages": [
+                        {"key": "lookup", "type": "collect"},
+                        {"key": "summary", "type": "note", "source": "lookup"},
+                    ]
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    saved = run_cli("workflow", "save", str(path), "--as", "wf-admin", "--json", env=env)
+    assert saved.returncode == 0, saved.stdout + saved.stderr
+    workflow = json.loads(saved.stdout)
+    assert workflow["version"] == 1
+
+    # An invalid definition is refused with the field that is wrong.
+    bad = tmp_path / "bad.json"
+    bad.write_text(
+        json.dumps({"name": "Bad", "definition": {"stages": [{"key": "Up", "type": "x"}]}}),
+        encoding="utf-8",
+    )
+    refused = run_cli("workflow", "save", str(bad), "--as", "wf-admin", env=env)
+    assert refused.returncode != 0 and "stages.0" in refused.stdout + refused.stderr
+
+    listed = json.loads(run_cli("workflow", "list", "--json", env=env).stdout)
+    assert [(row["name"], row["stages"]) for row in listed] == [("Look up", ["lookup", "summary"])]
+
+    run = run_cli(
+        "workflow",
+        "run",
+        workflow["id"],
+        "--case",
+        case_id,
+        "--as",
+        "wf-admin",
+        "--input",
+        "example.com",
+        "--json",
+        env=env,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+    run_id = json.loads(run.stdout)["id"]
+    assert run_cli("workflow", "cancel", run_id, env=env).returncode == 0
+    passed = json.loads(run_cli("workflow", "run-pending", "--json", env=env).stdout)
+    assert passed["cancelled"] == 1
+    shown = json.loads(run_cli("workflow", "show", run_id, "--json", env=env).stdout)
+    assert shown["status"] == "cancelled"
+    runs = json.loads(run_cli("workflow", "runs", "--json", env=env).stdout)
+    assert [row["id"] for row in runs] == [run_id]
+
+    overview = run_cli("analytics", "overview", "--days", "7", "--json", env=env)
+    assert overview.returncode == 0, overview.stdout + overview.stderr
+    body = json.loads(overview.stdout)
+    assert body["providers"] == [] and body["workflow_runs"] == 1

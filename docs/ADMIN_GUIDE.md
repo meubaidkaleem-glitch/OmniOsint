@@ -270,6 +270,29 @@ A watch runs as the user who set it up. If that user is deactivated, loses
 reason; whoever resumes it becomes its owner. `omniosint monitoring run-due`
 runs one scheduler pass by hand.
 
+## Workflows
+
+Workflow runs are carried out by the worker. Settings are under `workflows` in
+`config/settings.yaml`:
+
+* `tick_seconds` (5) is how often the worker looks for runs to advance;
+  `max_concurrent_runs` (4) how many it advances in one pass.
+* `lease_seconds` (120): a worker holds a run while advancing it; a run whose
+  worker stopped is picked up by another once the lease expires.
+* `max_attempts` (3) and `retry_base_seconds` (30): a stage that fails with an
+  error that may pass is tried again after 30 s, 60 s, ... up to three
+  attempts in all.
+* `enabled: false` stops the runner; workflows can still be saved and runs
+  queued.
+
+Saving workflows needs `workflows:manage` (analysts and administrators);
+running needs `collection:run` and edit rights on the case. A run acts as the
+user who started it, so a run started by someone who later loses access fails
+at its next stage with the reason. `omniosint workflow run-pending` advances
+runs once by hand; `omniosint workflow save FILE --as USER` saves a definition
+from a JSON file (`{"name", "description", "definition": {"stages": [...]}}`,
+the same shape as `GET /api/v1/workflows/stages` shows in its example).
+
 ## Investigations
 
 * **Who sees what.** Users see the investigations they are members of. Members
@@ -352,6 +375,8 @@ secrets masked. Notable ones:
 | `monitoring.min_interval_minutes` / `monitoring.max_runs_per_hour` | 60 / 60 | Shortest watch interval; runs per hour across all watches |
 | `monitoring.notification_detail` | `minimal` | `full` adds alert titles and explanations to notifications |
 | `monitoring.webhook.url` / `monitoring.email.smtp_host` | unset | Notification channels; secrets `monitoring.webhook_secret` and `monitoring.smtp_password` |
+| `workflows.tick_seconds` / `workflows.max_concurrent_runs` | 5 / 4 | How often the worker advances workflow runs, and how many per pass |
+| `workflows.max_attempts` / `workflows.retry_base_seconds` | 3 / 30 | Attempts per stage for errors that may pass, and the first wait (doubling) |
 | `geo.nominatim_url` / `geo.reverse_zoom` | public Nominatim / 14 | Place names; point it at your own Nominatim instance for more than occasional use |
 
 ### Exposing the interface to other machines

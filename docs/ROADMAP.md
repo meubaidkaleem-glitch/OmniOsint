@@ -329,8 +329,30 @@ desktop app work in Phase 14. Details in the Phase 11 report in
 
 ## Phase 12 — Advanced analytics and workflow builder
 
+**Build.** Saved, versioned workflows of five fixed stage types (collect,
+extract related entities, filter, set up watches, write a note), a builder with
+a diagram, runs carried out by the worker with every stage attempt recorded,
+automatic and manual retries; analytics over collection, evidence, alerts and
+runs, graph structure and centrality, and entities shared between
+investigations.
+
 **Acceptance.** Saved workflows run and can be inspected; each stage records its
 execution and output; failed stages retry safely.
+
+| # | Criterion | How it is verified |
+|---|---|---|
+| 1 | Saved workflows run and can be inspected | A definition is validated when saved (keys, stage types, parameters, each stage reading an earlier one, extraction reading a collect stage) and every change adds a version; a run keeps its version (ADR-059; `tests/integration/test_workflows_api.py::test_a_saved_workflow_runs_and_records_each_stage`, `tests/unit/test_phase12_analytics.py::test_definitions_are_checked_and_completed`). The six-stage example runs end to end against a stub DNS server: lookups, name servers extracted with the evidence they came from, their addresses collected and filtered, a note written. Runs need `collection:run` and edit rights on the case and are visible only to those who can read it. The run page, the command line (`omniosint workflow show`, `tests/integration/test_cli.py::test_workflow_and_analytics_commands`) and the browser journey show the run |
+| 2 | Each stage records its execution and output | Every attempt is a row with its input, output, recorded progress, error, timings and message (ADR-060; same test: each stage's output and the next stage's input agree). The run page lists every attempt with its details and draws the pipeline with each stage's latest status (`frontend/src/pages/workflows/workflows.test.tsx`) |
+| 3 | Failed stages retry safely | Failures that may pass (unexpected errors, lookups that all failed) are tried again after a growing wait with the attempt counted; a new attempt starts from what the previous one recorded, so lookups already submitted, watches already created and a note already written are not repeated (`test_a_failed_stage_retries_without_repeating_work`: the earlier collect stage is not run again and no new DNS question is asked; `test_a_collect_stage_whose_lookups_all_fail_is_retried_and_then_fails`: retried, failed after the last attempt, retried by hand, cancelled). Runs are leased, so two workers never advance the same run (`test_two_runners_never_advance_the_same_run`) |
+| — | Analytics | Counts over what the reader may see, by day and provider (lookups, failures, median duration, evidence), by entity type, observation kind, case status, alert severity and run status; entities in more than one visible investigation; a case graph's components, density, degree and betweenness centrality (`test_analytics_count_what_the_reader_may_see`; Brandes' algorithm checked on a path, a star and a square in `tests/unit/test_phase12_analytics.py`; `frontend/src/pages/analytics/analytics.test.tsx`). Simulated evidence is counted apart, and a workflow fed by the simulated provider says so in its stage message and its note (`tests/integration/test_workflows_simulated.py`) |
+
+**Status.** Every criterion is met. Items earlier phases moved here are not
+built and are left for after the first release: SNMPv3, ARP, traceroute,
+packet capture and Zeek ingestion (Phase 8), Microsoft Azure's ranges (Phase 8;
+Microsoft publishes them only as a weekly file behind a download page), SEC
+EDGAR (Phase 9; its API asks every client for a contact e-mail address, which
+needs an owner decision), and the digital intelligence twin. Details in the
+Phase 12 report in [CHANGELOG](../CHANGELOG.md).
 
 ## Phase 13 — Reporting and enterprise capabilities
 

@@ -26,7 +26,7 @@ disagree.
 
 ---
 
-## Part A — Implemented (Phases 1 to 11)
+## Part A — Implemented (Phases 1 to 12)
 
 ```
  users ──< user_roles >── roles ──< role_permissions >── permissions
@@ -68,6 +68,12 @@ disagree.
 
  investigations ──< watches ──< watch_runs ──(request_id)── collection_requests
                        └──< alerts ──(earlier/later_evidence_id)── evidence
+
+ Phase 12: workflows
+
+ workflows ──< workflow_versions
+     └──< workflow_runs >── investigations
+              └──< workflow_run_steps   (one row per stage attempt)
 ```
 
 ### users
@@ -616,7 +622,43 @@ computed), `is_simulated`, `status_by`/`_at`/`_note`, `suppressed_until`,
 Indexed by case and time, by watch and series (for suppression), and open
 alerts.
 
-## Part B — Target model (Phases 12 and 13)
+### Phase 12 tables (migration `0009_workflows`)
+
+Analytics need no table: every figure is computed from the existing records
+(ADR-061). A workflow's versions and runs cascade with it; a run and its steps
+cascade with their investigation. Users are `SET NULL`.
+
+#### workflows
+
+`name`, `description`, `current_version` (positive), `archived_at`,
+`created_by`, times.
+
+#### workflow_versions
+
+An immutable definition: `workflow_id`, `version` (unique per workflow),
+`definition` (jsonb: the validated stages with their parameters filled in),
+`note`, `created_by`, `created_at`.
+
+#### workflow_runs
+
+One run of one version in one investigation: `workflow_id`, `version_id`,
+`version`, `investigation_id`, `inputs` (jsonb: as typed), `indicators` (jsonb:
+as resolved when the run was started), `status` (`queued`, `running`,
+`completed`, `failed`, `cancelled`; checked), `message`, `cancel_requested`,
+`lease_owner` and `lease_expires_at` (the runner holding it), `created_by` (the
+user it runs as), `started_at`, `finished_at`, times. Indexed by case and by
+workflow with time, and a partial index on active runs for the runner.
+
+#### workflow_run_steps
+
+One attempt of one stage: `run_id`, `seq`, `stage_key`, `stage_type`,
+`attempt` (positive; unique with run and stage), `status` (`running`,
+`waiting`, `completed`, `failed`, `cancelled`; checked), `message`, `input`,
+`output`, `state` (jsonb: progress recorded before side effects, such as
+submitted request ids, created watches and the written note), `error`,
+`retryable`, `next_attempt_at`, `started_at`, `finished_at`, `updated_at`.
+
+## Part B — Target model (Phase 13)
 
 ### Providers (Phases 4 to 6)
 
@@ -645,9 +687,10 @@ upload (Phase 13).
 
 Built as `watches`, `watch_runs` and `alerts` (Part A, Phase 11).
 
-### Workflows (Phase 12)
+### Workflows (Phase 12, built)
 
-`workflows`, `workflow_versions`, `workflow_runs`, `workflow_run_steps`.
+Built as `workflows`, `workflow_versions`, `workflow_runs` and
+`workflow_run_steps` (Part A, Phase 12).
 
 ### Reporting (Phase 13)
 

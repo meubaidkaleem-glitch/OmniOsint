@@ -6,10 +6,10 @@ import { formatBytes, formatDuration, formatRelative, humanizeAction } from "./f
 import { ADMIN_PAGES, NAV_GROUPS, NAV_SECTIONS, canSee, sectionForPath } from "./navigation";
 
 describe("navigation specification", () => {
-  it("has the twenty sections of the brief, each once", () => {
-    expect(NAV_SECTIONS).toHaveLength(20);
-    expect(new Set(NAV_SECTIONS.map((section) => section.key)).size).toBe(20);
-    expect(new Set(NAV_SECTIONS.map((section) => section.path)).size).toBe(20);
+  it("has the twenty sections of the brief and Phase 12's two, each once", () => {
+    expect(NAV_SECTIONS).toHaveLength(22);
+    expect(new Set(NAV_SECTIONS.map((section) => section.key)).size).toBe(22);
+    expect(new Set(NAV_SECTIONS.map((section) => section.path)).size).toBe(22);
     expect(NAV_SECTIONS[0]?.title).toBe("Dashboard");
     expect(NAV_SECTIONS.at(-1)?.title).toBe("Administration and Settings");
     for (const section of NAV_SECTIONS) {

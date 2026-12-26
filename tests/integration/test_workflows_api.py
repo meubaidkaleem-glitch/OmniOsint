@@ -219,6 +219,7 @@ async def test_a_saved_workflow_runs_and_records_each_stage(
 
     lookup = steps["lookup"]["output"]
     assert lookup["evidence_ids"] and len(lookup["requests"]) == 1
+    assert lookup["simulated_evidence"] == 0
     servers = steps["servers"]["output"]["indicators"]
     assert sorted(item["value"] for item in servers) == ["ns1.example.net", "ns2.example.net"]
     # Each extracted indicator names the evidence it came from.
@@ -235,6 +236,7 @@ async def test_a_saved_workflow_runs_and_records_each_stage(
     notes = await call(client, analyst, "GET", f"/investigations/{case['id']}/notes")
     bodies = [item["body"] for item in notes.json()["items"]]
     assert any(body.startswith("Name servers") and "servers_dns" in body for body in bodies)
+    assert not any("simulated" in body for body in bodies)
 
     # The viewer outside the case cannot see the run.
     assert (await call(client, viewer, "GET", f"/workflows/runs/{run['id']}")).status_code == 404
@@ -420,3 +422,38 @@ async def test_analytics_count_what_the_reader_may_see(
     assert measures["notes"][0].startswith("Measures describe the case's graph")
     hidden = await call(client, other, "GET", f"/analytics/cases/{first['id']}/graph")
     assert hidden.status_code == 404
+
+
+async def test_two_runners_never_advance_the_same_run(
+    client: httpx.AsyncClient, app: FastAPI, admin: ApiUser
+) -> None:
+    import asyncio
+
+    analyst = await user_as(client, admin, "wf_race", "analyst")
+    case = await new_case(client, analyst, title="Race case")
+    workflow = await save(client, analyst, {"stages": CHAIN["stages"][:1]})
+    started = await call(
+        client,
+        analyst,
+        "POST",
+        f"/workflows/{workflow['id']}/runs",
+        {"investigation_id": case["id"], "inputs": [{"input": "example.com"}]},
+    )
+    run_id = started.json()["id"]
+    context = app.state.ctx
+    clock = Clock()
+    first, second = (
+        WorkflowRunner(context.db, context.intel, context.settings, owner=name, clock=clock)
+        for name in ("worker-a", "worker-b")
+    )
+    results = await asyncio.gather(first.run_pass(), second.run_pass())
+    # Exactly one runner holds the lease and starts the stage.
+    assert sorted(result.advanced for result in results) == [0, 1]
+    detail = await run_of(client, analyst, run_id)
+    assert [(step["stage_key"], step["attempt"]) for step in detail["steps"]] == [("lookup", 1)]
+    assert len(detail["steps"][0]["state"]["requests"]) == 1
+    await settle(app, first)
+    detail = await run_of(client, analyst, run_id)
+    assert detail["status"] == "completed"
+    # The stage's lookups were submitted once, not twice.
+    assert len(detail["steps"][0]["output"]["requests"]) == 1

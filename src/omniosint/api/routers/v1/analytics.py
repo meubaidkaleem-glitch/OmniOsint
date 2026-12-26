@@ -52,7 +52,7 @@ class DayOut(BaseModel):
     workflow_runs: int
 
 
-class ProviderOut(BaseModel):
+class ProviderActivityOut(BaseModel):
     provider_id: str
     lookups: int
     completed: int
@@ -67,7 +67,7 @@ class OverviewOut(BaseModel):
     since: datetime
     until: datetime
     days: list[DayOut]
-    providers: list[ProviderOut]
+    providers: list[ProviderActivityOut]
     observation_kinds: list[Count]
     entity_types: list[Count]
     case_statuses: list[Count]
@@ -164,8 +164,8 @@ def _day(row: service.DayRow) -> DayOut:
     )
 
 
-def _provider(row: service.ProviderRow) -> ProviderOut:
-    return ProviderOut(
+def _provider(row: service.ProviderRow) -> ProviderActivityOut:
+    return ProviderActivityOut(
         provider_id=row.provider_id,
         lookups=row.lookups,
         completed=row.completed,
