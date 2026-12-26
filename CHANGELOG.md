@@ -46,7 +46,7 @@ FILES CREATED:    5 files:
                                                     notifications.test.tsx
                     scripts/dev/api_benchmark.py
                     docs/RELEASE_NOTES.md
-FILES MODIFIED:   39 files (plus this changelog): CI workflow (desktop npm and Rust audits, installer
+FILES MODIFIED:   39 files, this changelog among them: CI workflow (desktop npm and Rust audits, installer
                   checksums), desktop shell (tray wiring, close to tray, WebView2
                   bootstrapper, Rust dependency updates) and its README; feature
                   registry (Phase 14, browser notifications); account page, shell
