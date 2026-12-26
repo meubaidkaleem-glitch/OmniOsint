@@ -231,6 +231,16 @@ monitoring:
     recipients: []
     timeout_seconds: 20
 
+workflows:
+  # Saved workflows run in the worker, on behalf of the user who started them.
+  enabled: true
+  tick_seconds: 5
+  max_concurrent_runs: 4
+  lease_seconds: 120
+  # Attempts per stage for errors that may pass; the wait doubles each time.
+  max_attempts: 3
+  retry_base_seconds: 30
+
 cases:
   # A deleted investigation can be restored for this many days. Then the
   # housekeeping job purges it: its notes, findings, indicators, members and

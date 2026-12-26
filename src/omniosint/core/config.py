@@ -459,6 +459,24 @@ class MonitoringSettings(_Section):
     email: EmailSettings = Field(default_factory=EmailSettings)
 
 
+class WorkflowSettings(_Section):
+    """Saved workflows (Phase 12)."""
+
+    enabled: bool = True
+    # How often the worker advances runs.
+    tick_seconds: float = Field(default=5.0, ge=0.5, le=600)
+    # Runs worked on at once by one worker.
+    max_concurrent_runs: int = Field(default=4, ge=1, le=50)
+    # A run's lease; a run whose worker stopped is taken over after this.
+    lease_seconds: int = Field(default=120, ge=10, le=3600)
+    # Attempts per stage when the error is one that may pass (a failed
+    # lookup, a service unavailable). Errors about the input or permissions
+    # are not retried.
+    max_attempts: int = Field(default=3, ge=1, le=10)
+    # Wait before the second attempt; it doubles for each further attempt.
+    retry_base_seconds: int = Field(default=30, ge=0, le=3600)
+
+
 class _MappingSource(PydanticBaseSettingsSource):
     """Feeds an already-loaded mapping into the settings pipeline."""
 
@@ -496,6 +514,7 @@ class Settings(BaseSettings):
     geo: GeoSettings = Field(default_factory=GeoSettings)
     ai: AiSettings = Field(default_factory=AiSettings)
     monitoring: MonitoringSettings = Field(default_factory=MonitoringSettings)
+    workflows: WorkflowSettings = Field(default_factory=WorkflowSettings)
     cases: CaseSettings = Field(default_factory=CaseSettings)
 
     @classmethod

@@ -21,6 +21,7 @@ from omniosint.api.middleware import (
 from omniosint.api.routers.v1 import (
     admin,
     ai,
+    analytics,
     auth,
     collection,
     dashboard,
@@ -38,6 +39,7 @@ from omniosint.api.routers.v1 import (
     software,
     system,
     topology,
+    workflows,
 )
 from omniosint.api.static import mount_frontend
 from omniosint.collection.runtime import IntelRuntime
@@ -101,6 +103,20 @@ OPENAPI_TAGS = [
             "alerts raised when what a source reports changes."
         ),
     },
+    {
+        "name": "analytics",
+        "description": (
+            "Counts and graph measures over recorded data the caller may see; nothing is "
+            "estimated or sampled."
+        ),
+    },
+    {
+        "name": "workflows",
+        "description": (
+            "Saved, versioned pipelines of fixed stage types, run in a case by the worker; "
+            "every stage attempt is recorded with its input, output and error."
+        ),
+    },
 ]
 
 DESCRIPTION = """\
@@ -110,7 +126,7 @@ This API is versioned under `/api/v1`. It covers the platform foundation
 (authentication, administration, health, the feature and provider registries)
 and the core intelligence pipeline: universal search, collection plans,
 requests and jobs, evidence, entities, sources and scopes. Endpoint groups for
-investigations, graphs, monitoring, reports, AI and workflows are added by the
+investigations, graphs, monitoring, analytics, AI, workflows and reports are added by the
 phase that implements them; they are not present as placeholders.
 
 Collection uses the providers integrated so far (Phase 4: DNS, RDAP,
@@ -219,6 +235,8 @@ def create_app(
     v1.include_router(ai.router)
     v1.include_router(history.router)
     v1.include_router(monitoring.router)
+    v1.include_router(workflows.router)
+    v1.include_router(analytics.router)
     app.include_router(v1)
 
     if resolved_settings.server.serve_frontend:

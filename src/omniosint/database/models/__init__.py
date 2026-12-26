@@ -42,6 +42,12 @@ from omniosint.database.models.monitoring import Alert, Watch, WatchRun
 from omniosint.database.models.scope import Scope, ScopeRule
 from omniosint.database.models.search import SavedSearch, SearchHistoryEntry
 from omniosint.database.models.system import ServiceInstance, SystemSetting
+from omniosint.database.models.workflows import (
+    Workflow,
+    WorkflowRun,
+    WorkflowRunStep,
+    WorkflowVersion,
+)
 
 __all__ = [
     "AgentRun",
@@ -88,6 +94,10 @@ __all__ = [
     "UserSession",
     "Watch",
     "WatchRun",
+    "Workflow",
+    "WorkflowRun",
+    "WorkflowRunStep",
+    "WorkflowVersion",
     "role_permissions",
     "user_roles",
 ]

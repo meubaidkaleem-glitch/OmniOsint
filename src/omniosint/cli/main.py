@@ -31,6 +31,7 @@ from omniosint.cli import (
     providers_commands,
     software_commands,
     topology_commands,
+    workflow_commands,
 )
 from omniosint.cli.admin_commands import (
     admin_app,
@@ -83,6 +84,7 @@ topology_commands.register(app)
 file_commands.register(app)
 ai_commands.register(app)
 monitoring_commands.register(app)
+workflow_commands.register(app)
 
 
 def _version_callback(value: bool) -> None:

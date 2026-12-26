@@ -37,6 +37,7 @@ class Permission(StrEnum):
     ENTITIES_RESOLVE = "entities:resolve"
     SOURCES_ASSESS = "sources:assess"
     AI_USE = "ai:use"
+    WORKFLOWS_MANAGE = "workflows:manage"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -82,6 +83,10 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
         "Start AI investigation sessions in cases you can change, approve or reject their "
         "plans and tool calls, and promote their verified findings."
     ),
+    Permission.WORKFLOWS_MANAGE: (
+        "Create, change and archive saved workflows. Running one also needs collection:run "
+        "and the right to change the case."
+    ),
 }
 
 
@@ -120,6 +125,7 @@ BUILTIN_ROLES: tuple[RoleDefinition, ...] = (
                 Permission.CASES_READ,
                 Permission.CASES_CREATE,
                 Permission.AI_USE,
+                Permission.WORKFLOWS_MANAGE,
             }
         ),
     ),

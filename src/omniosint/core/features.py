@@ -369,6 +369,26 @@ FEATURES: tuple[Feature, ...] = (
         ),
     ),
     Feature(
+        key="analytics",
+        title="Analytics",
+        group="Analysis",
+        phase=12,
+        status=FeatureStatus.PARTIAL,
+        summary="Figures and graph measures computed from what was collected.",
+        capabilities=(
+            "Lookups, failures, evidence, alerts and workflow runs per day",
+            "Each provider's lookups, failure rate, median duration and evidence",
+            "Evidence by kind of observation and entity type; cases by status",
+            "Entities observed in more than one investigation",
+            "A case graph's structure: components, density, degree and betweenness centrality",
+        ),
+        limitations=(
+            "Every figure is a count over records you may see; nothing is estimated or "
+            "forecast. Centrality describes the collected data, not an entity's importance. "
+            "Betweenness is computed for graphs up to 1,500 entities."
+        ),
+    ),
+    Feature(
         key="historical",
         title="Historical Intelligence",
         group="Analysis",
@@ -438,6 +458,29 @@ FEATURES: tuple[Feature, ...] = (
             "Severity comes from fixed rules by kind of data, not from analysis of what "
             "changed. Desktop notifications come with the desktop app (Phase 14). A watch "
             "notices a change only at its next run."
+        ),
+    ),
+    Feature(
+        key="workflows",
+        title="Workflows",
+        group="Operations",
+        phase=12,
+        status=FeatureStatus.PARTIAL,
+        summary="Saved, versioned pipelines that collect, extract, filter, watch and note.",
+        capabilities=(
+            "A builder with a diagram of the stages and a form for each",
+            "Five fixed stage types: collect, extract related entities, filter, set up "
+            "watches, write a note; no scripts",
+            "Versions: saving a change adds a version, and runs keep theirs",
+            "Runs in a case on behalf of the user who starts them, in the worker",
+            "Every stage attempt recorded with its input, output and error",
+            "Retries with a growing wait for errors that may pass, never repeating work "
+            "already started; retry by hand and cancellation",
+        ),
+        limitations=(
+            "Stages run one after another; branches join only by reading an earlier stage. "
+            "Collection is passive and leaves out steps that need approval. Runs are started "
+            "by hand; scheduled runs are a watch's job."
         ),
     ),
     Feature(

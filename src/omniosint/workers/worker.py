@@ -27,6 +27,7 @@ from omniosint.runtime.shutdown import RUN_ID_ENV, ShutdownWatcher
 from omniosint.system import registry
 from omniosint.system.registry import ServiceHeartbeat
 from omniosint.workers import housekeeping
+from omniosint.workflows.engine import WorkflowRunner
 
 log = get_logger(__name__)
 
@@ -79,6 +80,7 @@ class Worker:
         collecting: asyncio.Task[None] | None = None
         investigating: asyncio.Task[None] | None = None
         monitoring: asyncio.Task[None] | None = None
+        workflows: asyncio.Task[None] | None = None
         try:
             self._intel = await IntelRuntime.build(self._settings, self._paths, self._db)
             collector = Collector(self._db, self._settings, self._intel.manager, self._intel.store)
@@ -89,6 +91,11 @@ class Worker:
             if self._settings.monitoring.enabled:
                 monitor = Monitor(self._db, self._intel, self._settings)
                 monitoring = asyncio.create_task(monitor.run_forever(stop))
+            if self._settings.workflows.enabled:
+                pipelines = WorkflowRunner(
+                    self._db, self._intel, self._settings, owner=collector.owner
+                )
+                workflows = asyncio.create_task(pipelines.run_forever(stop))
         except Exception as exc:
             log.error("worker.collection_unavailable", error=type(exc).__name__)
         try:
@@ -104,7 +111,7 @@ class Worker:
                     continue
         finally:
             stop.set()
-            for task in (collecting, investigating, monitoring):
+            for task in (collecting, investigating, monitoring, workflows):
                 if task is not None:
                     with contextlib.suppress(Exception):
                         await task
