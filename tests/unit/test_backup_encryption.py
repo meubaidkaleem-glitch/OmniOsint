@@ -30,7 +30,8 @@ def test_round_trip(tmp_path: Path, size: int) -> None:
     sealed = seal(tmp_path, content)
     assert encryption.is_encrypted(sealed)
     assert encryption.read_summary(sealed)["label"] == "t"
-    assert content[:64] not in sealed.read_bytes()[64:] or size == 0
+    # Only a run long enough not to occur by chance proves the content is not in clear.
+    assert size < 32 or content[:64] not in sealed.read_bytes()
     out = tmp_path / "out.zip"
     assert decrypt_file(sealed, out, PASSPHRASE)["app_version"] == "x"
     assert out.read_bytes() == content
