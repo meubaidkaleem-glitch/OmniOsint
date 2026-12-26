@@ -4,7 +4,10 @@
 //! OmniOSINT command line, then loads the web interface from 127.0.0.1. It
 //! watches the backend, raises a system notification and returns to the status
 //! page if the backend stops, and stops the backend on exit if it was the one
-//! that started it.
+//! that started it. Closing the window hides it to the notification area (tray),
+//! where the service's state is shown and the shell can be quit.
+
+mod tray;
 
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
@@ -12,7 +15,8 @@ use std::time::Duration;
 
 use omniosint_backend_control::{probe_live, ControlError, Installation, StartInfo};
 use serde::Serialize;
-use tauri::{AppHandle, Manager, RunEvent, Url};
+use tauri::menu::MenuItem;
+use tauri::{AppHandle, Manager, RunEvent, Url, WindowEvent, Wry};
 use tauri_plugin_notification::NotificationExt;
 
 const MONITOR_INTERVAL: Duration = Duration::from_secs(5);
@@ -44,6 +48,10 @@ struct Shared {
     status_page: Mutex<Option<Url>>,
     /// Increases on every (re)start so a stale monitor thread ends itself.
     generation: Mutex<u64>,
+    /// The tray menu entry that shows the state, once the tray exists.
+    tray_status: Mutex<Option<MenuItem<Wry>>>,
+    /// Whether the user was already told that closing keeps OmniOSINT running.
+    told_about_tray: Mutex<bool>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -53,7 +61,19 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+fn status_text(state: &ShellState) -> String {
+    match state {
+        ShellState::Starting => "Starting…".into(),
+        ShellState::Running { url } => format!("Running at {url}"),
+        ShellState::Failed { message, .. } => format!("Could not start: {message}"),
+        ShellState::Stopped { .. } => "Stopped".into(),
+    }
+}
+
 fn set_state(shared: &Shared, state: ShellState) {
+    if let Some(item) = lock(&shared.tray_status).as_ref() {
+        let _ = item.set_text(status_text(&state));
+    }
     *lock(&shared.state) = state;
 }
 
@@ -185,12 +205,33 @@ pub fn run() {
         .manage(shared.clone())
         .invoke_handler(tauri::generate_handler![desktop_state, retry_start])
         .setup(|app| {
+            let shared = app.state::<Arc<Shared>>();
             if let Some(window) = app.get_webview_window("main") {
-                let shared = app.state::<Arc<Shared>>();
                 *lock(&shared.status_page) = window.url().ok();
             }
+            // Without a tray (some Linux desktops) closing the window quits, as before.
+            *lock(&shared.tray_status) = tray::build(app.handle()).ok();
             start_backend(app.handle().clone());
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let shared = window.app_handle().state::<Arc<Shared>>();
+                if lock(&shared.tray_status).is_none() {
+                    return;
+                }
+                api.prevent_close();
+                let _ = window.hide();
+                let mut told = lock(&shared.told_about_tray);
+                if !*told {
+                    *told = true;
+                    notify(
+                        window.app_handle(),
+                        "OmniOSINT is still running",
+                        "Open it again or quit from its icon in the notification area.",
+                    );
+                }
+            }
         })
         .build(tauri::generate_context!())
         .expect("the OmniOSINT desktop shell could not be created");

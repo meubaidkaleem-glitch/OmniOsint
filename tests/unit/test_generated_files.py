@@ -31,3 +31,21 @@ def test_generated_provider_docs_are_current() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_readme_counts_match_the_catalogue() -> None:
+    """The README's provider figures come from the catalogue, not from memory."""
+    from omniosint.providers.catalog import load_catalogue
+
+    catalogue = load_catalogue()
+    collecting = [
+        entry
+        for entry in catalogue.providers
+        if entry.status == "available" and entry.category != "ai_models"
+    ]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    notes = (ROOT / "docs/RELEASE_NOTES.md").read_text(encoding="utf-8")
+    assert f"**Providers**: {len(collecting)} integrated" in readme
+    assert f"A catalogue of {len(catalogue.providers)} data sources" in readme
+    free = [entry for entry in collecting if entry.auth == "none"]
+    assert f"**{len(collecting)} integrated providers**, {len(free)} of them" in notes

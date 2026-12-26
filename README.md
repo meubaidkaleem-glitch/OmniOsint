@@ -7,39 +7,18 @@ relationship graph, keep the evidence behind every claim, and report it.
 Windows 10/11 is the primary platform; Linux, including WSL2, is supported. It
 runs on your own computer and listens on that computer only.
 
-> **Project status: Phase 8 of 14 complete.** The platform foundation, the
-> core intelligence pipeline, investigation management, the first
-> intelligence modules, the internet asset providers, threat,
-> vulnerability and software intelligence, and the relationship graph work: universal search
-> classifies any indicator and runs a collection plan through a job queue, a
-> scope manager and an evidence store; every investigation is a case with its
-> own members, evidence and history; the **domain, IP, autonomous system,
-> email, phone and username modules collect real public data** from 14
-> providers that need no paid account; and **Internet Asset Intelligence**
-> compares what Shodan, Shodan InternetDB, Censys, FOFA, ZoomEye, Netlas and
-> ONYPHE recorded about an address or a domain. **Threat Intelligence** keeps
-> each reputation service's own verdict (OTX, VirusTotal, AbuseIPDB, GreyNoise,
-> URLhaus, ThreatFox, MalwareBazaar); **Vulnerability Intelligence** gathers a
-> CVE's record, scores, known exploitation, exploitation probability,
-> weaknesses and affected packages from NVD, CISA KEV, EPSS, CWE and OSV, each
-> fact linked to its source; and **Software and Supply Chain** imports
-> CycloneDX and SPDX SBOMs, maps their dependencies and checks their versions
-> against OSV. Findings say whether a vulnerable product was *observed* or the
-> vulnerability *verified*. The **Relationship Graph** joins everything in one
-> graph: every relationship links to the evidence behind it, its status comes
-> from that evidence (candidate, observed, supported by independent sources,
-> or verified by an analyst), and candidates never look confirmed; duplicate
-> records are merged only by an analyst, reversibly. **Network Topology**
-> maps networks you are authorised to examine: Nmap (your installation) and
-> read-only SNMP run only inside an approved scope, on the ports it permits,
-> after approval, or you import lldpd, Nmap or Cisco CDP/LLDP output; private
-> addresses and devices stay tied to their network and are never confused with
-> public assets, and only links a source reported are drawn. Addresses in
-> ranges published by six cloud and CDN operators are attributed to the
-> operator, never to a customer. Keyed adapters built from documentation (six asset
-> providers, six threat services) are labelled *not verified live* until
-> checked with real keys. Unbuilt sections show *Planned — not yet
-> implemented* with the phase that delivers each. See
+> **Project status: 1.0.0, all fourteen phases complete.** Universal search,
+> investigations, the intelligence modules, the relationship graph, network
+> topology, file and geospatial intelligence, the AI Investigation Center,
+> history and monitoring, workflows and analytics, reports, encrypted backups
+> and the audit trail all work, and the release was hardened in Phase 14
+> (dependency and security review, migration and restore tests, performance
+> measured on 40,000 evidence records). Every statement links to the evidence
+> behind it; candidates never look confirmed; simulated data is labelled
+> everywhere. Keyed adapters built from documentation are labelled *not
+> verified live* until checked with real keys, and a source without a key says
+> *Not configured — API credentials required.* See
+> [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md),
 > [docs/ROADMAP.md](docs/ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ![The OmniOSINT dashboard](docs/images/dashboard.png)
@@ -143,7 +122,7 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   database.
 * **Dashboard** of real records only: figures that need unbuilt modules are
   listed as not yet available, never shown as zero.
-* **Providers**: 49 integrated (DNS, RDAP, crt.sh, Cert Spotter, Wayback
+* **Providers**: 51 integrated (DNS, RDAP, crt.sh, Cert Spotter, Wayback
   Machine, RIPEstat, libphonenumber, GitHub, GitLab, Codeberg, Hacker News,
   Keybase, Bluesky, mastodon.social, DEV; Shodan InternetDB, Shodan, Censys, FOFA,
   ZoomEye, Netlas, ONYPHE; AlienVault OTX, VirusTotal, AbuseIPDB, GreyNoise,
@@ -155,7 +134,7 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   Collectors sit behind one adapter contract with rate limits, circuit
   breaker, caching and an outbound HTTP client that cannot be pointed at
   internal addresses; private and reserved targets are never sent
-  anywhere. A catalogue of 92 data sources and tools with their access terms
+  anywhere. A catalogue of 93 data sources and tools with their access terms
   and planned phase.
 * **Operations**: `omniosint` command line (including `classify`,
   `investigate`, `profile`, `jobs`, `evidence`, `scopes`, `cases`, `sbom import`, `graph`, `topology`, `ai`, `monitoring`, `history`, `workflow`, `analytics` and `report`), health checks and `doctor`
@@ -164,7 +143,8 @@ Full instructions: [docs/INSTALLATION.md](docs/INSTALLATION.md).
   export, configurable retention, protected secret storage (DPAPI on Windows).
 * **Interface**: twenty-two-section navigation, Ctrl+K command palette (type an
   indicator to search for it), dark and light themes.
-* **Desktop shell** (Tauri) that starts, watches and stops the service.
+* **Desktop shell** (Tauri) that starts, watches and stops the service, sits
+  in the notification area and raises a notification if the service stops.
 
 ![A domain profile collected from public sources: every statement links to its evidence](docs/images/domain-profile.png)
 

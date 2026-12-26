@@ -70,6 +70,29 @@ def test_downgrade_then_upgrade_round_trip(clean_database: str):
     assert revision == [(migrate.head_revision(),)]
 
 
+def test_every_migration_steps_down_and_up_again(clean_database: str):
+    """Stairway: each revision is applied, reverted and applied again in turn, so
+    every downgrade works against the schema its own upgrade produced."""
+    from alembic.script import ScriptDirectory
+
+    url = async_url(clean_database)
+    script = ScriptDirectory.from_config(migrate.alembic_config(url))
+    revisions = [rev.revision for rev in reversed(list(script.walk_revisions()))]
+    assert revisions[-1] == migrate.head_revision() and len(revisions) >= 10
+    migrate.downgrade(url, "base")
+    previous = "base"
+    for revision in revisions:
+        migrate.upgrade(url, revision)
+        migrate.downgrade(url, previous)
+        migrate.upgrade(url, revision)
+        current = run_sync(
+            lambda: fetch_all(clean_database, "SELECT version_num FROM alembic_version")
+        )
+        assert current == [(revision,)]
+        previous = revision
+    seed_database(clean_database)
+
+
 async def test_audit_trail_is_append_only(database: Database):
     async with database.session() as session:
         event = record(session, action="system.test", actor=SYSTEM_ACTOR)

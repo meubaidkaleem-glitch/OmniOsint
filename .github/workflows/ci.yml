@@ -89,6 +89,17 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --omit=dev
+      - name: Desktop shell dependency audit
+        # Fails on any published vulnerability in the desktop shell's npm and
+        # Rust dependencies. Warnings (unmaintained or unsound crates reached
+        # only through Tauri's Linux GTK stack) are reported, not fatal; they are
+        # listed in RISK_REGISTER S-11.
+        working-directory: desktop
+        run: |
+          npm audit --omit=dev
+          cargo install cargo-audit --locked --version 0.23.0
+          cargo audit --file backend-control/Cargo.lock
+          cargo audit --file src-tauri/Cargo.lock
 
   browser:
     name: Browser end-to-end
