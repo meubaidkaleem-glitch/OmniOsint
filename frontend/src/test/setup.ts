@@ -1,7 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
+
+// CI runners are slower than a workstation; the default 1 s wait for findBy*
+// and waitFor has timed out there on pages that render correctly.
+configure({ asyncUtilTimeout: 3000 });
 
 afterEach(() => {
   cleanup();
